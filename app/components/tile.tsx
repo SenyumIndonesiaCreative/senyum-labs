@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router'
 import { disciplineName } from '~/data/disciplines'
 import type { Post } from '~/data/types'
@@ -6,6 +6,7 @@ import { cover, pictureState } from '~/garis/engine'
 import { calm, clamp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
+import { arrive } from '~/lib/arrive'
 import { picture } from '~/lib/media'
 import { MediaImage } from './media-image'
 
@@ -21,7 +22,7 @@ const madeWith = (post: Post) => [...post.gear, ...post.software].join(', ')
  * touch screen, shows the client and what it was made with. Opening it tells
  * the story.
  */
-export function Tile({ post, turn, seen }: { post: Post; turn: number; seen: Set<string> }) {
+export function Tile({ post, turn, seen, late }: { post: Post; turn: number; seen: Set<string>; late: number }) {
   const { lang, t } = useLanguage()
   const tile = useRef<HTMLAnchorElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -30,11 +31,12 @@ export function Tile({ post, turn, seen }: { post: Post; turn: number; seen: Set
   const [bare, setBare] = useState(done)
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined)
   const held = useRef(false)
+  useEffect(() => (seen.has(post.id) ? undefined : arrive(tile.current)), [])
 
   useScene(
     canvas,
     (): Scene => {
-      let f = -turn * 0.1
+      let f = -turn * 0.1 - (late ? 0.3 : 0)
       let over = seen.has(post.id)
       const work = picture(post.media[0])
       const finish = () => {
@@ -47,7 +49,7 @@ export function Tile({ post, turn, seen }: { post: Post; turn: number; seen: Set
           if (over) return false
           const state = pictureState(work)
           if (state === 'failed' || calm.matches) finish()
-          if (state === 'ready') f = Math.min(1, f + dt / 1.5)
+          if (state === 'ready' && tile.current?.classList.contains('in')) f = Math.min(1, f + dt / 1.5)
           if (f >= 1) {
             view.refresh()
             finish()
@@ -84,7 +86,8 @@ export function Tile({ post, turn, seen }: { post: Post; turn: number; seen: Set
   return (
     <Link
       ref={tile}
-      className={done ? 'tile done' : 'tile'}
+      className={done ? 'tile done' : 'tile up'}
+      data-late={late || undefined}
       to={`/people/${post.author}/${post.id}`}
       state={{ fromWall: true } satisfies FromWall}
       preventScrollReset

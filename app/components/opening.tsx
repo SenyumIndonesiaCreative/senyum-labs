@@ -4,10 +4,13 @@ import type { Person } from '~/data/types'
 import { cover, isDarkOnTop, mixColour, pictureState } from '~/garis/engine'
 import { calm, clamp, lerp, show, span, type Scene } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
+import { arrive, isAwake } from '~/lib/arrive'
 import { picture } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { useVisitOrder, visitOrder } from '~/lib/use-visit-order'
 import { HereLink } from './here-link'
+import { Rise } from './rise'
+import { Roll } from './roll'
 
 /** When each piece of text comes and goes, as parts of the whole scroll. */
 const TIMES = [
@@ -47,7 +50,8 @@ function openingScene(
   let at = 0
   let mix = 0
   let wait = 0
-  let arrive = calm.matches ? 0 : 1
+  let loose = calm.matches ? 0 : 1
+  let q = -1
   let goHome = false
   let named = 0
   const next = () => (goHome ? lead : (at + 1) % guests.length)
@@ -55,8 +59,10 @@ function openingScene(
 
   return {
     step(dt, { h }) {
-      const q = progress(h)
-      arrive = Math.max(0, arrive - dt / 2.4)
+      // The drawing follows the scroll with a little weight, so a mouse wheel never makes it jump.
+      const real = progress(h)
+      q = calm.matches || q < 0 || Math.abs(real - q) < 0.0002 ? real : q + (real - q) * (1 - Math.exp(-dt * 8.5))
+      if (isAwake()) loose = Math.max(0, loose - dt / 2.2)
       // The story needs the first guest's picture. If it can't be read, someone else opens the page.
       if (q < 0.02 && pictureState(guests[lead]!.work) === 'failed' && lead + 1 < guests.length) {
         lead++
@@ -90,17 +96,19 @@ function openingScene(
         el.style.opacity = String(o)
         el.style.visibility = o > 0.01 ? 'visible' : 'hidden'
         el.classList.toggle('on', o > 0.6)
+        if (n && o > 0.12) el.firstElementChild!.classList.add('in')
+        else if (n && o < 0.01) el.firstElementChild!.classList.remove('in')
         if (!calm.matches) el.style.transform = `translateY(${(1 - o) * (q > c ? -34 : 34)}px)`
       })
       const o = 1 - span(q, 0.04, 0.08)
       who.style.opacity = String(o)
       who.style.visibility = o > 0.01 ? 'visible' : 'hidden'
-      bar?.classList.toggle('light', q > 0.53 && q < 0.8 && isDarkOnTop(guests[lead]!.work))
+      const onPicture = q > 0.545 && q < 0.8 && scrollY < story.offsetHeight - h
+      bar?.classList.toggle('light', onPicture && isDarkOnTop(guests[lead]!.work))
       return true
     },
     paint(view) {
       const { w, h } = view
-      const q = progress(h)
       const tall = w <= 820
       const below = says[0]!.offsetTop + intro.offsetTop + intro.offsetHeight
       const size = tall ? Math.min(w * 1.18, h * 0.62, (h - below) * 0.94) : Math.min(h * 0.9, w * 0.62)
@@ -125,7 +133,7 @@ function openingScene(
       if (q < 0.42) {
         view.draw({
           ...near,
-          loose: arrive * arrive * (3 - 2 * arrive),
+          loose: span(loose, 0, 1),
           mix,
           a: { face: guests[at]!.person.face, rect },
           b: { face: guests[next()]!.person.face, rect },
@@ -194,33 +202,44 @@ export function Opening() {
       <div className="stage">
         <canvas ref={canvas} aria-hidden="true" />
         <div className="say s0">
-          <h1>
+          <Rise as="h1">
             {m.title[0]}
             <br />
             {m.title[1]}
-          </h1>
-          <p>{m.lead}</p>
-          <HereLink className="pill" to="/#people">
+          </Rise>
+          <p className="up" ref={arrive}>
+            {m.lead}
+          </p>
+          <HereLink className="pill up" ref={arrive} to="/#people">
             {m.cta}
           </HereLink>
         </div>
         <Link className="who" ref={who} to={facing ? `/people/${facing.username}` : '/people'} viewTransition>
           {facing && (
             <>
-              {m.now} <b>{facing.name}</b>
+              {m.now}{' '}
+              <b>
+                <Roll text={facing.name} />
+              </b>
             </>
           )}
         </Link>
         <div className="say s1 cut">
-          <h2>{m.closer}</h2>
+          <Rise as="h2" late>
+            {m.closer}
+          </Rise>
           <p>{m.closerBody}</p>
         </div>
         <div className="say s2">
-          <h2>{m.then}</h2>
+          <Rise as="h2" late>
+            {m.then}
+          </Rise>
           <p>{m.thenBody((lead ?? order[0]!).name)}</p>
         </div>
         <div className="say s3">
-          <h2>{m.family}</h2>
+          <Rise as="h2" late>
+            {m.family}
+          </Rise>
           <p>{m.familyBody}</p>
         </div>
       </div>

@@ -10,6 +10,26 @@ export function Sign({ of }: { of: keyof typeof signs }) {
   )
 }
 
+/** Three short lines that change places every time the order is stirred. */
+export function Rows({ stirred }: { stirred: number }) {
+  return (
+    <svg className="rows" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+      {['M3 5h16', 'M3 11h9', 'M3 17h13'].map((d, i) => (
+        <path key={d} d={d} style={{ transform: `translateY(${(((i + stirred) % 3) - i) * 6}px)` }} />
+      ))}
+    </svg>
+  )
+}
+
+/** A line that lies flat in silence and hums while the sound is on. */
+export function Tone({ on }: { on: boolean }) {
+  return (
+    <svg className={on ? 'tone on' : 'tone'} viewBox="0 0 24 22" aria-hidden="true" focusable="false">
+      <path d="M-12 11q3 -12 6 0t6 0t6 0t6 0t6 0t6 0t6 0" />
+    </svg>
+  )
+}
+
 /** Marks one discipline that was reviewed. Never a mark on the person as a whole. */
 export function Tick() {
   const { t } = useLanguage()

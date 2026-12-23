@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { calm } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
+import { arrive } from '~/lib/arrive'
 import { Sign } from './icons'
 
 /** A search field that is only a line: slack at rest, livelier when used, plucked by every letter. */
@@ -61,7 +62,9 @@ export function SearchLine({ value, onChange }: { value: string; onChange: (valu
     box.addEventListener('pointerleave', leave)
     box.addEventListener('focusin', go)
     addEventListener('resize', put)
+    const off = arrive(box)
     return () => {
+      off?.()
       cancelAnimationFrame(frame)
       box.removeEventListener('pointerenter', enter)
       box.removeEventListener('pointerleave', leave)
@@ -75,7 +78,7 @@ export function SearchLine({ value, onChange }: { value: string; onChange: (valu
     onChange(text)
   }
   return (
-    <div className="find" ref={root}>
+    <div className="find up" ref={root}>
       <input
         id={id}
         ref={input}

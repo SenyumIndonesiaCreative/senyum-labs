@@ -30,6 +30,10 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Nothing is boxy. Buttons and choices are pills, pictures have large round corners, and the search field is only a line.
 - Every hover, focus and press has at least a small, smooth movement. Nothing snaps.
 - Movement eases out with `--ease`. Colour enters a button from where the pointer came in.
+- The first page of a visit opens with one line that bends into the Senyum smile, blinks and becomes the page. Later pages in the same visit only get the line.
+- Everything that comes on screen for the first time arrives: headings climb out of their own line, the rest rises gently, strings are drawn across. Numbers and labels roll over to their next value.
+- Going from a frame to a person carries the portrait along. Going back returns to the same spot with the same filter.
+- On a touch screen, a post turns with a swipe and closes when pulled down.
 - With reduced motion, everything changes without movement.
 
 ## The portfolio
@@ -45,7 +49,12 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 |---|---|
 | `app/garis/engine.ts` | The drawing itself |
 | `app/garis/stage.ts` | The one loop that decides which canvases to draw, and when |
+| `app/garis/loader.ts` | The greeting |
+| `app/lib/arrive.ts` | How things arrive. Use `<Rise>` for headings, and `className="up" ref={arrive}` for the rest |
+| `app/lib/motion.ts` | Page changes, long scrolls, and the movement all buttons share |
 | `app/garis.css` | All styles. Class names match the concept, so design changes can be compared and carried over |
+
+Nothing may stay hidden when a script fails: `root.tsx` shows the whole page after five seconds if the app has not started, and without scripts at once.
 
 Without WebGL the site shows plain portraits and pictures, and the opening becomes a normal page. When a picture can't be read by the lines, it appears as a plain picture. When it can't load at all, the frame says so and the window links to the file.
 

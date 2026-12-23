@@ -21,13 +21,20 @@
 * {
   box-sizing: border-box;
   min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+::selection {
+  background: var(--sun);
+  color: var(--ink);
 }
 html {
+  background: var(--paper);
   scroll-padding-top: 88px;
   -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
+  padding-right: var(--gap, 0px);
   background: var(--paper);
   color: var(--ink);
   font: 17px/1.5 var(--read);
@@ -82,6 +89,10 @@ main:focus {
 }
 /* focus is a soft ring that settles into place */
 a,
+button {
+  border-radius: 99px;
+}
+a,
 button,
 .chips span,
 .only i,
@@ -95,7 +106,6 @@ a:focus-visible,
 button:focus-visible {
   outline-color: currentColor;
   outline-offset: 4px;
-  border-radius: 99px;
 }
 .vh {
   position: absolute;
@@ -122,6 +132,103 @@ button:focus-visible {
   top: 14px;
 }
 
+/* a slim, rounded scrollbar */
+@supports selector(::-webkit-scrollbar) {
+  html::-webkit-scrollbar {
+    width: 14px;
+  }
+  html::-webkit-scrollbar-track {
+    background: var(--paper);
+  }
+  html::-webkit-scrollbar-thumb {
+    background: var(--ink);
+    border: 5px solid var(--paper);
+    border-radius: 99px;
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    border-width: 4px;
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink) var(--paper);
+  }
+}
+
+/* the loader, and how things arrive after it */
+.loader {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  pointer-events: none;
+}
+/* "arriving" and "moves" are set before the first paint, and only where there is a script to take them away again. */
+.arriving body > *:not(.loader) {
+  opacity: 0;
+}
+.bar {
+  opacity: 1;
+  view-transition-name: bar;
+}
+.landing .bar {
+  animation: drop 1.2s 0.15s var(--ease) backwards;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -26px;
+  }
+}
+.w {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: top;
+  padding: 0.1em 0.06em 0.2em;
+  margin: -0.1em -0.06em -0.2em;
+}
+.w > span {
+  display: inline-block;
+  transform-origin: 0 100%;
+  transition: transform 1.25s var(--ease) calc(var(--n) * 55ms);
+}
+.moves .rise:not(.in) .w > span {
+  transform: translateY(125%) rotate(5deg);
+}
+.moves .up:not(.in) {
+  opacity: 0;
+}
+/* A new language changes the words, not the scene. */
+.still *,
+.still ::before,
+.still ::after {
+  transition: none !important;
+}
+.roll {
+  display: inline-grid;
+  overflow: clip;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.roll > span {
+  grid-area: 1/1;
+  justify-self: start;
+}
+.edge {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 90px;
+  margin-top: -90px;
+  pointer-events: none;
+  overflow: hidden;
+}
+.edge path {
+  fill: var(--ink);
+}
+
 /* top bar */
 .bar {
   position: fixed;
@@ -130,9 +237,9 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: clamp(14px, 2.4vw, 34px);
-  padding: 16px var(--pad);
+  padding: 16px calc(var(--pad) + var(--gap, 0px)) 16px var(--pad);
   transition:
-    transform 0.6s var(--ease),
+    transform 0.7s var(--ease),
     background-color 0.4s,
     color 0.4s;
 }
@@ -171,9 +278,13 @@ button:focus-visible {
   transform-origin: 50% 100%;
   transition: transform 0.7s var(--spring);
 }
-.home:hover .u,
 .home:focus-visible .u {
   transform: translateY(-14%) rotate(-7deg);
+}
+@media (hover: hover) {
+  .home:hover .u {
+    transform: translateY(-14%) rotate(-7deg);
+  }
 }
 .bar nav {
   display: flex;
@@ -185,14 +296,25 @@ button:focus-visible {
   font-weight: 500;
   font-size: 16px;
   padding: 11px 0;
-  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 9px) / 0 1.5px no-repeat;
+  background: linear-gradient(currentColor, currentColor) 100% calc(100% - 9px) / 0 1.5px no-repeat;
   transition:
-    background-size 0.5s var(--ease),
+    background-size 0.7s var(--ease),
     var(--ring);
 }
-.bar nav a:hover,
-.bar .lang:hover {
+.bar nav a:active,
+.bar .lang:active {
+  opacity: 0.6;
+}
+.bar nav [aria-current] {
   background-size: 100% 1.5px;
+  background-position: 0 calc(100% - 9px);
+}
+@media (hover: hover) {
+  .bar nav a:hover,
+  .bar .lang:hover {
+    background-size: 100% 1.5px;
+    background-position: 0 calc(100% - 9px);
+  }
 }
 
 .pill {
@@ -210,9 +332,12 @@ button:focus-visible {
   color: var(--paper);
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   transition:
     color 0.35s,
     transform 0.5s var(--ease),
+    translate 0.7s var(--ease),
+    box-shadow 0.4s,
     var(--ring);
 }
 .pill::before {
@@ -231,29 +356,85 @@ button:focus-visible {
     width 0.7s var(--ease),
     height 0.7s var(--ease);
 }
-.pill:hover::before,
 .pill:focus-visible::before {
   width: 640px;
   height: 640px;
 }
-.pill:hover,
+@media (hover: hover) {
+  .pill:hover::before {
+    width: 640px;
+    height: 640px;
+  }
+}
 .pill:focus-visible {
   color: var(--ink);
+}
+@media (hover: hover) {
+  .pill:hover {
+    color: var(--ink);
+  }
 }
 .pill:focus-visible {
   outline-color: var(--ink);
 }
 .pill:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
+  color: var(--ink);
+}
+.pill:active::before {
+  width: 640px;
+  height: 640px;
+}
+.rows,
+.tone {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-left: -4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.rows path {
+  transition: transform 0.9s var(--ease);
+}
+.rows path:nth-child(2) {
+  transition-delay: 0.05s;
+}
+.rows path:nth-child(3) {
+  transition-delay: 0.1s;
+}
+.tone {
+  width: 24px;
+}
+.tone path {
+  vector-effect: non-scaling-stroke;
+  transform-origin: 0 11px;
+  transform: scaleY(0.02);
+  transition: transform 0.8s var(--spring);
+}
+.tone.on path {
+  transform: scaleY(1);
+  animation: hum 1s linear infinite;
+}
+@keyframes hum {
+  to {
+    translate: 12px 0;
+  }
 }
 .pill.line {
   background: none;
   color: inherit;
   box-shadow: inset 0 0 0 1.5px currentColor;
 }
-.pill.line:hover,
 .pill.line:focus-visible {
   color: var(--ink);
+}
+@media (hover: hover) {
+  .pill.line:hover {
+    color: var(--ink);
+  }
 }
 
 /* the opening: one tall scroll, one drawing that keeps changing */
@@ -314,7 +495,7 @@ button:focus-visible {
   background: radial-gradient(closest-side, var(--paper) 58%, transparent);
 }
 .who:empty,
-html:not(.live) canvas {
+html:not(.live) canvas:not(.loader) {
   display: none;
 }
 .s2 {
@@ -327,15 +508,21 @@ html:not(.live) canvas {
   right: var(--pad);
   bottom: clamp(34px, 7vh, 72px);
   background: var(--paper);
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: 99px;
   font-size: 15px;
+  white-space: nowrap;
   text-decoration: none;
   transition:
     background-color 0.4s,
     var(--ring);
 }
-.who:hover {
+@media (hover: hover) {
+  .who:hover {
+    background: var(--sun);
+  }
+}
+.who:active {
   background: var(--sun);
 }
 .who b {
@@ -385,6 +572,7 @@ html:not(.live) canvas {
 }
 .chips {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -409,15 +597,40 @@ html:not(.live) canvas {
 }
 .glide {
   position: absolute;
-  left: 0;
-  top: 0;
   border-radius: 99px;
   background: var(--ink);
   transition:
-    transform 0.7s var(--ease),
-    width 0.7s var(--ease);
+    left 0.85s var(--ease),
+    right 0.45s var(--ease),
+    top 0.6s var(--ease);
+}
+.glide.back {
+  transition:
+    left 0.45s var(--ease),
+    right 0.85s var(--ease),
+    top 0.6s var(--ease);
+}
+.ghost {
+  background: rgb(20 20 18/0.08);
+  opacity: 0;
+  transition:
+    left 0.7s var(--ease),
+    right 0.4s var(--ease),
+    top 0.5s var(--ease),
+    opacity 0.4s;
+}
+.ghost.back {
+  transition:
+    left 0.4s var(--ease),
+    right 0.7s var(--ease),
+    top 0.5s var(--ease),
+    opacity 0.4s;
+}
+.ghost.on {
+  opacity: 1;
 }
 .chips span {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -431,9 +644,10 @@ html:not(.live) canvas {
     transform 0.5s var(--ease),
     var(--ring);
 }
-.chips span:hover {
-  color: var(--ink);
-  background: rgb(20 20 18/0.07);
+@media (hover: hover) {
+  .chips span:hover {
+    color: var(--ink);
+  }
 }
 .chips label:active span {
   transform: scale(0.95);
@@ -460,8 +674,10 @@ html:not(.live) canvas {
     background-color 0.4s,
     var(--ring);
 }
-.only:hover i {
-  background: rgb(20 20 18/0.24);
+@media (hover: hover) {
+  .only:hover i {
+    background: rgb(20 20 18/0.24);
+  }
 }
 .only i::after {
   content: "";
@@ -508,8 +724,10 @@ html:not(.live) canvas {
     transform 0.6s var(--ease),
     color 0.4s;
 }
-.find:hover label {
-  color: var(--ink);
+@media (hover: hover) {
+  .find:hover label {
+    color: var(--ink);
+  }
 }
 .find:focus-within label,
 .find input:not(:placeholder-shown) ~ label {
@@ -582,15 +800,20 @@ html:not(.live) canvas {
   stroke-linejoin: round;
   transition: transform 0.6s var(--ease);
 }
-.orb:hover {
-  background: var(--sun);
+@media (hover: hover) {
+  .orb:hover {
+    background: var(--sun);
+  }
 }
 .tally {
   color: var(--soft);
   font-size: 15px;
   margin-bottom: 16px;
+  min-height: 1.5em;
+  font-variant-numeric: tabular-nums;
 }
 .grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(16px, 3.6vw, 60px);
@@ -601,8 +824,10 @@ html:not(.live) canvas {
   display: block;
   aspect-ratio: 1/1.02;
   border-radius: var(--round);
+  transform: translateY(calc(var(--lag, 0px) * -0.35));
   transition:
     border-radius 0.8s var(--ease),
+    scale 0.7s var(--ease),
     var(--ring);
   overflow: hidden;
   color: #fff;
@@ -611,7 +836,16 @@ html:not(.live) canvas {
   isolation: isolate;
 }
 .card:nth-child(even) {
-  transform: translateY(clamp(0px, 6vw, 96px));
+  transform: translateY(calc(clamp(0px, 6vw, 96px) + var(--lag, 0px)));
+}
+.card.going {
+  position: absolute;
+  transform: none !important;
+  z-index: 0;
+  pointer-events: none;
+}
+.card:active {
+  scale: 0.982;
 }
 .card.on,
 .card:focus-visible {
@@ -620,14 +854,6 @@ html:not(.live) canvas {
 .card:focus-visible {
   outline-color: var(--ink);
   outline-offset: 5px;
-}
-.card .meta {
-  transition:
-    opacity 0.3s,
-    transform 0.7s var(--ease);
-}
-.card:active .meta {
-  transform: translateY(-4px);
 }
 .sheet {
   position: absolute;
@@ -651,10 +877,23 @@ html:not(.live) canvas {
   inset: auto 0 0;
   padding: clamp(16px, 2vw, 32px);
   z-index: 1;
-  transition: opacity 0.3s;
 }
-.meta.swap {
+.meta > * {
+  transition:
+    opacity 0.4s,
+    transform 0.7s var(--ease);
+}
+.meta h3 {
+  transition-delay: 0.05s;
+}
+.meta.swap > * {
   opacity: 0;
+  transform: translateY(-22px);
+}
+.meta.from > * {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: none;
 }
 .meta h3 {
   font-size: clamp(24px, 2.7vw, 42px);
@@ -677,10 +916,37 @@ html:not(.live) canvas {
   height: 16px;
   flex: none;
 }
+.tick path {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 0;
+}
+.card.on .tick path,
+.up.in .tick path {
+  animation: sign 0.9s 0.15s var(--ease) backwards;
+}
+.card.on .tick,
+.up.in .tick {
+  animation: pop 0.7s var(--spring) backwards;
+}
+@keyframes sign {
+  from {
+    stroke-dashoffset: 14;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+  }
+}
 .more {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.6s var(--ease);
+}
+.meta .more {
+  transition:
+    grid-template-rows 0.75s var(--ease),
+    opacity 0.4s,
+    transform 0.7s var(--ease);
 }
 .more > div {
   overflow: hidden;
@@ -693,8 +959,32 @@ html:not(.live) canvas {
 }
 .more b {
   display: inline-block;
-  padding-top: 12px;
+  margin-top: 12px;
   font-weight: 600;
+  background: linear-gradient(currentColor, currentColor) 100% 100%/0 1.5px no-repeat;
+}
+.more p,
+.more b {
+  opacity: 0;
+  translate: 0 14px;
+  transition:
+    opacity 0.4s,
+    translate 0.8s var(--ease),
+    background-size 0.9s 0.25s var(--ease);
+}
+.card.on .more p,
+.card.on .more b,
+.card:focus-visible .more p,
+.card:focus-visible .more b {
+  opacity: 1;
+  translate: none;
+  transition-delay: 0.08s;
+}
+.card.on .more b,
+.card:focus-visible .more b {
+  background-size: 100% 1.5px;
+  background-position: 0 100%;
+  transition-delay: 0.16s, 0.16s, 0.4s;
 }
 .card.on .more,
 .card:focus-visible .more {
@@ -706,7 +996,11 @@ html:not(.live) canvas {
 }
 .none {
   padding: 6vw 0 10vw;
-  animation: rise 0.8s var(--ease);
+  animation: rise 0.9s var(--ease);
+}
+.none.past {
+  position: absolute;
+  pointer-events: none;
 }
 @keyframes rise {
   from {
@@ -728,6 +1022,7 @@ html:not(.live) canvas {
   color: var(--paper);
   padding: clamp(80px, 11vw, 170px) 0 clamp(70px, 9vw, 140px);
   overflow: hidden;
+  position: relative;
 }
 .rules :focus-visible {
   outline-color: var(--paper);
@@ -747,9 +1042,11 @@ html:not(.live) canvas {
   font-size: 18px;
   max-width: 44ch;
 }
-.rules .pill.line:hover {
-  background: var(--sun);
-  color: var(--ink);
+@media (hover: hover) {
+  .rules .pill.line:hover {
+    background: var(--sun);
+    color: var(--ink);
+  }
 }
 .rule {
   display: grid;
@@ -773,16 +1070,40 @@ html:not(.live) canvas {
   margin: -45px 0;
   position: relative;
   touch-action: pan-y;
-  cursor: crosshair;
+  cursor: grab;
+  overflow: visible;
 }
 .string path {
   fill: none;
-  stroke: var(--paper);
+  stroke: currentColor;
   stroke-width: 2;
-  vector-effect: non-scaling-stroke;
+  transition:
+    stroke-dashoffset 1.7s cubic-bezier(0.6, 0, 0.1, 1),
+    stroke 0.5s,
+    stroke-width 0.5s var(--ease);
+}
+.moves .string:not(.tied) path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.moves .string.in:not(.tied) path {
+  stroke-dashoffset: 0;
+}
+@media (hover: hover) {
+  .string:hover path {
+    stroke-width: 3;
+  }
 }
 .string.hot path {
   stroke: var(--sun);
+  stroke-width: 3.5;
+  transition-duration: 1.7s, 0.12s, 0.2s;
+}
+.foot .string {
+  margin: -45px 0;
+}
+.foot .string.hot path {
+  stroke: var(--paper);
 }
 
 /* one person: the portrait stays on the left, all of the work hangs on the right */
@@ -822,6 +1143,7 @@ html:not(.live) canvas {
   min-height: 420px;
 }
 .backto {
+  width: fit-content;
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -840,9 +1162,13 @@ html:not(.live) canvas {
   stroke-linejoin: round;
   transition: transform 0.6s var(--ease);
 }
-.backto:hover svg,
 .backto:focus-visible svg {
   transform: translateX(-6px);
+}
+@media (hover: hover) {
+  .backto:hover svg {
+    transform: translateX(-6px);
+  }
 }
 .id h1 {
   font-size: clamp(38px, min(4.5vw, 8vh), 76px);
@@ -893,8 +1219,9 @@ html:not(.live) canvas {
   -webkit-touch-callout: none;
   user-select: none;
   transition:
-    flex-grow 0.8s var(--ease),
-    border-radius 0.8s var(--ease),
+    flex-grow 0.9s var(--ease),
+    border-radius 0.9s var(--ease),
+    scale 0.7s var(--ease),
     var(--ring);
 }
 .tile img {
@@ -973,19 +1300,37 @@ html:not(.live) canvas {
     flex-grow: 1.34;
     border-radius: calc(var(--round) * 1.7);
   }
-  .tile:hover .tag {
+  .tile.done:hover .tag {
     opacity: 1;
     transform: none;
   }
-  .tile:hover::after {
+  .tile.done:hover::after {
     opacity: 1;
   }
   .tile:hover img {
     transform: scale(1.05);
   }
 }
-.tile:active img {
-  transform: scale(1.02);
+.tile:active {
+  scale: 0.982;
+}
+.tag b,
+.tag > span {
+  transition: translate 0.8s var(--ease);
+}
+.tag > span {
+  display: block;
+  translate: 0 10px;
+  transition-delay: 0.06s;
+}
+.tile:focus-visible .tag > span,
+.tile.peek .tag > span {
+  translate: none;
+}
+@media (hover: hover) {
+  .tile:hover .tag > span {
+    translate: none;
+  }
 }
 
 /* one post, opened */
@@ -1031,7 +1376,13 @@ html.held {
   transform: translateY(34px) scale(0.965);
   transition:
     opacity 0.45s,
-    transform 0.8s var(--ease);
+    transform 0.8s var(--ease),
+    translate 0.7s var(--ease);
+}
+.pull .leaf,
+.pull .big-pic,
+.pull .veil {
+  transition: none !important;
 }
 .post.in .veil {
   opacity: 1;
@@ -1048,12 +1399,17 @@ html.held {
   border-radius: 32px;
   overflow: hidden;
   background: #e6e6e2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: translate 0.7s var(--ease);
 }
 .big-pic img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  -webkit-user-drag: none;
 }
 .big-pic canvas {
   position: absolute;
@@ -1126,22 +1482,64 @@ html.held {
 }
 .turns {
   display: flex;
+  align-items: center;
   gap: 4px;
 }
-.turns .orb:first-child:hover svg {
-  transform: translateX(-3px);
+.at {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
 }
-.turns .orb:last-child:hover svg {
-  transform: translateX(3px);
+.at i {
+  width: 9px;
+  height: 2px;
+  border-radius: 9px;
+  background: var(--ink);
+  opacity: 0.28;
+  transition:
+    width 0.8s var(--ease),
+    height 0.6s var(--ease),
+    opacity 0.5s;
+}
+.at i.on {
+  width: 22px;
+  height: 4px;
+  opacity: 1;
+}
+.post.in .foothold {
+  animation: rise 0.9s 0.42s var(--ease) backwards;
+}
+.post.in .shut {
+  animation: turnin 0.9s 0.35s var(--ease) backwards;
+}
+@keyframes turnin {
+  from {
+    opacity: 0;
+    rotate: -90deg;
+    scale: 0.6;
+  }
+}
+@media (hover: hover) {
+  .turns .orb:first-child:hover svg {
+    transform: translateX(-3px);
+  }
+}
+@media (hover: hover) {
+  .turns .orb:last-child:hover svg {
+    transform: translateX(3px);
+  }
 }
 .orb {
   transition:
     background-color 0.4s,
     transform 0.5s var(--ease),
+    translate 0.7s var(--ease),
     var(--ring);
 }
 .orb:active {
-  transform: scale(0.88);
+  transform: scale(0.86);
+  background: var(--sun);
 }
 .shut {
   position: absolute;
@@ -1150,8 +1548,10 @@ html.held {
   top: 22px;
   background: var(--paper);
 }
-.shut:hover svg {
-  transform: rotate(90deg);
+@media (hover: hover) {
+  .shut:hover svg {
+    transform: rotate(90deg);
+  }
 }
 .give {
   display: inline-flex;
@@ -1167,28 +1567,54 @@ html.held {
     background-color 0.4s,
     var(--ring);
 }
-.give:hover {
-  background: rgb(20 20 18/0.07);
+@media (hover: hover) {
+  .give:hover {
+    background: rgb(20 20 18/0.07);
+  }
+}
+.give:active {
+  background: rgb(20 20 18/0.1);
+}
+.give > span {
+  line-height: 1.3;
 }
 .give svg {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   overflow: visible;
-  fill: transparent;
   stroke: var(--ink);
-  stroke-width: 9;
-  transition:
-    transform 0.6s var(--spring),
-    fill 0.35s;
+  stroke-width: 8;
+  stroke-linejoin: round;
+  transition: transform 0.7s var(--spring);
 }
-.give:hover svg {
-  transform: scale(1.14) rotate(-5deg);
+.give .mouth,
+.give .eye {
+  fill: var(--sun);
+  fill-opacity: 0;
+  transition: fill-opacity 0.5s;
+}
+.give .eye {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.give .echo {
+  fill: none;
+  stroke-width: 5;
+  transform-box: view-box;
+  transform-origin: 963.6px 165px;
+}
+@media (hover: hover) {
+  .give:hover svg {
+    transform: scale(1.1) rotate(-5deg);
+  }
 }
 .give:active svg {
-  transform: scale(0.9);
+  transform: scale(0.86);
+  transition-duration: 0.2s;
 }
-.give[aria-pressed="true"] svg {
-  fill: var(--sun);
+.give[aria-pressed="true"] .mouth,
+.give[aria-pressed="true"] .eye {
+  fill-opacity: 1;
 }
 
 .foot {
@@ -1196,7 +1622,7 @@ html.held {
   background: var(--sun);
   padding: clamp(60px, 8vw, 120px) var(--pad) 26px;
   display: grid;
-  gap: clamp(40px, 7vw, 110px);
+  gap: clamp(30px, 4.8vw, 76px);
 }
 .foot .big {
   font-family: var(--show);
@@ -1207,9 +1633,47 @@ html.held {
   max-width: 15ch;
   text-wrap: balance;
 }
+.foot > .edge {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  margin: 0;
+}
+.foot > .edge path {
+  fill: var(--sun);
+}
 .foot .logo {
   width: 100%;
   height: auto;
+  overflow: hidden;
+}
+.foot .l {
+  transition: transform 1.4s var(--ease) calc(var(--n) * 70ms);
+}
+.moves .foot .logo:not(.in) .l {
+  transform: translateY(105%);
+}
+.foot .logo .u {
+  transition: transform 0.9s var(--spring);
+}
+.sic .eye {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+@media (hover: hover) {
+  .sic:hover .eye {
+    animation: blink 0.32s ease-in-out;
+  }
+}
+@media (hover: hover) {
+  .foot .logo:hover .u {
+    transform: translateY(-5%) rotate(-5deg);
+  }
+}
+@keyframes blink {
+  50% {
+    transform: scaleY(0.08);
+  }
 }
 .foot .face,
 .bar .face {
@@ -1240,11 +1704,13 @@ html.held {
   min-height: 44px;
   background: linear-gradient(currentColor, currentColor) 0 calc(100% - 9px) / 100% 1.5px no-repeat;
   transition:
-    background-size 0.5s var(--ease),
+    background-size 0.7s var(--ease),
     var(--ring);
 }
-.foot button:hover {
-  background-size: 34% 1.5px;
+@media (hover: hover) {
+  .foot button:hover {
+    background-size: 34% 1.5px;
+  }
 }
 .foot.slim {
   background: none;
@@ -1252,7 +1718,9 @@ html.held {
   color: var(--soft);
 }
 .foot.slim > .big,
-.foot.slim > .logo {
+.foot.slim > .logo,
+.foot.slim > .string,
+.foot.slim > .edge {
   display: none;
 }
 .foot.slim .parent {
@@ -1310,9 +1778,39 @@ html.held {
     margin-left: 0;
     width: 100%;
   }
+  .tools > :first-child {
+    width: 100%;
+  }
+  .tools .chips {
+    flex-wrap: nowrap;
+    margin: 0 calc(var(--pad) * -1);
+    padding: 0 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+    mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  }
+  .tools .chips label {
+    flex: none;
+  }
+  .tools .chips::-webkit-scrollbar,
+  .id .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .at {
+    padding: 0 2px;
+    gap: 4px;
+  }
+  .at i {
+    width: 6px;
+  }
+  .at i.on {
+    width: 16px;
+  }
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .card,
   .card:nth-child(even) {
     transform: none;
   }
@@ -1405,13 +1903,42 @@ html.held {
     padding: 14px 18px 22px;
   }
 }
+::view-transition {
+  background: var(--paper);
+}
 ::view-transition-group(*) {
-  animation-duration: 0.75s;
-  animation-timing-function: cubic-bezier(0.7, 0, 0.15, 1);
+  animation-duration: 0.85s;
+  animation-timing-function: cubic-bezier(0.6, 0, 0.1, 1);
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.55s;
+}
+::view-transition-group(.tile) {
+  border-radius: var(--round);
+  overflow: clip;
+}
+::view-transition-old(.tile),
+::view-transition-new(.tile) {
+  height: 100%;
+  object-fit: cover;
+}
+html:not([data-go])::view-transition-old(root) {
+  animation: goout 0.42s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+html:not([data-go])::view-transition-new(root) {
+  animation: comein 0.6s 0.2s both;
+}
+@keyframes goout {
+  to {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+@keyframes comein {
+  from {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1457,6 +1984,22 @@ html.held {
   .for-touch {
     display: block;
   }
+}
+
+/* Where the lines can't be drawn, a post is simply there and never waits for its drawing. */
+@media (hover: hover) {
+  html:not(.live) .tile:hover::after {
+    opacity: 1;
+  }
+  html:not(.live) .tile:hover .tag {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Until the page is awake, nothing places the dark drop behind the chosen filter. */
+html:not(.started) .chips input:checked + span {
+  background: var(--ink);
 }
 
 /* A wall with nothing on it yet. */
@@ -1505,14 +2048,6 @@ html.held {
   font-size: clamp(17px, 1.35vw, 20px);
 }
 
-/* The page keeps its width when the window over it takes the scrollbar away. */
-html.held body {
-  padding-right: var(--scrollbar, 0px);
-}
-html.held .bar {
-  right: var(--scrollbar, 0px);
-}
-
 /* Where the lines can't be drawn, the opening is a normal page with all of its text. */
 .s0 {
   opacity: 1;
@@ -1542,5 +2077,8 @@ html:not(.live) {
   .who,
   .cut::before {
     display: none;
+  }
+  .say .w > span {
+    transform: none !important;
   }
 }

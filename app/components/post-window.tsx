@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import { SmileMark } from '~/brand/logo'
 import { disciplineName } from '~/data/disciplines'
 import type { Person, Post } from '~/data/types'
 import { cover, pictureState } from '~/garis/engine'
@@ -10,6 +9,7 @@ import { picture, providerFor } from '~/lib/media'
 import { EASE } from '~/lib/motion'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
+import { SmileButton } from './smile-button'
 
 /** Until Phase 5 saves them, Smiles last as long as the page stays open. */
 const smiled = new Set<string>()
@@ -82,6 +82,62 @@ function meltScene(frame: RefObject<HTMLElement | null>, melt: RefObject<Melt | 
   }
 }
 
+/** On a touch screen, the picture can be pushed aside to turn, or pulled down to put it back. */
+function swipes(root: HTMLElement, pic: HTMLElement, turn: (by: number) => void, close: () => void): () => void {
+  const leaf = root.querySelector<HTMLElement>('.leaf')!
+  const veil = root.querySelector<HTMLElement>('.veil')!
+  const quit = new AbortController()
+  const on = { signal: quit.signal }
+  let pull: { x: number; y: number; at: number; way?: 'x' | 'y' } | undefined
+  const end = (e: PointerEvent) => {
+    if (!pull) return
+    const { way, x, y, at } = pull
+    const dx = e.clientX - x
+    const dy = e.clientY - y
+    const quick = performance.now() - at < 260
+    pull = undefined
+    root.classList.remove('pull')
+    leaf.style.translate = pic.style.translate = veil.style.opacity = ''
+    if (e.type === 'pointercancel') return
+    if (way === 'y' && (dy > 120 || (quick && dy > 40))) {
+      leaf.style.translate = `0 ${dy}px`
+      close()
+    }
+    if (way === 'x' && (Math.abs(dx) > 70 || (quick && Math.abs(dx) > 30))) turn(dx < 0 ? 1 : -1)
+  }
+  pic.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType === 'mouse' || !e.isPrimary || (e.target as Element).closest('a')) return
+      pull = { x: e.clientX, y: e.clientY, at: performance.now() }
+      pic.setPointerCapture(e.pointerId)
+    },
+    on,
+  )
+  pic.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!pull) return
+      const dx = e.clientX - pull.x
+      const dy = e.clientY - pull.y
+      if (!pull.way && Math.hypot(dx, dy) > 8) {
+        pull.way = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+        root.classList.add('pull')
+      }
+      if (pull.way === 'x') pic.style.translate = `${dx * 0.3}px 0`
+      if (pull.way === 'y') {
+        const d = dy > 0 ? dy : dy * 0.15
+        leaf.style.translate = `0 ${d}px`
+        veil.style.opacity = String(1 - clamp(d / 700))
+      }
+    },
+    on,
+  )
+  pic.addEventListener('pointerup', end, on)
+  pic.addEventListener('pointercancel', end, on)
+  return () => quit.abort()
+}
+
 interface Props {
   person: Person
   post: Post
@@ -116,7 +172,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     const page = document.documentElement
     el.showModal()
     el.querySelector<HTMLElement>('.shut')?.focus({ preventScroll: true })
-    page.style.setProperty('--scrollbar', `${innerWidth - page.clientWidth}px`)
+    page.style.setProperty('--gap', `${innerWidth - page.clientWidth}px`)
     page.classList.add('held')
     const tile = onWall(post.id)
     const image = tile?.querySelector('img')
@@ -147,6 +203,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     el.classList.add('in')
     return () => {
       page.classList.remove('held')
+      page.style.removeProperty('--gap')
       if (tile) tile.style.visibility = ''
       el.close()
     }
@@ -227,6 +284,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
       cancelled = true
       back?.el.remove()
       el.style.pointerEvents = pic.style.visibility = ''
+      el.querySelector<HTMLElement>('.leaf')!.style.translate = ''
       if (tile) tile.style.visibility = ''
       el.classList.add('in')
     }
@@ -236,28 +294,28 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     const next = posts[(posts.indexOf(post) + by + posts.length) % posts.length]
     if (next && next !== post) onTurn(next)
   }
+  const hand = useRef({ turn, close: onClose })
+  hand.current = { turn, close: onClose }
+  useEffect(
+    () =>
+      swipes(
+        dialog.current!,
+        frame.current!,
+        (by) => hand.current.turn(by),
+        () => hand.current.close(),
+      ),
+    [],
+  )
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight') turn(1)
     if (e.key === 'ArrowLeft') turn(-1)
   }
 
   const isSmiled = smiled.has(told.id)
-  const smile = (e: { currentTarget: HTMLElement }) => {
+  const smile = () => {
     if (isSmiled) smiled.delete(told.id)
     else smiled.add(told.id)
     setSmiles((n) => n + 1)
-    if (isSmiled || calm.matches) return
-    e.currentTarget
-      .querySelector('svg')
-      ?.animate(
-        [
-          { transform: 'scale(1)' },
-          { transform: 'scale(1.32) rotate(-10deg)' },
-          { transform: 'scale(.96) rotate(3deg)' },
-          { transform: 'scale(1)' },
-        ],
-        { duration: 620, easing: EASE },
-      )
   }
 
   const kit = [...told.gear, ...told.software].join(', ')
@@ -314,21 +372,18 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             </dl>
           </div>
           <div className="foothold">
-            <button
-              type="button"
-              className="give"
-              aria-label={`${t.post.smile}, ${told.smiles + Number(isSmiled)}`}
-              aria-pressed={isSmiled}
-              onClick={smile}
-            >
-              <SmileMark />
-              <span>{told.smiles + Number(isSmiled)}</span>
-            </button>
+            <SmileButton label={t.post.smile} count={told.smiles + Number(isSmiled)} given={isSmiled} onGive={smile} />
             {posts.length > 1 && (
               <div className="turns">
                 <button type="button" className="orb" aria-label={t.post.previous} onClick={() => turn(-1)}>
                   <Sign of="back" />
                 </button>
+                {/* One short line per post. The thick one is the post on screen. */}
+                <div className="at" aria-hidden="true">
+                  {posts.map((p) => (
+                    <i key={p.id} className={p === post ? 'on' : undefined} />
+                  ))}
+                </div>
                 <button type="button" className="orb" aria-label={t.post.next} onClick={() => turn(1)}>
                   <Sign of="on" />
                 </button>

@@ -43,7 +43,7 @@ void look(vec3 kind, sampler2D pic, vec4 rect, vec2 p, out float tone, out float
   } else {
     vec2 c = clamp(uv,0.,1.);
     vec2 g = texture2D(uMark, c).rg*step(abs(uv.x-.5),.5)*step(abs(uv.y-.5),.5);
-    tone = 1.-g.x; high = g.y; mask = smoothstep(.0,.5,g.y);
+    tone = 1.-g.x; high = g.y; mask = smoothstep(.02,.98,g.x);
   }
 }
 void main(){
@@ -77,6 +77,8 @@ void main(){
   float d = abs(fract(phi)-.5)*2., aa = clamp(fw*1.5,.001,1.);
   float line = smoothstep(w+aa, w-aa, d);
   line = mix(line, clamp(w,0.,1.), smoothstep(.45,1.1,fw));
+  // Where the lines lie almost flat they would tear into blobs, so let the tone itself take over there.
+  line = mix(line, smoothstep(.3,.7,w), smoothstep(.36,.14,fw*uPitch*uZoom)*mask);
   vec3 pic = mix(ca, cb, m);
   vec3 ink = mix(mix(uFaint,uInk,clamp(stirred/(uPitch*9.),0.,.55)), pic, smoothstep(.05,.6,mask));
   ink = mix(ink, uInk*.6, foot*.86);
@@ -201,9 +203,21 @@ function topBrightness(image: ImageBitmap): number {
   return sum / (d.length / 4) / 255
 }
 
+/** A soft blur for browsers without canvas filters (Safari): halve the picture until it is tiny, then grow it again. */
+function soften(from: HTMLCanvasElement, to: HTMLCanvasElement) {
+  const steps = [512, 256, 128, 64, 32, 16, 32, 64, 128, 256, 512]
+  const last = steps.reduce((picture, size) => {
+    const next = document.createElement('canvas')
+    next.width = next.height = size
+    next.getContext('2d')!.drawImage(picture, 0, 0, size, size)
+    return next
+  }, from)
+  to.getContext('2d')!.drawImage(last, 0, 0, to.width, to.height)
+}
+
 /** The smile as a picture: its sharp shape in red, a soft height in green. */
 function smilePicture(): ImageData {
-  const size = 512
+  const size = 1024
   const sharp = document.createElement('canvas')
   const blurred = document.createElement('canvas')
   sharp.width = sharp.height = blurred.width = blurred.height = size
@@ -211,8 +225,8 @@ function smilePicture(): ImageData {
   x.fillStyle = '#000'
   x.fillRect(0, 0, size, size)
   x.save()
-  x.translate(256, 256)
-  x.scale(1.72, 1.72)
+  x.translate(512, 512)
+  x.scale(3.44, 3.44)
   x.translate(-963.5, -165)
   x.fillStyle = '#fff'
   x.fill(new Path2D(SMILE.mouth))
@@ -223,8 +237,10 @@ function smilePicture(): ImageData {
   }
   x.restore()
   const y = blurred.getContext('2d')!
-  y.filter = 'blur(13px)'
-  y.drawImage(sharp, 0, 0)
+  if ('filter' in y) {
+    y.filter = 'blur(34px)'
+    y.drawImage(sharp, 0, 0)
+  } else soften(sharp, blurred)
   const out = x.getImageData(0, 0, size, size)
   const height = y.getImageData(0, 0, size, size)
   for (let i = 0; i < out.data.length; i += 4) out.data[i + 1] = height.data[i]!

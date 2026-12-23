@@ -2,7 +2,9 @@ import { useRef } from 'react'
 import { clamp, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { HereLink } from '~/components/here-link'
+import { Rise } from '~/components/rise'
 import { useLanguage } from '~/i18n'
+import { arrive } from '~/lib/arrive'
 
 export const meta = () => [{ title: 'Senyum Labs' }]
 
@@ -30,9 +32,11 @@ export default function NotFound() {
     <section className="nobody">
       <canvas ref={canvas} aria-hidden="true" />
       <div>
-        <h1>{t.notFound.title}</h1>
-        <p>{t.notFound.body}</p>
-        <HereLink className="pill" to="/">
+        <Rise as="h1">{t.notFound.title}</Rise>
+        <p className="up" ref={arrive}>
+          {t.notFound.body}
+        </p>
+        <HereLink className="pill up" ref={arrive} to="/">
           {t.notFound.cta}
         </HereLink>
       </div>

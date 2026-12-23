@@ -47,14 +47,19 @@ interface Entry extends View {
 
 const entries = new Set<Entry>()
 let ready = false
-let starting = false
+let started: Promise<void> | undefined
 let frame = 0
 let last = 0
 let clock = 0
 let beat = 0
 let turns = 0
 let slow = 0
+let quick = 0
+let drops = 0
 let quality = 1
+let forgiveUntil = 0
+/** Things other than drawings that move along with the page, such as the curved edges. */
+const followers = new Set<(dt: number) => void>()
 
 /* The pointer drags the lines along, and they take a moment to settle. */
 const hand = {
@@ -141,24 +146,47 @@ function loop(now: number) {
   // If this device cannot keep up, draw fewer pixels rather than fewer frames.
   if (gap < 200) {
     slow = gap > 26 ? slow + 1 : Math.max(0, slow - 0.5)
-    if (slow > 45 && quality > 0.6) {
+    if (slow > 45 && quality > 0.6 && now > forgiveUntil) {
       quality *= 0.8
-      slow = 0
+      slow = quick = 0
+      drops++
     }
   }
+  // It may only have been a busy moment, so sharpness comes back, unless it keeps slipping.
+  quick = gap < 19 ? quick + 1 : 0
+  if (quick > 200 && quality < 1 && drops < 4) {
+    quality = Math.min(1, quality / 0.8)
+    quick = 0
+  }
+  followers.forEach((f) => f(Math.max(dt, 0.004)))
   step(dt)
 }
 
-const run = () => {
+function run() {
   if (ready && !frame && entries.size) frame = requestAnimationFrame(loop)
+}
+
+/** Calls back on every frame while anything is drawn. Returns how to stop. */
+export function everyFrame(f: (dt: number) => void): () => void {
+  followers.add(f)
+  return () => void followers.delete(f)
+}
+
+/** A new page is always busy for a moment. That says nothing about how fast the device is. */
+export function forgive() {
+  forgiveUntil = performance.now() + 1800
+  slow = 0
 }
 
 let observer: IntersectionObserver | undefined
 const byElement = new WeakMap<Element, Entry>()
 
-function start() {
-  if (starting) return
-  starting = true
+/** Gets the drawing ready. Settles when it can draw, or when it is clear that it can't. */
+export function start(): Promise<void> {
+  return (started ??= isLive() ? begin() : Promise.resolve())
+}
+
+function begin(): Promise<void> {
   const base = import.meta.env.BASE_URL
   const giveUp = () => {
     ready = false
@@ -181,7 +209,7 @@ function start() {
   )
   addEventListener('pointermove', follow, { passive: true })
   addEventListener('resize', () => entries.forEach((e) => e.refresh()))
-  prepare({ faces: `${base}samples/faces.webp`, relief: `${base}samples/relief.webp` }, giveUp).then(() => {
+  return prepare({ faces: `${base}samples/faces.webp`, relief: `${base}samples/relief.webp` }, giveUp).then(() => {
     ready = true
     run()
   }, giveUp)
@@ -193,7 +221,7 @@ export const isLive = () => document.documentElement.classList.contains('live')
 /** Puts a scene on a canvas. `most` limits its canvas pixels. Returns how to take it off again. */
 export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () => void {
   if (!isLive()) return () => {}
-  start()
+  void start()
   const entry: Entry = {
     canvas,
     scene,

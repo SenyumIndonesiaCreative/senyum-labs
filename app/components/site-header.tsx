@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Logo } from '~/brand/logo'
 import type { Lang } from '~/data/types'
 import { useLanguage } from '~/i18n'
-import { soft } from '~/lib/motion'
+import { quietly } from '~/lib/motion'
 import { HereLink } from './here-link'
 
 const other: Record<Lang, { lang: Lang; name: string; label: string }> = {
@@ -17,9 +17,14 @@ export function SiteHeader() {
   const { pathname } = useLocation()
   const bar = useRef<HTMLElement>(null)
   const next = other[lang]
+  // The menu keeps a line under the part of the site you are in.
+  const [here, setHere] = useState<'people' | 'lines'>()
 
   useEffect(() => {
     let was = scrollY
+    const inPeople = pathname.startsWith('/people')
+    const passed = (id: string) =>
+      (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < innerHeight / 2
     const look = () => {
       const c = bar.current?.classList
       if (!c) return
@@ -30,6 +35,7 @@ export function SiteHeader() {
         c.toggle('away', y > was && y > 200)
         was = y
       }
+      setHere(passed('lines') ? 'lines' : inPeople || passed('people') ? 'people' : undefined)
     }
     bar.current?.classList.remove('away', 'light')
     look()
@@ -46,8 +52,12 @@ export function SiteHeader() {
         <Logo />
       </HereLink>
       <nav aria-label={t.nav.main}>
-        <HereLink to="/#people">{t.nav.people}</HereLink>
-        <HereLink to="/#lines">{t.nav.lines}</HereLink>
+        <HereLink to="/#people" aria-current={here === 'people' || undefined}>
+          {t.nav.people}
+        </HereLink>
+        <HereLink to="/#lines" aria-current={here === 'lines' || undefined}>
+          {t.nav.lines}
+        </HereLink>
       </nav>
       {/* Offers the other language, written in that language. */}
       <button
@@ -55,7 +65,7 @@ export function SiteHeader() {
         className="lang"
         lang={next.lang}
         aria-label={next.label}
-        onClick={() => void soft(() => setLang(next.lang))}
+        onClick={() => void quietly(() => setLang(next.lang))}
       >
         {next.name}
       </button>

@@ -1,18 +1,22 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
 import './app.css'
 import { SiteFooter } from './components/site-footer'
 import { SiteHeader } from './components/site-header'
 import { LANG_KEY, LanguageProvider } from './i18n'
-import { floodPills } from './lib/motion'
+import { greet } from './garis/loader'
+import { forgive, start } from './garis/stage'
+import { wakeUp } from './lib/arrive'
+import { wakeButtons } from './lib/motion'
 
 const base = import.meta.env.BASE_URL
 
 // "live" means this device can draw the lines; without it, pages show plain
-// pictures and all of their text. The rest hides only what would visibly change
-// once the visit order and saved language are known. The timeout shows
-// everything even if the app fails to start.
-const beforePaint = `(function(){var c=document.documentElement.classList;try{var g=document.createElement('canvas').getContext('webgl');if(g&&g.getExtension('OES_standard_derivatives')){c.add('live');var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}catch(e){}c.add('await-order');try{if(localStorage.getItem('${LANG_KEY}')==='id')c.add('await-lang')}catch(e){}setTimeout(function(){c.remove('await-order','await-lang')},2500)})()`
+// pictures and all of their text. "arriving" hides the page until the greeting
+// is over, and "moves" hides what still has to arrive after that. The rest
+// hides only what would visibly change once the visit order and saved language
+// are known. The timeout shows everything, as plain pictures, if the app fails to start.
+const beforePaint = `(function(){var c=document.documentElement.classList;try{var g=document.createElement('canvas').getContext('webgl');if(g&&g.getExtension('OES_standard_derivatives')){c.add('live');var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}catch(e){}c.add('await-order','arriving');if(!matchMedia('(prefers-reduced-motion:reduce)').matches)c.add('moves');try{if(localStorage.getItem('${LANG_KEY}')==='id')c.add('await-lang')}catch(e){}setTimeout(function(){if(!c.contains('started'))c.remove('await-order','await-lang','arriving','moves','live')},5000)})()`
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
@@ -39,6 +43,39 @@ export function Layout({ children }: { children: ReactNode }) {
   )
 }
 
+const MET = 'senyum-labs:met'
+/** Whether this visit already had the whole greeting. */
+function hasMet(): boolean {
+  try {
+    const met = !!sessionStorage.getItem(MET)
+    sessionStorage.setItem(MET, '1')
+    return met
+  } catch {
+    return false
+  }
+}
+const FONTS = ['500 40px "Funnel Display Variable"', '400 17px "Funnel Sans Variable"']
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+/** The first moment: a line, a smile, and then the page. */
+function welcome() {
+  const page = document.documentElement.classList
+  if (page.contains('started')) return
+  page.add('started')
+  const open = () => {
+    page.remove('arriving')
+    page.add('landing')
+    setTimeout(() => page.remove('landing'), 1500)
+    forgive()
+    wakeUp()
+  }
+  // The app came too late, and the page already shows itself.
+  if (!page.contains('arriving')) return open()
+  const fonts = Promise.race([pause(1600), Promise.all(FONTS.map((f) => document.fonts.load(f)))])
+  const drawing = Promise.race([pause(8000), start()])
+  greet(Promise.all([fonts, drawing]), hasMet(), open)
+}
+
 export default function App() {
   const { pathname } = useLocation()
   // A post opens over its person, so it is still the same page.
@@ -47,9 +84,15 @@ export default function App() {
   const main = useRef<HTMLElement>(null)
   const was = useRef(page)
 
-  useEffect(floodPills, [])
+  useLayoutEffect(welcome, [])
+  useEffect(wakeButtons, [])
   useEffect(() => {
-    if (was.current !== page) main.current?.focus({ preventScroll: true })
+    if (was.current === page) return
+    forgive()
+    // Back from a person, the visitor is still at that person's frame.
+    const met = was.current.startsWith('people/') && was.current.slice(7)
+    const card = met && main.current?.querySelector<HTMLElement>(`[data-person="${CSS.escape(met)}"]`)
+    ;(card || main.current)?.focus({ preventScroll: true })
     was.current = page
   }, [page])
 

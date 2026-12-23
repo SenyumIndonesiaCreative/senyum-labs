@@ -1,21 +1,32 @@
 import { useRef, type RefObject } from 'react'
 import type { Person } from '~/data/types'
-import { calm, clamp, pointerMoving, span, type Scene } from '~/garis/stage'
+import { calm, clamp, lerp, pointerMoving, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
-import { faceStill } from './portrait'
+import { isAwake } from '~/lib/arrive'
+import { faceStill, type Lift } from './portrait'
+
+interface Props {
+  person: Person
+  side: RefObject<HTMLElement | null>
+  /** Coming from the crowd, the portrait walks from its frame to its place here. */
+  from?: Lift
+}
 
 /** The person, drawn into the lines that run behind their whole page. */
-export function PersonPortrait({ person, side }: { person: Person; side: RefObject<HTMLElement | null> }) {
+export function PersonPortrait({ person, side, from }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useScene(
     canvas,
     (): Scene => {
-      let loose = calm.matches ? 0 : 0.9
+      let loose = calm.matches ? 0 : from ? 0.45 : 0.95
+      let way = from && !calm.matches ? 1 : 0
       return {
         step(dt) {
-          const before = loose
+          if (!isAwake()) return true
+          const before = loose + way
           loose = Math.max(0, loose - dt / 1.9)
-          return before !== loose || pointerMoving()
+          way = Math.max(0, way - dt / 1.35)
+          return before !== loose + way || pointerMoving()
         },
         paint(view) {
           const { w, h } = view
@@ -29,17 +40,20 @@ export function PersonPortrait({ person, side }: { person: Person; side: RefObje
           const box = tall
             ? Math.min(w * 0.58, floor - 62)
             : clamp(h - kinds.bottom - 6, 190, Math.min(col.clientWidth * 1.3, h * 0.66))
+          const pitch = tall ? 3.7 : clamp(w / 270, 4.4, 6.6)
+          const place = tall
+            ? [w - box * 0.4, floor - scrollY - box / 2 + 6, box, box]
+            : [col.offsetLeft + col.clientWidth / 2, h - box / 2 + 2, box, box]
+          const k = from ? span(way, 0, 1) : 0
           view.draw({
-            pitch: tall ? 3.7 : clamp(w / 270, 4.4, 6.6),
+            pitch: lerp(pitch, from?.pitch ?? pitch, k),
             edge: 1,
             pointer: view.pointer(),
             stir: tall ? 70 : 120,
             loose: span(loose, 0, 1),
             a: {
               face: person.face,
-              rect: tall
-                ? [w - box * 0.4, floor - scrollY - box / 2 + 6, box, box]
-                : [col.offsetLeft + col.clientWidth / 2, h - box / 2 + 2, box, box],
+              rect: place.map((v, i) => lerp(v, from?.rect[i] ?? v, k)) as [number, number, number, number],
             },
           })
         },
