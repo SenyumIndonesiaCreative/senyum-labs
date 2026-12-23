@@ -1,0 +1,19 @@
+# Senyum Labs
+
+React Router (static prerender) + Vite + Tailwind + TypeScript on GitHub Pages. Supabase joins in Phase 3.
+Read `docs/04-roadmap.md` first and work on one phase at a time. DPT confirms each phase before it starts.
+
+## Rules that must not break
+
+1. Equal visibility: never sort, rank or feature people by post count, Smiles or seniority. Order comes only from `app/lib/order.ts`. Every card has the same size and layout.
+2. Smiles belong to single posts. Never add them up per person, in a page, query, view or table.
+3. Permissions are enforced by Supabase row-level security. The frontend only hides buttons.
+4. Media is Google Drive links only: no uploads, no Drive OAuth. All Drive knowledge stays in `app/lib/media`. Never assume an image address works; always give a fallback. Never store preview addresses.
+5. A portfolio shows only disciplines with at least one published post.
+6. All interface text lives in `app/i18n/id.ts` and `en.ts`, both at once. Never translate captions or bios; mark them with `lang`.
+
+## Before a pull request
+
+`npm run typecheck && npm test && npm run build`, then look at the pages at 390 px and 1440 px, light and dark.
+
+Design rules: `docs/03-design-system.md`.

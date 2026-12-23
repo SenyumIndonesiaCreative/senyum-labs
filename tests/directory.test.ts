@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { disciplines, groups } from '~/data/disciplines'
+import { people } from '~/data/people'
+import { emptyFilter, filterPeople, readFilter, writeFilter } from '~/lib/directory'
+import { shuffle } from '~/lib/order'
+
+const names = (list: { username: string }[]) => list.map((p) => p.username)
+
+describe('equal visibility', () => {
+  it('keeps everyone, and keeps one order per visit', () => {
+    const a = shuffle(people, 42)
+    expect(names(a).sort()).toEqual(names(people).sort())
+    expect(shuffle(people, 42)).toEqual(a)
+  })
+
+  it('gives everyone a fair chance at the first place', () => {
+    const runs = 12_000
+    const first = new Map<string, number>()
+    for (let seed = 0; seed < runs; seed++) {
+      const u = shuffle(people, seed)[0]!.username
+      first.set(u, (first.get(u) ?? 0) + 1)
+    }
+    const fair = runs / people.length
+    for (const p of people) {
+      expect(first.get(p.username)).toBeGreaterThan(fair * 0.85)
+      expect(first.get(p.username)).toBeLessThan(fair * 1.15)
+    }
+  })
+
+  it('has no field that could rank people', () => {
+    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'group', 'photo']
+    for (const p of people) expect(allowed).toEqual(expect.arrayContaining(Object.keys(p)))
+  })
+
+  it('gives everyone a similar amount of text', () => {
+    for (const p of people) {
+      expect(p.intro.length).toBeGreaterThanOrEqual(48)
+      expect(p.intro.length).toBeLessThanOrEqual(72)
+    }
+  })
+})
+
+describe('filters', () => {
+  it('narrow the list without reordering it', () => {
+    const order = shuffle(people, 7)
+    const result = filterPeople(order, { ...emptyFilter, discipline: 'video' })
+    expect(result.length).toBeGreaterThan(1)
+    expect(result).toEqual(order.filter((p) => result.includes(p)))
+  })
+
+  it('search ignores case, accents and word order', () => {
+    expect(names(filterPeople(people, { ...emptyFilter, query: '  PRAMESWARI  aly' }))).toEqual(['alya-prameswari'])
+    expect(names(filterPeople(people, { ...emptyFilter, query: 'mádé' }))).toEqual(['made-suarjana'])
+  })
+
+  it('verified applies to the chosen discipline, not to any discipline', () => {
+    const verifiedVideo = names(filterPeople(people, { ...emptyFilter, discipline: 'video', verifiedOnly: true }))
+    expect(verifiedVideo).toContain('eka-lestari')
+    // Verified in photography only, so must not count as verified in video.
+    expect(verifiedVideo).not.toContain('made-suarjana')
+  })
+
+  it('survive a round trip through the address bar', () => {
+    const f = { query: 'a b', discipline: 'video', verifiedOnly: true, group: 'pkl' }
+    expect(readFilter(writeFilter(f))).toEqual(f)
+    expect(writeFilter(emptyFilter).toString()).toBe('')
+  })
+})
+
+describe('sample data', () => {
+  it('uses unique, address-safe usernames and known disciplines and groups', () => {
+    expect(new Set(names(people)).size).toBe(people.length)
+    for (const p of people) {
+      expect(p.username).toMatch(/^[a-z0-9-]+$/)
+      expect(groups.map((g) => g.id)).toContain(p.group)
+      for (const d of p.disciplines) expect(disciplines.map((x) => x.id)).toContain(d.id)
+    }
+  })
+})

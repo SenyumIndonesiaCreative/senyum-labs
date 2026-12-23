@@ -1,0 +1,27 @@
+{
+  "name": "Senyum Labs",
+  "short_name": "Senyum Labs",
+  "lang": "id",
+  "start_url": "./",
+  "display": "browser",
+  "theme_color": "#ffb300",
+  "background_color": "#ffb300",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
