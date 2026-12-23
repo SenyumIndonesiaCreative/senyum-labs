@@ -10,7 +10,8 @@ Read `docs/04-roadmap.md` first and work on one phase at a time. DPT confirms ea
 3. Permissions are enforced by Supabase row-level security. The frontend only hides buttons.
 4. Media is Google Drive links only: no uploads, no Drive OAuth. All Drive knowledge stays in `app/lib/media`. Never assume an image address works; always give a fallback. Never store preview addresses.
 5. A portfolio shows only disciplines with at least one published post.
-6. All interface text lives in `app/i18n/id.ts` and `en.ts`, both at once. Never translate captions or bios; mark them with `lang`.
+6. All interface text lives in `app/i18n/en.ts` (the base) and `id.ts`, both at once. Never translate captions or bios; mark them with `lang`.
+7. Never label or group people by position or status, in text or data. The tone is family (*kekeluargaan*); see Voice in `docs/01-product.md`.
 
 ## Before a pull request
 

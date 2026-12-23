@@ -7,19 +7,15 @@ export interface Discipline {
   name: Record<Lang, string>
 }
 
-export interface ContributorGroup {
-  id: string
-  name: Record<Lang, string>
-}
-
 export interface PersonDiscipline {
   id: Discipline['id']
   verified: boolean
 }
 
 /**
- * A public contributor. There is deliberately no field for seniority, post
- * count, followers or Smiles: nothing here can be used to rank people.
+ * A public contributor. There is deliberately no field for position,
+ * seniority, post count, followers or Smiles: nothing here can rank people or
+ * sort them into groups.
  */
 export interface Person {
   username: string
@@ -28,7 +24,5 @@ export interface Person {
   intro: string
   introLang: Lang
   disciplines: PersonDiscipline[]
-  /** Used only as a directory filter. */
-  group: ContributorGroup['id']
   photo?: MediaRef
 }

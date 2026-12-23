@@ -1,6 +1,6 @@
 # Product
 
-Senyum Labs is a people-first creative showcase under Senyum Indonesia Creative (SIC). PKL students, interns, staff, creative leads and collaborators each get the same profile, the same publishing rights and the same visibility.
+Senyum Labs is a people-first creative showcase under Senyum Indonesia Creative (SIC). It is a creative family: whoever joins gets the same page, the same publishing rights and the same visibility.
 
 Senyum Labs → Senyum People → portfolio → disciplines → posts.
 
@@ -10,7 +10,14 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 - A post is light: a discipline, at least one Google Drive link and a caption. Case studies are optional.
 - A checkmark recognises one discipline after a review. It never follows from a job title or time served.
 - A Smile thanks one post. It is never totalled per person.
-- The interface speaks Indonesian and English. What people write stays in their own language.
+- The interface is in English first, with Indonesian one tap away. What people write stays in their own language.
+
+## Voice
+
+- Every page should feel like *kekeluargaan*: being welcomed into a home. Talk about people, family, rooms and doors, never about ranks or programmes.
+- Never label people by position or status, on the site or in the data. There are only people, and what they do.
+- The tagline is "Kenali orangnya, lalu karyanya". It stays in Indonesian in both languages.
+- Short sentences and plain words. Warm, a little playful, never salesy. No dashes as punctuation.
 
 ## Roles
 

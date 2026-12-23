@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { disciplines, groups } from '~/data/disciplines'
+import { disciplines } from '~/data/disciplines'
 import { people } from '~/data/people'
 import { emptyFilter, filterPeople, readFilter, writeFilter } from '~/lib/directory'
 import { shuffle } from '~/lib/order'
@@ -27,8 +27,8 @@ describe('equal visibility', () => {
     }
   })
 
-  it('has no field that could rank people', () => {
-    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'group', 'photo']
+  it('has no field that could rank or group people', () => {
+    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'photo']
     for (const p of people) expect(allowed).toEqual(expect.arrayContaining(Object.keys(p)))
   })
 
@@ -61,18 +61,17 @@ describe('filters', () => {
   })
 
   it('survive a round trip through the address bar', () => {
-    const f = { query: 'a b', discipline: 'video', verifiedOnly: true, group: 'pkl' }
+    const f = { query: 'a b', discipline: 'video', verifiedOnly: true }
     expect(readFilter(writeFilter(f))).toEqual(f)
     expect(writeFilter(emptyFilter).toString()).toBe('')
   })
 })
 
 describe('sample data', () => {
-  it('uses unique, address-safe usernames and known disciplines and groups', () => {
+  it('uses unique, address-safe usernames and known disciplines', () => {
     expect(new Set(names(people)).size).toBe(people.length)
     for (const p of people) {
       expect(p.username).toMatch(/^[a-z0-9-]+$/)
-      expect(groups.map((g) => g.id)).toContain(p.group)
       for (const d of p.disciplines) expect(disciplines.map((x) => x.id)).toContain(d.id)
     }
   })

@@ -13,7 +13,7 @@ export default function NotFound() {
       <main id="main" className="shell py-20 sm:py-32">
         <h1 className="max-w-[12ch] text-poster">{t.notFound.title}</h1>
         <p className="mt-6 text-lede">{t.notFound.body}</p>
-        <Link to="/" className="mt-10 inline-flex min-h-14 items-center bg-yellow px-7 text-lg font-semibold text-ink">
+        <Link to="/" className="button button-yellow mt-10">
           {t.notFound.cta}
         </Link>
       </main>

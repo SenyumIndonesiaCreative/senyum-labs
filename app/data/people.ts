@@ -8,10 +8,9 @@ export const people: Person[] = [
   {
     username: 'alya-prameswari',
     name: 'Alya Prameswari',
-    intro: 'Memotret pasar pagi, warung, dan orang yang bangun lebih dulu.',
-    introLang: 'id',
+    intro: 'I photograph morning markets and the people who wake first.',
+    introLang: 'en',
     disciplines: [{ id: 'photography', verified: true }],
-    group: 'pkl',
   },
   {
     username: 'bagas-wirayudha',
@@ -22,15 +21,13 @@ export const people: Person[] = [
       { id: 'video', verified: true },
       { id: 'motion-graphics', verified: false },
     ],
-    group: 'intern',
   },
   {
     username: 'citra-maharani',
     name: 'Citra Maharani',
-    intro: 'Merancang poster dan huruf untuk acara kecil di sekitar kota.',
-    introLang: 'id',
+    intro: 'Posters and lettering for small events around the city.',
+    introLang: 'en',
     disciplines: [{ id: 'graphic-design', verified: true }],
-    group: 'team',
   },
   {
     username: 'dimas-anggoro',
@@ -41,7 +38,6 @@ export const people: Person[] = [
       { id: 'motion-graphics', verified: false },
       { id: 'graphic-design', verified: false },
     ],
-    group: 'pkl',
   },
   {
     username: 'eka-lestari',
@@ -52,7 +48,6 @@ export const people: Person[] = [
       { id: 'video', verified: true },
       { id: 'photography', verified: true },
     ],
-    group: 'collaborator',
   },
   {
     username: 'fajar-nugroho',
@@ -63,7 +58,6 @@ export const people: Person[] = [
       { id: 'other', verified: false },
       { id: 'video', verified: false },
     ],
-    group: 'intern',
   },
   {
     username: 'gita-ayuningtyas',
@@ -74,15 +68,13 @@ export const people: Person[] = [
       { id: 'photography', verified: false },
       { id: 'graphic-design', verified: true },
     ],
-    group: 'team',
   },
   {
     username: 'intan-permatasari',
     name: 'Intan Permatasari',
-    intro: 'Menggambar ikon, stiker, dan maskot yang mudah diingat.',
-    introLang: 'id',
+    intro: 'I draw icons, stickers and mascots you will want to hug.',
+    introLang: 'en',
     disciplines: [{ id: 'graphic-design', verified: false }],
-    group: 'pkl',
   },
   {
     username: 'kirana-dewi',
@@ -90,7 +82,6 @@ export const people: Person[] = [
     intro: 'Title sequences, loops and type that moves with the music.',
     introLang: 'en',
     disciplines: [{ id: 'motion-graphics', verified: true }],
-    group: 'collaborator',
   },
   {
     username: 'made-suarjana',
@@ -101,15 +92,13 @@ export const people: Person[] = [
       { id: 'photography', verified: true },
       { id: 'video', verified: false },
     ],
-    group: 'team',
   },
   {
     username: 'raka-mahendra',
     name: 'Raka Mahendra',
-    intro: 'Kameramen yang sedang belajar bercerita tanpa narasi.',
-    introLang: 'id',
+    intro: 'Behind the camera, learning to tell stories without words.',
+    introLang: 'en',
     disciplines: [{ id: 'video', verified: false }],
-    group: 'pkl',
   },
   {
     username: 'salma-nuraini',
@@ -120,7 +109,6 @@ export const people: Person[] = [
       { id: 'graphic-design', verified: true },
       { id: 'motion-graphics', verified: false },
     ],
-    group: 'intern',
   },
 ]
 

@@ -11,8 +11,8 @@ Live site: https://senyumindonesiacreative.github.io/senyum-labs/ (updates by it
 | `app/brand` | The logo and smile, drawn as vectors |
 | `app/routes` | One file per page |
 | `app/components` | Pieces shared between pages |
-| `app/data` | Sample people, disciplines and groups (Phases 1 and 2 only) |
-| `app/i18n` | All interface text, in Indonesian (`id.ts`) and English (`en.ts`) |
+| `app/data` | Sample people and disciplines (Phases 1 and 2 only) |
+| `app/i18n` | All interface text, in English (`en.ts`, the base) and Indonesian (`id.ts`) |
 | `app/lib/media` | Everything that knows about Google Drive |
 | `docs` | Product rules, architecture, design system and roadmap |
 

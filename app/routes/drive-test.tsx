@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { SiteFooter } from '~/components/site-footer'
 import { SiteHeader } from '~/components/site-header'
 import { useLanguage } from '~/i18n'
-import { id } from '~/i18n/id'
+import { en } from '~/i18n/en'
 import { drive, type LinkProblem, type MediaRef } from '~/lib/media'
 import { pageMeta } from '~/lib/meta'
 
 export const meta = () =>
-  pageMeta({ title: id.driveTest.title, description: id.driveTest.intro, path: '/drive-test' })
+  pageMeta({ title: en.driveTest.title, description: en.driveTest.intro, path: '/drive-test' })
 
 const TIMEOUT = 20_000
 
@@ -160,7 +160,7 @@ export default function DriveTest() {
           />
           <button
             type="submit"
-            className="mt-4 min-h-14 bg-yellow px-7 text-lg font-semibold text-ink transition-colors duration-200 hover:bg-ink hover:text-white dark:hover:bg-white dark:hover:text-ink"
+            className="button button-yellow mt-4"
           >
             {m.run}
           </button>
@@ -232,7 +232,7 @@ export default function DriveTest() {
 
         {items.some((i) => i.ref) && (
           <div className="mt-14">
-            <button type="button" onClick={copy} className="min-h-14 bg-yellow px-7 text-lg font-semibold text-ink">
+            <button type="button" onClick={copy} className="button button-yellow">
               {copyState === 'done' ? m.copied : m.copy}
             </button>
             <p role="status" className="mt-3 text-meta text-muted">

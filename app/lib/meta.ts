@@ -17,7 +17,7 @@ export function pageMeta({ title, description, path }: { title: string; descript
     { property: 'og:title', content: fullTitle },
     { property: 'og:description', content: description },
     { property: 'og:url', content: url },
-    { property: 'og:locale', content: 'id_ID' },
+    { property: 'og:locale', content: 'en_US' },
     { property: 'og:image', content: `${root}og.png` },
     { property: 'og:image:width', content: '1200' },
     { property: 'og:image:height', content: '630' },

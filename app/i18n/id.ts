@@ -1,72 +1,75 @@
-export const id = {
+import type { Messages } from './en'
+
+export const id: Messages = {
   nav: {
     skip: 'Langsung ke isi',
     home: 'Senyum Labs, ke beranda',
     people: 'Senyum People',
-    about: 'Tentang',
+    about: 'Cerita kami',
     main: 'Navigasi utama',
-    language: 'Pilih bahasa',
   },
   hero: {
-    tagline: 'Kenali orangnya, lalu karyanya.',
-    intro:
-      'Ruang bersama tempat anak PKL, magang, staf, dan kolaborator memperkenalkan diri dan karyanya.',
-    cta: 'Temui Senyum People',
+    intro: 'Senyum Labs adalah keluarga kreatif, dan pintunya selalu terbuka. Masuk dulu, kita kenalan.',
+    cta: 'Kenalan, yuk',
+    lineup: 'Sebagian dari keluarga ini',
   },
   about: {
-    title: 'Tentang Senyum Labs',
-    lead: 'Senyum Labs adalah kolektif kreatif tempat semua yang belajar dan berkarya bersama kami punya halamannya sendiri.',
-    smileTitle: 'Huruf u yang tersenyum',
-    smileBody:
-      'Senyum Labs lahir dari Senyum Indonesia Creative. Huruf u pada namanya berubah menjadi wajah, dan senyum itu kami bawa ke sini.',
-    values: [
-      {
-        title: 'Ukurannya sama',
-        body: 'Anak PKL di minggu pertama dan creative lead mendapat kartu, halaman, dan ruang yang sama.',
-      },
-      {
-        title: 'Urutannya diacak',
-        body: 'Susunan orang berganti di setiap kunjungan. Tidak ada peringkat dan tidak ada yang diunggulkan.',
-      },
-      {
-        title: 'Ceritanya milik sendiri',
-        body: 'Setiap orang menulis tentang karyanya dengan gaya dan bahasanya sendiri. Kami tidak menerjemahkannya secara otomatis.',
-      },
-    ],
+    meaning: 'Rasa seperti keluarga, dengan orang yang awalnya bukan siapa-siapa.',
+    body: 'Begitulah cara kami berkarya. Belajar bersebelahan, berbagi yang kami tahu, dan bersorak paling keras untuk percobaan pertama siapa pun.',
+  },
+  house: {
+    title: 'Aturan rumah',
+    front: {
+      title: 'Tidak ada yang berdiri paling depan',
+      body: 'Setiap kunjungan, urutannya diacak. Tidak ada peringkat, tidak ada anak emas.',
+      action: 'Acak lagi',
+    },
+    room: {
+      title: 'Kamarnya sama besar',
+      body: 'Baru seminggu atau sudah sepuluh tahun, semua mendapat halaman dengan ukuran yang sama.',
+    },
+    voice: {
+      title: 'Bicaralah dengan gayamu',
+      body: 'Setiap orang menulis dengan kata dan bahasanya sendiri. Kami membiarkannya apa adanya.',
+    },
   },
   people: {
     title: 'Senyum People',
-    landingIntro: 'Semua orang di Senyum Labs, dalam urutan acak.',
-    directoryIntro: 'Cari nama atau saring menurut bidang. Urutannya diacak setiap kunjungan.',
-    searchLink: 'Cari dan saring',
-    sample: 'Contoh untuk pratinjau: semua orang di halaman ini fiktif.',
+    landingIntro: 'Di balik setiap wajah ada cerita. Pilih satu, lalu kenalan.',
+    directoryIntro: 'Mencari seseorang, atau mau melihat-lihat dulu? Silakan masuk.',
+    searchLink: 'Cari seseorang',
+    sample: 'Ini masih pratinjau, jadi semua orang di sini fiktif. Keluarga aslinya segera pindah ke sini.',
     search: 'Cari nama',
     searchPlaceholder: 'Misalnya: Alya',
-    discipline: 'Bidang',
+    discipline: 'Bidangnya',
     all: 'Semua',
-    group: 'Kelompok',
-    allGroups: 'Semua kelompok',
     verifiedOnly: 'Hanya yang terverifikasi',
     verified: 'terverifikasi',
-    count: (n: number) => `${n} orang`,
+    count: (n) => `${n} orang`,
     reset: 'Hapus saringan',
     emptyTitle: 'Belum ada yang cocok',
-    emptyBody: 'Coba nama lain, atau hapus saringan untuk melihat semua orang lagi.',
+    emptyBody: 'Coba nama lain, atau hapus saringan dan temui semuanya.',
   },
   person: {
-    back: 'Semua orang',
-    disciplines: 'Bidang',
-    soonTitle: 'Karyanya segera tampil di sini',
-    soonBody: 'Halaman portofolio lengkap sedang kami siapkan.',
+    back: 'Kembali ke semua orang',
+    disciplines: 'Bidangnya',
+    soonTitle: 'Orangnya sudah kamu kenal. Karyanya segera menyusul.',
+    soonBody: 'Foto, film, dan desainnya akan tinggal di halaman ini.',
+    others: 'Kenalan dengan yang lain',
+  },
+  smile: {
+    title: 'Senyumnya turun-temurun',
+    body: 'Senyum Labs lahir dari Senyum Indonesia Creative, dan huruf u yang tersenyum ikut pindah ke rumah ini.',
   },
   footer: {
+    line: 'Sering-sering mampir. Nanti bisa jadi orang lain yang menyambutmu.',
     partOf: 'Bagian dari',
     links: 'Tautan',
   },
   notFound: {
-    title: 'Halaman ini tidak ada',
-    body: 'Tautannya mungkin salah ketik atau sudah dipindahkan.',
-    cta: 'Ke beranda',
+    title: 'Tidak ada yang tinggal di alamat ini',
+    body: 'Mungkin tautannya salah ketik, atau halamannya sudah pindah rumah.',
+    cta: 'Antar saya pulang',
   },
   driveTest: {
     title: 'Uji Google Drive',
@@ -82,8 +85,8 @@ export const id = {
     photo: 'Alamat gambar',
     embed: 'Pratinjau Drive',
     loading: 'Memuat',
-    ok: (ms: number, size: string) => `Berhasil, ${ms} ms, ${size}`,
-    failed: (ms: number) => `Gagal setelah ${ms} ms`,
+    ok: (ms, size) => `Berhasil, ${ms} ms, ${size}`,
+    failed: (ms) => `Gagal setelah ${ms} ms`,
     timedOut: 'Tidak ada jawaban setelah 20 detik',
     embedQuestion: 'Apakah pratinjau ini tampil dan bisa diputar?',
     yes: 'Ya',
@@ -102,5 +105,3 @@ export const id = {
     },
   },
 }
-
-export type Messages = typeof id

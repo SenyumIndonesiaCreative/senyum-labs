@@ -7,12 +7,12 @@ const base = import.meta.env.BASE_URL
 
 // Hides only what would visibly change once the visit order and saved language
 // are known. The timeout shows everything even if the app fails to start.
-const beforePaint = `(function(){var c=document.documentElement.classList;c.add('await-order');try{if(localStorage.getItem('${LANG_KEY}')==='en')c.add('await-lang')}catch(e){}setTimeout(function(){c.remove('await-order','await-lang')},2500)})()`
+const beforePaint = `(function(){var c=document.documentElement.classList;c.add('await-order');try{if(localStorage.getItem('${LANG_KEY}')==='id')c.add('await-lang')}catch(e){}setTimeout(function(){c.remove('await-order','await-lang')},2500)})()`
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
     <html
-      lang="id"
+      lang="en"
       suppressHydrationWarning
       style={{ '--contours': `url("${base}contours.svg")` } as React.CSSProperties}
     >

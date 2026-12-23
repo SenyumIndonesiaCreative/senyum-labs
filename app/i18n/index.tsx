@@ -1,9 +1,9 @@
 import { createContext, use, useCallback, useLayoutEffect, useState, type ReactNode } from 'react'
 import type { Lang } from '~/data/types'
-import { en } from './en'
-import { id, type Messages } from './id'
+import { en, type Messages } from './en'
+import { id } from './id'
 
-const messages: Record<Lang, Messages> = { id, en }
+const messages: Record<Lang, Messages> = { en, id }
 export const LANG_KEY = 'senyum-labs:lang'
 
 interface LanguageValue {
@@ -15,14 +15,14 @@ interface LanguageValue {
 const LanguageContext = createContext<LanguageValue | null>(null)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  // Pages are built in Indonesian, so the first render must match that.
-  const [lang, setState] = useState<Lang>('id')
+  // Pages are built in English, so the first render must match that.
+  const [lang, setState] = useState<Lang>('en')
 
   useLayoutEffect(() => {
     try {
-      if (localStorage.getItem(LANG_KEY) === 'en') setState('en')
+      if (localStorage.getItem(LANG_KEY) === 'id') setState('id')
     } catch {
-      // Storage is blocked: the visitor still gets Indonesian and the toggle.
+      // Storage is blocked: the visitor still gets English and the toggle.
     }
   }, [])
 

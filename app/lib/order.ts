@@ -27,13 +27,22 @@ let memorySeed: number | undefined
 /** One seed per browser tab visit. Falls back to memory if storage is blocked. */
 export function visitSeed(): number {
   if (memorySeed !== undefined) return memorySeed
-  const fresh = Math.floor(Math.random() * 2 ** 32)
   try {
-    const saved = sessionStorage.getItem(KEY)
-    memorySeed = saved === null ? fresh : Number(saved) || fresh
+    const saved = Number(sessionStorage.getItem(KEY))
+    if (saved) return (memorySeed = saved)
+  } catch {
+    // Storage is blocked: the order lasts until the page is reloaded.
+  }
+  return newVisitSeed()
+}
+
+/** Starts a new order for the rest of the visit. */
+export function newVisitSeed(): number {
+  memorySeed = Math.floor(Math.random() * 2 ** 32)
+  try {
     sessionStorage.setItem(KEY, String(memorySeed))
   } catch {
-    memorySeed = fresh
+    // As above.
   }
   return memorySeed
 }

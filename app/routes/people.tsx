@@ -3,15 +3,15 @@ import { useSearchParams } from 'react-router'
 import { PeopleGrid } from '~/components/people-grid'
 import { SiteFooter } from '~/components/site-footer'
 import { SiteHeader } from '~/components/site-header'
-import { disciplines, groups } from '~/data/disciplines'
+import { disciplines } from '~/data/disciplines'
 import { useLanguage } from '~/i18n'
-import { id } from '~/i18n/id'
+import { en } from '~/i18n/en'
 import { emptyFilter, filterPeople, isFiltered, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
 import { pageMeta } from '~/lib/meta'
 import { useVisitOrder } from '~/lib/use-visit-order'
 
 export const meta = () =>
-  pageMeta({ title: id.people.title, description: id.people.landingIntro, path: '/people' })
+  pageMeta({ title: en.people.title, description: en.people.landingIntro, path: '/people' })
 
 const field =
   'min-h-12 w-full border-0 border-b-2 border-text bg-transparent px-0 text-body text-text placeholder:text-muted'
@@ -56,7 +56,7 @@ export default function People() {
               ))}
             </div>
           </fieldset>
-          <div className="grid items-end gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+          <div className="grid items-end gap-x-8 gap-y-6 sm:grid-cols-[minmax(0,32rem)_auto] sm:justify-between">
             <label className="block">
               <span className="text-meta font-semibold">{t.people.search}</span>
               <input
@@ -67,17 +67,6 @@ export default function People() {
                 onChange={(e) => update({ query: e.target.value })}
                 className={field}
               />
-            </label>
-            <label className="block">
-              <span className="text-meta font-semibold">{t.people.group}</span>
-              <select value={filter.group} onChange={(e) => update({ group: e.target.value })} className={field}>
-                <option value="">{t.people.allGroups}</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name[lang]}
-                  </option>
-                ))}
-              </select>
             </label>
             <label className="flex min-h-12 items-center gap-3 font-semibold">
               <input

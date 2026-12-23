@@ -10,7 +10,7 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 | 4. Publishing | Drive links, checks, previews, reordering, tags, drafts, rebuild on publish | A contributor publishes a multi-photo post and a video from a phone |
 | 5. Smile | Button, guest and member Smiles, live counts, abuse limits | The database rejects duplicates, and nothing totals a person's Smiles |
 | 6. Verification and admin | Requests, reviewer queue, history, tag and people management | A reviewer can act only on assigned disciplines and never on themselves |
-| 7. Languages, sharing, search | `/en/` addresses, share cards, sitemap, speed, optional extended project view | Links preview correctly in WhatsApp and Instagram |
+| 7. Languages, sharing, search | `/id/` addresses, share cards, sitemap, speed, optional extended project view | Links preview correctly in WhatsApp and Instagram |
 | 8. Motion and polish | Loading signature, page transitions | Animations stay smooth on a mid-range phone and respect reduced motion |
 
 ## Open from Phase 1

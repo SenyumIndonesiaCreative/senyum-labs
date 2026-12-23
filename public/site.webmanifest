@@ -1,7 +1,7 @@
 {
   "name": "Senyum Labs",
   "short_name": "Senyum Labs",
-  "lang": "id",
+  "lang": "en",
   "start_url": "./",
   "display": "browser",
   "theme_color": "#ffb300",
