@@ -138,9 +138,9 @@ export function greet(ready: Promise<unknown>, brief: boolean, open: () => void)
   let W = 0
   let H = 0
   const size = () => {
-    const k = Math.min(devicePixelRatio || 1, 2)
     W = innerWidth
     H = innerHeight
+    const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3e6 / (W * H)))
     canvas.width = W * k
     canvas.height = H * k
     c.setTransform(k, 0, 0, k, 0, 0)
@@ -155,7 +155,8 @@ export function greet(ready: Promise<unknown>, brief: boolean, open: () => void)
   let last = 0
   void settled.then(() => (isReady = true))
   const move = (now: number) => {
-    const dt = Math.min(0.04, last ? (now - last) / 1000 : 0)
+    // A slow device shows fewer frames, but never waits longer.
+    const dt = Math.min(0.2, last ? (now - last) / 1000 : 0)
     last = now
     if (brief) {
       t = Math.min(0.8, t + dt * 1.4)

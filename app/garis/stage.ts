@@ -57,7 +57,7 @@ let slow = 0
 let quick = 0
 let drops = 0
 let quality = 1
-let forgiveUntil = 0
+let forgiveUntil = Infinity
 /** Things other than drawings that move along with the page, such as the curved edges. */
 const followers = new Set<(dt: number) => void>()
 
@@ -124,13 +124,16 @@ function fit(e: Entry) {
 function step(dt: number) {
   beat++
   trail(dt)
+  // Nothing shows through the greeting yet, so the device can keep its strength for that.
+  const covered = document.documentElement.classList.contains('arriving')
   for (const e of entries) {
     if (!e.near) continue
     fit(e)
     if (!e.w || !e.h) continue
     const busy = e.scene.step(dt, e)
     // Resting drawings take turns; anything moving is drawn every frame.
-    if (busy || e.stale || (!calm.matches && (beat + e.turn) % 3 === 0)) {
+    if (covered) e.stale = true
+    else if (busy || e.stale || (!calm.matches && (beat + e.turn) % 3 === 0)) {
       e.stale = false
       e.scene.paint(e)
     }
