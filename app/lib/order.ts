@@ -24,6 +24,8 @@ export function shuffle<T>(items: readonly T[], seed: number): T[] {
 const KEY = 'senyum-labs:visit'
 let memorySeed: number | undefined
 
+export const randomSeed = () => Math.floor(Math.random() * 2 ** 32)
+
 /** One seed per browser tab visit. Falls back to memory if storage is blocked. */
 export function visitSeed(): number {
   if (memorySeed !== undefined) return memorySeed
@@ -33,12 +35,7 @@ export function visitSeed(): number {
   } catch {
     // Storage is blocked: the order lasts until the page is reloaded.
   }
-  return newVisitSeed()
-}
-
-/** Starts a new order for the rest of the visit. */
-export function newVisitSeed(): number {
-  memorySeed = Math.floor(Math.random() * 2 ** 32)
+  memorySeed = randomSeed()
   try {
     sessionStorage.setItem(KEY, String(memorySeed))
   } catch {

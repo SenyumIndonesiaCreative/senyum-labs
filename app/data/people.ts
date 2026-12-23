@@ -1,7 +1,7 @@
 import type { Person } from './types'
 
 /**
- * Sample people for Phases 1 and 2. Everyone here is fictional.
+ * Sample people for Phase 2. Everyone here is fictional.
  * Real profiles come from Supabase in Phase 3 and replace this file.
  */
 export const people: Person[] = [
@@ -10,7 +10,10 @@ export const people: Person[] = [
     name: 'Alya Prameswari',
     intro: 'I photograph morning markets and the people who wake first.',
     introLang: 'en',
-    disciplines: [{ id: 'photography', verified: true }],
+    disciplines: [
+      { id: 'photography', verified: true },
+    ],
+    face: 0,
   },
   {
     username: 'bagas-wirayudha',
@@ -21,13 +24,17 @@ export const people: Person[] = [
       { id: 'video', verified: true },
       { id: 'motion-graphics', verified: false },
     ],
+    face: 1,
   },
   {
     username: 'citra-maharani',
     name: 'Citra Maharani',
     intro: 'Posters and lettering for small events around the city.',
     introLang: 'en',
-    disciplines: [{ id: 'graphic-design', verified: true }],
+    disciplines: [
+      { id: 'graphic-design', verified: true },
+    ],
+    face: 2,
   },
   {
     username: 'dimas-anggoro',
@@ -38,16 +45,18 @@ export const people: Person[] = [
       { id: 'motion-graphics', verified: false },
       { id: 'graphic-design', verified: false },
     ],
+    face: 3,
   },
   {
     username: 'eka-lestari',
     name: 'Eka Lestari',
-    intro: 'I film food, hands and kitchens, mostly in natural light.',
+    intro: 'I film food, fire and kitchens, mostly in the light that is already there.',
     introLang: 'en',
     disciplines: [
       { id: 'video', verified: true },
       { id: 'photography', verified: true },
     ],
+    face: 4,
   },
   {
     username: 'fajar-nugroho',
@@ -55,9 +64,10 @@ export const people: Person[] = [
     intro: 'Merekam suara lapangan dan menata audio untuk film pendek.',
     introLang: 'id',
     disciplines: [
-      { id: 'other', verified: false },
+      { id: 'sound', verified: false },
       { id: 'video', verified: false },
     ],
+    face: 5,
   },
   {
     username: 'gita-ayuningtyas',
@@ -68,37 +78,48 @@ export const people: Person[] = [
       { id: 'photography', verified: false },
       { id: 'graphic-design', verified: true },
     ],
+    face: 6,
   },
   {
     username: 'intan-permatasari',
     name: 'Intan Permatasari',
-    intro: 'I draw icons, stickers and mascots you will want to hug.',
+    intro: 'I draw stickers, and I will put one on your laptop if you look away.',
     introLang: 'en',
-    disciplines: [{ id: 'graphic-design', verified: false }],
+    disciplines: [
+      { id: 'graphic-design', verified: false },
+    ],
+    face: 7,
   },
   {
     username: 'kirana-dewi',
     name: 'Kirana Dewi',
-    intro: 'Title sequences, loops and type that moves with the music.',
+    intro: 'Title sequences, loops, and shapes that move with the music.',
     introLang: 'en',
-    disciplines: [{ id: 'motion-graphics', verified: true }],
+    disciplines: [
+      { id: 'motion-graphics', verified: true },
+    ],
+    face: 8,
   },
   {
     username: 'made-suarjana',
     name: 'Made Suarjana',
-    intro: 'Mendokumentasikan upacara, tari, dan jeda di antaranya.',
+    intro: 'Mendokumentasikan upacara, gamelan, dan jeda di antaranya.',
     introLang: 'id',
     disciplines: [
       { id: 'photography', verified: true },
       { id: 'video', verified: false },
     ],
+    face: 9,
   },
   {
     username: 'raka-mahendra',
     name: 'Raka Mahendra',
     intro: 'Behind the camera, learning to tell stories without words.',
     introLang: 'en',
-    disciplines: [{ id: 'video', verified: false }],
+    disciplines: [
+      { id: 'video', verified: false },
+    ],
+    face: 10,
   },
   {
     username: 'salma-nuraini',
@@ -109,8 +130,8 @@ export const people: Person[] = [
       { id: 'graphic-design', verified: true },
       { id: 'motion-graphics', verified: false },
     ],
+    face: 11,
   },
 ]
 
-export const findPerson = (username: string | undefined) =>
-  people.find((p) => p.username === username)
+export const findPerson = (username: string | undefined) => people.find((p) => p.username === username)

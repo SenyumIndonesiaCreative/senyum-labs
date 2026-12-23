@@ -1,17 +1,19 @@
 import { useLayoutEffect, useState } from 'react'
 import { people } from '~/data/people'
 import type { Person } from '~/data/types'
-import { newVisitSeed, shuffle, visitSeed } from './order'
+import { shuffle, visitSeed } from './order'
 
 let current: Person[] | undefined
 const listeners = new Set<(list: Person[]) => void>()
+
+/** The visit's order, for code that only runs in the browser. */
+export const visitOrder = () => (current ??= shuffle(people, visitSeed()))
 
 /** The visit's shuffled list. The first render must match the built page. */
 export function useVisitOrder() {
   const [list, setList] = useState<Person[]>(() => current ?? people)
   useLayoutEffect(() => {
-    current ??= shuffle(people, visitSeed())
-    setList(current)
+    setList(visitOrder())
     listeners.add(setList)
     document.documentElement.classList.remove('await-order')
     return () => void listeners.delete(setList)
@@ -19,8 +21,8 @@ export function useVisitOrder() {
   return list
 }
 
-/** Shuffles everyone again, everywhere on the page. */
-export function reshuffle() {
-  current = shuffle(people, newVisitSeed())
-  listeners.forEach((set) => set(current!))
+/** Keeps a new order for the rest of the visit, after someone stirred it. */
+export function setVisitOrder(list: Person[]) {
+  current = list
+  listeners.forEach((set) => set(list))
 }

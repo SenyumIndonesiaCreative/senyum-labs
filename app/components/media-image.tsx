@@ -1,32 +1,29 @@
-import { useState, type ReactNode } from 'react'
-import { providerFor, type MediaRef } from '~/lib/media'
+import { useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
+import { picture, type MediaRef } from '~/lib/media'
 
-/** Tries each image address the provider offers, then shows the fallback. */
+/** Tries each address the provider offers, then shows the fallback. */
 export function MediaImage({
   media,
   alt,
-  width,
-  className,
   fallback,
-}: {
-  media: MediaRef
-  alt: string
-  width: number
-  className?: string
-  fallback: ReactNode
-}) {
+  ...rest
+}: { media: MediaRef; alt: string; fallback: ReactNode } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'>) {
   const [attempt, setAttempt] = useState(0)
-  const src = providerFor(media).imageUrls(media, width)[attempt]
+  const img = useRef<HTMLImageElement>(null)
+  // A picture can fail before the page is ready to listen for it.
+  useEffect(() => {
+    if (img.current?.complete && !img.current.naturalWidth) setAttempt((n) => n + 1)
+  }, [])
+  const src = picture(media)[attempt]
   if (!src) return fallback
   return (
     <img
+      {...rest}
+      ref={img}
       key={src}
       src={src}
       alt={alt}
-      loading="lazy"
-      decoding="async"
       referrerPolicy="no-referrer"
-      className={className}
       onError={() => setAttempt((n) => n + 1)}
     />
   )

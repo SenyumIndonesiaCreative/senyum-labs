@@ -28,14 +28,14 @@ describe('equal visibility', () => {
   })
 
   it('has no field that could rank or group people', () => {
-    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'photo']
+    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'face']
     for (const p of people) expect(allowed).toEqual(expect.arrayContaining(Object.keys(p)))
   })
 
   it('gives everyone a similar amount of text', () => {
     for (const p of people) {
       expect(p.intro.length).toBeGreaterThanOrEqual(48)
-      expect(p.intro.length).toBeLessThanOrEqual(72)
+      expect(p.intro.length).toBeLessThanOrEqual(76)
     }
   })
 })

@@ -7,16 +7,24 @@ const root = 'build/client'
 const base = process.env.BASE_PATH ?? '/senyum-labs/'
 const port = Number(process.env.PORT ?? 4173)
 const types = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
 }
 createServer(async (req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+  const url = new URL(req.url, 'http://x')
+  const path = decodeURIComponent(url.pathname)
   if (!path.startsWith(base)) return res.writeHead(302, { location: base }).end()
   let file = join(root, normalize('/' + path.slice(base.length)))
   const info = await stat(file).catch(() => null)
   if (info?.isDirectory()) {
-    if (!path.endsWith('/')) return res.writeHead(301, { location: path + '/' }).end()
+    if (!path.endsWith('/')) return res.writeHead(301, { location: path + '/' + url.search }).end()
     file = join(file, 'index.html')
   }
   try {

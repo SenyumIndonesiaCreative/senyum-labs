@@ -1,44 +1,52 @@
 # Design system
 
-The logo holds the whole system: a very heavy word beside a light one, corner brackets, one warm yellow, and a "u" that can smile. The contour lines come from the parent brand.
+The look is **Satu Garis**, "one line". DPT chose it on 2026-12-23. It replaces the "family photo" look of Phase 1.
 
-## The family photo
+## The line
 
-- The idea behind every page: a family having its picture taken. The logo's corner brackets are the viewfinder.
-- Until someone adds a photo, their **figure** stands in: their first letter wearing the logo's eyes, always standing on the bottom edge of its box (`app/components/figure.tsx`). It sits on their own crop of the contour lines.
-- On hover, focus or touch, the letter becomes the logo's smile. At rest every portrait has the same tint, so nobody stands out.
-- On the home page seven figures from the visit's order stand shoulder to shoulder (four on small screens). They smile together once, and their eyes follow the pointer.
-
-## The smile
-
-- The logo rests as the original drawing. The tops of the "u" become eyes and the rest becomes the mouth. It smiles once on the home page, and on hover elsewhere.
-- Spacing of the smiling "u" follows the SIC wordmark. "Kekeluargaan" on the home page borrows it as its own "u".
-- The smiling "u" alone is the favicon and app icon.
+- One set of flowing lines, from the parent brand's contour pattern, draws everything: portraits, pictures and the Senyum smile. They only differ in how thick they make the lines, so any of them can flow into any other.
+- People are drawn in black and white. Colour comes from their work, and from one yellow.
+- The opening is one tall scroll: a face, the lines it is made of, something that person made, the smile. The first face is whoever the visit's order puts first.
+- The four house rules hang on four strings that can be plucked.
 
 ## Colour
 
 | Name | Value | Use |
 |---|---|---|
-| Yellow | `#FFB300` | Hero, selected states, smiling faces, the check |
-| Ink | `#141414` | Text, text on yellow, footer |
-| White | `#FFFFFF` | Page. Reversed in dark mode |
-| Face | `#FFEEC4`, dark `#2B2412` | Behind portraits |
-| Tile | `#EFEFEF`, dark `#262626` | Filter buttons, empty media |
-| Night | `#141414`, dark `#060606` | Footer and dark panels |
+| Paper | `#F4F4F1` | Page |
+| Ink | `#141412` | Text, lines, the house rules |
+| Soft | `#5D5D58` | Secondary text |
+| Sun | `#F2B441` | Hover on buttons, the check, a given Smile, footer |
+| Hair | `#D2D2CD` | Lines at rest |
 
-Never set yellow text on white: its contrast is about 1.8 to 1.
+There is one light look and no dark mode. Never set yellow text on paper.
 
 ## Type
 
-- Bricolage Grotesque, weight 800, for headings. Its notched joins echo the logo.
-- Instrument Sans for everything else.
-- Sizes are the `--text-*` tokens in `app/app.css`.
+Funnel Display for headings and captions, Funnel Sans for everything else. Both are served from the site itself.
 
 ## Shape and motion
 
-- Corners are square. Only the eyes, the check and the checkbox are rounded, because they are the logo's eyes.
-- No borders around cards and no shadows. Brackets appear around a portrait on hover and focus.
-- Motion is short, eases out and always shows something: people arriving, people moving places, lights coming on. Nothing loops.
-- Icons come from Phosphor, bold weight.
-- With reduced motion, states change without movement.
-- Text meets WCAG AA and every control works by keyboard, at 44 px or larger.
+- Nothing is boxy. Buttons and choices are pills, pictures have large round corners, and the search field is only a line.
+- Every hover, focus and press has at least a small, smooth movement. Nothing snaps.
+- Movement eases out with `--ease`. Colour enters a button from where the pointer came in.
+- With reduced motion, everything changes without movement.
+
+## The portfolio
+
+- The page is about one person's work: their portrait, their words, their posts. No recommendations.
+- Every post fits on one desktop screen when there are up to about a dozen. After that the page grows.
+- No text on posts. Pointing shows only the client and what it was made with. On a touch screen, holding does the same.
+- Opening a post shows its story in a window with an address of its own.
+
+## Where it lives
+
+| File | What it holds |
+|---|---|
+| `app/garis/engine.ts` | The drawing itself |
+| `app/garis/stage.ts` | The one loop that decides which canvases to draw, and when |
+| `app/garis.css` | All styles. Class names match the concept, so design changes can be compared and carried over |
+
+Without WebGL the site shows plain portraits and pictures, and the opening becomes a normal page. When a picture can't be read by the lines, it appears as a plain picture. When it can't load at all, the frame says so and the window links to the file.
+
+Text meets WCAG AA and every control works by keyboard, at 44 px or larger.

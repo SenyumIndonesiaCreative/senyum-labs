@@ -24,5 +24,27 @@ export interface Person {
   intro: string
   introLang: Lang
   disciplines: PersonDiscipline[]
-  photo?: MediaRef
+  /** The person's place in the two portrait sheets that the lines are drawn from. */
+  face: number
+}
+
+/**
+ * One piece of work. `status` decides whether anyone but its author can see it;
+ * pages must read posts through `~/lib/portfolio`, never from the data directly.
+ */
+export interface Post {
+  id: string
+  author: Person['username']
+  discipline: Discipline['id']
+  status: 'draft' | 'published'
+  /** At least one. The first is the picture on the wall. */
+  media: [MediaRef, ...MediaRef[]]
+  /** Written by the person, in their own language. Never translated. */
+  caption: string
+  lang: Lang
+  client?: string
+  gear: string[]
+  software: string[]
+  /** Belongs to this post only. Never add these up. */
+  smiles: number
 }

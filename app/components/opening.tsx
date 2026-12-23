@@ -1,0 +1,229 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import type { Person } from '~/data/types'
+import { cover, isDarkOnTop, mixColour, pictureState } from '~/garis/engine'
+import { calm, clamp, lerp, show, span, type Scene } from '~/garis/stage'
+import { useLanguage } from '~/i18n'
+import { picture } from '~/lib/media'
+import { publishedPosts } from '~/lib/portfolio'
+import { useVisitOrder, visitOrder } from '~/lib/use-visit-order'
+import { HereLink } from './here-link'
+
+/** When each piece of text comes and goes, as parts of the whole scroll. */
+const TIMES = [
+  [-1, 0, 0.07, 0.12],
+  [0.19, 0.24, 0.36, 0.41],
+  [0.56, 0.61, 0.7, 0.75],
+  [0.87, 0.93, 2, 3],
+] as const
+
+interface Guest {
+  person: Person
+  /** Their newest picture. */
+  work: readonly string[]
+}
+
+interface Parts {
+  story: HTMLElement
+  says: HTMLElement[]
+  /** The introduction, which the portrait must not cover on a phone. */
+  lead: HTMLElement
+  who: HTMLElement
+  bar: HTMLElement | null
+}
+
+/**
+ * One tall scroll and one drawing that keeps changing: a face, the lines it is
+ * made of, something that person made, and the Senyum smile. The first guest is
+ * whoever this visit's order puts first, so everyone gets the same chance.
+ */
+function openingScene(
+  { story, says, lead: intro, who, bar }: Parts,
+  guests: Guest[],
+  onFacing: (p: Person) => void,
+  onLead: (p: Person) => void,
+): Scene {
+  let lead = 0
+  let at = 0
+  let mix = 0
+  let wait = 0
+  let arrive = calm.matches ? 0 : 1
+  let goHome = false
+  let named = 0
+  const next = () => (goHome ? lead : (at + 1) % guests.length)
+  const progress = (h: number) => clamp((scrollY - story.offsetTop) / (story.offsetHeight - h))
+
+  return {
+    step(dt, { h }) {
+      const q = progress(h)
+      arrive = Math.max(0, arrive - dt / 2.4)
+      // The story needs the first guest's picture. If it can't be read, someone else opens the page.
+      if (q < 0.02 && pictureState(guests[lead]!.work) === 'failed' && lead + 1 < guests.length) {
+        lead++
+        onLead(guests[lead]!.person)
+        goHome = true
+        mix ||= 0.001
+      }
+      if (q > 0.05 && at !== lead) {
+        mix ||= 0.001
+        goHome = true
+      }
+      if (mix) {
+        mix += dt / (goHome ? 0.9 : 2.1)
+        if (mix >= 1) {
+          at = next()
+          mix = wait = 0
+          goHome = false
+        }
+      } else if (q < 0.03 && !calm.matches && guests.length > 1) {
+        wait += dt
+        if (wait > 3.4) mix = 0.001
+      }
+      const facing = mix > 0.5 ? next() : at
+      if (facing !== named) {
+        named = facing
+        onFacing(guests[facing]!.person)
+      }
+      says.forEach((el, n) => {
+        const [a, b, c, d] = TIMES[n]!
+        const o = span(q, a, b) * (1 - span(q, c, d))
+        el.style.opacity = String(o)
+        el.style.visibility = o > 0.01 ? 'visible' : 'hidden'
+        el.classList.toggle('on', o > 0.6)
+        if (!calm.matches) el.style.transform = `translateY(${(1 - o) * (q > c ? -34 : 34)}px)`
+      })
+      const o = 1 - span(q, 0.04, 0.08)
+      who.style.opacity = String(o)
+      who.style.visibility = o > 0.01 ? 'visible' : 'hidden'
+      bar?.classList.toggle('light', q > 0.53 && q < 0.8 && isDarkOnTop(guests[lead]!.work))
+      return true
+    },
+    paint(view) {
+      const { w, h } = view
+      const q = progress(h)
+      const tall = w <= 820
+      const below = says[0]!.offsetTop + intro.offsetTop + intro.offsetHeight
+      const size = tall ? Math.min(w * 1.18, h * 0.62, (h - below) * 0.94) : Math.min(h * 0.9, w * 0.62)
+      const cx = tall ? w * 0.56 : w - size * 0.5 - w * 0.02
+      const rect: [number, number, number, number] = [cx, h - size / 2 + 2, size, size]
+      const first = guests[lead]!
+      const full = cover(first.work, w, h, 1.02)
+      const eye: [number, number] = [cx + size * 0.055, rect[1] - size * 0.05]
+      const z = span(q, 0.08, 0.27) * (1 - span(q, 0.42, 0.62))
+      const base = {
+        pitch: tall ? 5 : clamp(w / 225, 5, 8.4),
+        pointer: view.pointer(),
+        stir: tall ? 80 : 130,
+      }
+      const near = {
+        ...base,
+        focus: eye,
+        at: [lerp(eye[0], w * (tall ? 0.6 : 0.72), z), lerp(eye[1], h / 2, z)] as [number, number],
+        zoom: Math.exp(z * Math.log(9)),
+        edge: 1,
+      }
+      if (q < 0.42) {
+        view.draw({
+          ...near,
+          loose: arrive * arrive * (3 - 2 * arrive),
+          mix,
+          a: { face: guests[at]!.person.face, rect },
+          b: { face: guests[next()]!.person.face, rect },
+        })
+      } else if (q < 0.76) {
+        view.draw({
+          ...near,
+          mix: span(q, 0.42, 0.58),
+          foot: span(q, 0.52, 0.62) * 0.95 * (1 - span(q, 0.72, 0.76)),
+          a: { face: first.person.face, rect },
+          b: { picture: first.work, fill: span(q, 0.5, 0.63), rect: full },
+        })
+      } else {
+        const g = Math.min(tall ? w * 1.05 : w * 0.46, h * (tall ? 0.5 : 0.86))
+        const sun = span(q, 0.78, 0.9)
+        view.draw({
+          ...base,
+          mix: span(q, 0.78, 0.94),
+          relief: 9,
+          paper: mixColour('#f4f4f1', '#f2b441', sun),
+          faint: mixColour('#d2d2cd', '#d99a24', sun),
+          a: { picture: first.work, fill: 1 - span(q, 0.76, 0.86), rect: full },
+          b: { smile: true, rect: tall ? [w / 2, h * 0.33, g, g] : [w * 0.74, h * 0.5, g, g] },
+        })
+      }
+    },
+  }
+}
+
+export function Opening() {
+  const { t } = useLanguage()
+  const order = useVisitOrder()
+  const story = useRef<HTMLElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const who = useRef<HTMLAnchorElement>(null)
+  const [facing, setFacing] = useState<Person>()
+  const [lead, setLead] = useState<Person>()
+
+  // The guests are fixed when the page opens. Stirring the directory later doesn't restart the story.
+  useEffect(() => {
+    const guests = visitOrder().flatMap((person) => {
+      const newest = publishedPosts(person.username)[0]
+      return newest ? [{ person, work: picture(newest.media[0]) }] : []
+    })
+    if (!guests.length) return
+    const bar = document.querySelector<HTMLElement>('.bar')
+    setFacing(guests[0]!.person)
+    setLead(guests[0]!.person)
+    const parts = {
+      story: story.current!,
+      says: [...story.current!.querySelectorAll<HTMLElement>('.say')],
+      lead: story.current!.querySelector<HTMLElement>('.s0 p')!,
+      who: who.current!,
+      bar,
+    }
+    const stop = show(canvas.current!, openingScene(parts, guests, setFacing, setLead), 3e6)
+    return () => {
+      stop()
+      bar?.classList.remove('light')
+    }
+  }, [])
+
+  const m = t.opening
+  return (
+    <section className="story" ref={story}>
+      <div className="stage">
+        <canvas ref={canvas} aria-hidden="true" />
+        <div className="say s0">
+          <h1>
+            {m.title[0]}
+            <br />
+            {m.title[1]}
+          </h1>
+          <p>{m.lead}</p>
+          <HereLink className="pill" to="/#people">
+            {m.cta}
+          </HereLink>
+        </div>
+        <Link className="who" ref={who} to={facing ? `/people/${facing.username}` : '/people'} viewTransition>
+          {facing && (
+            <>
+              {m.now} <b>{facing.name}</b>
+            </>
+          )}
+        </Link>
+        <div className="say s1 cut">
+          <h2>{m.closer}</h2>
+          <p>{m.closerBody}</p>
+        </div>
+        <div className="say s2">
+          <h2>{m.then}</h2>
+          <p>{m.thenBody((lead ?? order[0]!).name)}</p>
+        </div>
+        <div className="say s3">
+          <h2>{m.family}</h2>
+          <p>{m.familyBody}</p>
+        </div>
+      </div>
+    </section>
+  )
+}

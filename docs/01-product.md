@@ -16,7 +16,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 
 - Every page should feel like *kekeluargaan*: being welcomed into a home. Talk about people, family, rooms and doors, never about ranks or programmes.
 - Never label people by position or status, on the site or in the data. There are only people, and what they do.
-- The tagline is "Kenali orangnya, lalu karyanya". It stays in Indonesian in both languages.
+- The tagline is "Kenali orangnya, lalu karyanya". In English it is "Know the person, then the work".
 - Short sentences and plain words. Warm, a little playful, never salesy. No dashes as punctuation.
 
 ## Roles

@@ -1,88 +1,136 @@
-import { ArrowLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowLeft'
-import { Link } from 'react-router'
-import { Contours, fingerprint } from '~/components/contours'
-import { DisciplineList } from '~/components/discipline-list'
-import { Figure } from '~/components/figure'
-import { PeopleGrid } from '~/components/people-grid'
-import { Portrait } from '~/components/portrait'
-import { SiteFooter } from '~/components/site-footer'
-import { SiteHeader } from '~/components/site-header'
+import { useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import { Chips } from '~/components/chips'
+import { HereLink } from '~/components/here-link'
+import { Sign, Tick } from '~/components/icons'
+import { PersonPortrait } from '~/components/person-portrait'
+import { PostWindow } from '~/components/post-window'
+import type { FromWall } from '~/components/tile'
+import { Wall } from '~/components/wall'
+import { disciplineName } from '~/data/disciplines'
 import { findPerson } from '~/data/people'
+import type { Person, Post } from '~/data/types'
 import { useLanguage } from '~/i18n'
 import { pageMeta } from '~/lib/meta'
-import { useVisitOrder } from '~/lib/use-visit-order'
+import { soft } from '~/lib/motion'
+import { portfolioTabs, publishedPosts } from '~/lib/portfolio'
 import type { Route } from './+types/person'
 import NotFound from './not-found'
 
 export const meta = ({ params }: Route.MetaArgs) => {
   const person = findPerson(params.username)
-  return person
-    ? pageMeta({ title: person.name, description: person.intro, path: `/people/${person.username}` })
-    : [{ title: 'Senyum Labs' }]
+  if (!person) return [{ title: 'Senyum Labs' }]
+  const home = `/people/${person.username}`
+  const post = publishedPosts(person.username).find((p) => p.id === params.post)
+  return post
+    ? pageMeta({
+        title: [person.name, post.client].filter(Boolean).join(', '),
+        description: post.caption,
+        path: `${home}/${post.id}`,
+      })
+    : pageMeta({ title: person.name, description: person.intro, path: home })
 }
 
-/** A simple profile for Phase 1. The portfolio, tabs and posts arrive in Phase 2. */
-export default function PersonPage({ params }: Route.ComponentProps) {
-  const { t } = useLanguage()
-  const list = useVisitOrder()
-  const person = findPerson(params.username)
-  if (!person) return <NotFound />
+/** One person: the portrait stays on the left, all of their work hangs on the right. */
+function Portfolio({ person, open }: { person: Person; open?: Post }) {
+  const { lang, t } = useLanguage()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const side = useRef<HTMLDivElement>(null)
+  const [tab, setTab] = useState('')
 
-  // The four after this person in the visit's order, so everyone gets a turn.
-  const at = list.indexOf(person)
-  const others = [...list.slice(at + 1), ...list.slice(0, at)].slice(0, 4)
+  const posts = publishedPosts(person.username)
+  const tabs = portfolioTabs(posts)
+  const shown = tab ? posts.filter((p) => p.discipline === tab) : posts
+  const [firstName = person.name, ...restOfName] = person.name.split(' ')
 
-  return (
+  // The window outlives its address for a moment, so the picture can fly back to the wall.
+  const [last, setLast] = useState(open)
+  if (open && open !== last) setLast(open)
+
+  const home = `/people/${person.username}`
+  const close = () => {
+    if ((location.state as FromWall | null)?.fromWall) void navigate(-1)
+    else void navigate(home, { replace: true, preventScrollReset: true })
+  }
+  const label = (id: string) => (
     <>
-      <main id="main">
-        <div className="on-yellow relative overflow-hidden bg-yellow text-ink">
-          <Contours className="opacity-[0.065]" style={fingerprint(person.username)} />
-          <SiteHeader />
-          <div className="shell relative grid gap-x-16 gap-y-10 pt-4 md:grid-cols-12">
-            <div className="flex flex-col items-start justify-between gap-12 md:col-span-7 md:pb-16">
-              <Link
-                to="/people"
-                className="inline-flex min-h-11 items-center gap-2 font-semibold decoration-2 underline-offset-[6px] hover:underline"
-              >
-                <ArrowLeftIcon weight="bold" className="size-5" aria-hidden="true" />
-                {t.person.back}
-              </Link>
-              <div>
-                <h1 className="text-poster">{person.name}</h1>
-                <p lang={person.introLang} className="mt-6 max-w-[34rem] text-lede font-medium">
-                  {person.intro}
-                </p>
-                <h2 className="sr-only">{t.person.disciplines}</h2>
-                <DisciplineList items={person.disciplines} onYellow className="mt-6 text-lede font-semibold" />
-              </div>
-            </div>
-            <div className="mx-auto w-full max-w-[26rem] md:col-span-5">
-              {person.photo ? (
-                <Portrait person={person} />
-              ) : (
-                <div className="@container relative aspect-square">
-                  <Figure name={person.name} />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="shell">
-          <section className="pb-24 pt-20 sm:pb-32 sm:pt-28">
-            <h2 className="max-w-[18ch] text-statement tracking-[-0.03em]">{t.person.soonTitle}</h2>
-            <p className="mt-5 max-w-[34rem] text-lede text-muted">{t.person.soonBody}</p>
-            <p className="mt-2 max-w-[34rem] text-meta text-muted">{t.people.sample}</p>
-          </section>
-          <section aria-labelledby="others-title">
-            <h2 id="others-title" className="mb-10 text-title">
-              {t.person.others}
-            </h2>
-            <PeopleGrid people={others} />
-          </section>
-        </div>
-      </main>
-      <SiteFooter />
+      {disciplineName(id, lang)}
+      {person.disciplines.some((d) => d.id === id && d.verified) && <Tick />}
     </>
   )
+
+  // Named only while the tab changes, so each picture travels to its new place.
+  const choose = async (next: string) => {
+    const tiles = () => document.querySelectorAll<HTMLElement>('.tile')
+    const name = (on: boolean) =>
+      tiles().forEach((el) => (el.style.viewTransitionName = on ? `post-${el.dataset.post}` : ''))
+    name(true)
+    await soft(
+      () => setTab(next),
+      () => name(true),
+    )
+    name(false)
+  }
+
+  return (
+    <section className="desk">
+      <PersonPortrait person={person} side={side} />
+      <div className="id" ref={side}>
+        <HereLink className="backto" to="/#people">
+          <Sign of="back" />
+          {t.person.back}
+        </HereLink>
+        <h1>
+          {firstName} <br />
+          {restOfName.join(' ')}
+        </h1>
+        <p className="intro" lang={person.introLang}>
+          {person.intro}
+        </p>
+        <div className={tabs.length > 1 ? 'work-kinds' : 'work-kinds single'}>
+          {tabs.length > 1 ? (
+            <Chips
+              name="work"
+              label={t.person.wall(firstName)}
+              choices={[{ value: '', label: t.person.all }, ...tabs.map((id) => ({ value: id, label: label(id) }))]}
+              value={tab}
+              onChange={(next) => void choose(next)}
+            />
+          ) : (
+            tabs[0] && <div className="chips only-one">{label(tabs[0])}</div>
+          )}
+        </div>
+      </div>
+      {posts.length ? (
+        <Wall posts={shown} label={t.person.wall(firstName)} />
+      ) : (
+        <div className="wall bare">
+          <h2>{t.person.nothing}</h2>
+          <p>{t.person.nothingBody(firstName)}</p>
+        </div>
+      )}
+      {last && (
+        <PostWindow
+          person={person}
+          post={last}
+          posts={shown}
+          closing={!open}
+          onTurn={(next) =>
+            void navigate(`${home}/${next.id}`, { replace: true, preventScrollReset: true, state: location.state })
+          }
+          onClose={close}
+          onGone={() => setLast(undefined)}
+        />
+      )}
+    </section>
+  )
+}
+
+export default function PersonPage({ params }: Route.ComponentProps) {
+  const person = findPerson(params.username)
+  if (!person) return <NotFound />
+  // An address of a post that is gone still leads to the person.
+  const open = publishedPosts(person.username).find((p) => p.id === params.post)
+  return <Portfolio key={person.username} person={person} open={open} />
 }

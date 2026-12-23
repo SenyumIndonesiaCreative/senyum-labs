@@ -1,29 +1,64 @@
-import { Link, NavLink } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router'
 import { Logo } from '~/brand/logo'
+import type { Lang } from '~/data/types'
 import { useLanguage } from '~/i18n'
-import { LanguageToggle } from './language-toggle'
+import { soft } from '~/lib/motion'
+import { HereLink } from './here-link'
 
-const link =
-  'flex min-h-11 items-center whitespace-nowrap font-semibold decoration-2 underline-offset-[6px] hover:underline aria-[current=page]:underline'
+const other: Record<Lang, { lang: Lang; name: string; label: string }> = {
+  en: { lang: 'id', name: 'Indonesia', label: 'Ganti ke Bahasa Indonesia' },
+  id: { lang: 'en', name: 'English', label: 'Switch to English' },
+}
 
-export function SiteHeader({ smiling = false }: { smiling?: boolean }) {
-  const { t } = useLanguage()
+/** Steps aside while scrolling down and comes back on the way up. */
+export function SiteHeader() {
+  const { lang, setLang, t } = useLanguage()
+  const { pathname } = useLocation()
+  const bar = useRef<HTMLElement>(null)
+  const next = other[lang]
+
+  useEffect(() => {
+    let was = scrollY
+    const look = () => {
+      const c = bar.current?.classList
+      if (!c) return
+      const y = scrollY
+      const story = document.querySelector<HTMLElement>('.story')
+      c.toggle('solid', y > 40 && !(story && y < story.offsetHeight - innerHeight * 0.9))
+      if (Math.abs(y - was) > 6 || y < 60) {
+        c.toggle('away', y > was && y > 200)
+        was = y
+      }
+    }
+    bar.current?.classList.remove('away', 'light')
+    look()
+    addEventListener('scroll', look, { passive: true })
+    return () => removeEventListener('scroll', look)
+  }, [pathname])
+
   return (
-    <header className="shell relative z-10 flex w-full items-center justify-between gap-3 py-4 sm:py-5">
-      <Link to="/" aria-label={t.nav.home} className="smiles flex min-h-11 items-center">
-        <Logo smiling={smiling} brackets={false} className="h-9 max-[22rem]:h-7 sm:h-12" />
-      </Link>
-      <div className="flex items-center gap-2 sm:gap-8">
-        <nav aria-label={t.nav.main} className="flex gap-8">
-          <NavLink to="/people" className={link}>
-            {t.nav.people}
-          </NavLink>
-          <Link to="/#about" className={`${link} max-md:hidden`}>
-            {t.nav.about}
-          </Link>
-        </nav>
-        <LanguageToggle />
-      </div>
+    <header className="bar" ref={bar}>
+      <a className="skip" href="#main">
+        {t.nav.skip}
+      </a>
+      <HereLink className="home" to="/" aria-label={t.nav.home}>
+        <Logo />
+      </HereLink>
+      <nav aria-label={t.nav.main}>
+        <HereLink to="/#people">{t.nav.people}</HereLink>
+        <HereLink to="/#lines">{t.nav.lines}</HereLink>
+      </nav>
+      {/* Offers the other language, written in that language. */}
+      <button
+        type="button"
+        className="lang"
+        lang={next.lang}
+        aria-label={next.label}
+        onClick={() => void soft(() => setLang(next.lang))}
+      >
+        {next.name}
+      </button>
     </header>
   )
 }
