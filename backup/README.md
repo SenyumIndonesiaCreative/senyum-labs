@@ -4,14 +4,13 @@ These files run in a separate **private** repository, because a copy holds peopl
 
 ## Setting it up
 
-1. In the private repository, put `save.sh` and `restore.sh` at the top, and `backup.yml` in `.github/workflows/`.
-2. Under Settings, Secrets and variables, Actions, add:
+1. In the private repository, put `project.sh`, `save.sh` and `restore.sh` at the top, and `backup.yml` in `.github/workflows/`.
+2. Under Settings, Secrets and variables, Actions, add two secrets:
 
-| Kind | Name | Where to find it in Supabase |
-|---|---|---|
-| Secret | `SUPABASE_DB_URL` | Connect, Session pooler. Replace `[YOUR-PASSWORD]` with the database password |
-| Secret | `SUPABASE_SECRET_KEY` | Project settings, API keys, a secret key made only for the backup |
-| Variable | `SUPABASE_URL` | `https://iqitgaszkvdjqyjymiga.supabase.co` |
+| Name | Where to find it in Supabase |
+|---|---|
+| `SUPABASE_DB_PASSWORD` | The database password, chosen when the project was made. A forgotten one can be replaced under Database settings |
+| `SUPABASE_SECRET_KEY` | Project settings, API keys, a secret key made only for the backup |
 
 3. Open Actions, choose Backup, and press Run workflow once to see that it works.
 
@@ -21,7 +20,7 @@ Never put any of these in a chat, or in this public repository.
 
 1. Download `house` from a run in the Actions tab, and unpack it into a folder called `house`.
 2. Make a new Supabase project, and apply every file in `supabase/migrations`, oldest first.
-3. Set `SUPABASE_DB_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` to those of the new project, and run `bash restore.sh`. It stops if there is already someone in the project, and at the end it compares the numbers.
+3. Set `SUPABASE_PROJECT` (the short code in the project's address), `SUPABASE_DB_PASSWORD` and `SUPABASE_SECRET_KEY` to those of the new project, and run `bash restore.sh`. It stops if there is already someone in the project, and at the end it compares the numbers.
 4. Turn on Google sign-in in the new project, and change the address and key in `app/house/index.ts`.
 
 Practised on 2026-12-24 on a test copy: two people, their roles and four portrait files came back exactly the same, and one of them signed in and kept writing.

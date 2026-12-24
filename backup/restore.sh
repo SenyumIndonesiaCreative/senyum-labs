@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Puts a backup into a NEW, EMPTY project that already went through supabase/migrations.
-# Run it from the folder that holds "house". Needs the same three settings as save.sh, of the new project.
+# Run it from the folder that holds "house". The three settings in project.sh are those of the new project.
 set -euo pipefail
+. ./project.sh
 
-ask() { psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 "$@"; }
 if [ "$(ask -c 'select count(*) from public.profiles')" != 0 ]; then
   echo 'There are already people in this project, so nothing was changed.' >&2
   exit 1
