@@ -79,6 +79,8 @@ export function useDarkroom() {
       setHint(finished.hint)
       setBusy(false)
     } catch (e) {
+      // An earlier portrait may not hang in the place of this one.
+      if (mine === turn.current) setPrint(undefined)
       fail(mine, e)
     }
   }

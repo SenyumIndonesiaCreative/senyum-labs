@@ -138,7 +138,7 @@ export const en = {
     look: 'See my page',
     send: 'Send it in',
     sending: 'Sending',
-    previewNote: 'This is how visitors will see you.',
+    previewNote: 'Only a preview. Visitors can’t see your page yet.',
     previewBack: 'Back to my page',
     portrait: {
       choose: 'Choose a photo',
@@ -214,7 +214,7 @@ export const en = {
     signIn: 'Sign in',
     toMine: 'Go to my page',
     seePage: 'See the page',
-    previewNote: (name: string) => `This is how visitors will see ${name}.`,
+    previewNote: (name: string) => `Only a preview. Visitors can’t see ${name}’s page yet.`,
     previewBack: 'Back to the door',
     shownAs: 'Shown as',
     aBatch: 'A batch',
