@@ -285,6 +285,33 @@ function Still({ media, alt, onPlay }: { media: MediaRef; alt: string; onPlay: (
   )
 }
 
+/** Google's player is never laid out narrower than this. Below 320 px it cuts off its own buttons. */
+const ROOM = 360
+
+/** The media host's own player. In a small place it is laid out larger and drawn smaller, so that all of it stays in sight. */
+function Player({ media }: { media: MediaRef }) {
+  const { t } = useLanguage()
+  const place = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = place.current!
+    const fit = () => el.style.setProperty('--fit', String(Math.min(1, el.clientWidth / ROOM) || 1))
+    fit()
+    const size = new ResizeObserver(fit)
+    size.observe(el)
+    return () => size.disconnect()
+  }, [])
+  return (
+    <div className="player" ref={place}>
+      <iframe
+        src={providerFor(media).embedUrl(media)}
+        title={t.post.play[media.type as 'video']}
+        allow="autoplay; fullscreen"
+        allowFullScreen
+      />
+    </div>
+  )
+}
+
 /** One post, opened over the page: its pictures, its story, and what it was made with. */
 export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGone, action }: Props) {
   const { lang, t } = useLanguage()
@@ -491,6 +518,11 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const outside = post.media.find(opens)
   const current = mediaOf(shot)
   const inDrive = told.id === post.id ? (opens(current) ? current : outside) : undefined
+  const driveLink = inDrive && (
+    <a className="word" href={providerFor(inDrive).externalUrl(inDrive)} target="_blank" rel="noreferrer">
+      {t.post.inDrive[inDrive.type as 'video']}
+    </a>
+  )
   return (
     <dialog
       className="post"
@@ -526,12 +558,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
           <canvas ref={canvas} aria-hidden="true" />
           {plays && (
             // Only Google Drive itself can show these. It comes in when someone asks for it, never before.
-            <iframe
-              src={providerFor(current).embedUrl(current)}
-              title={t.post.play[current.type as 'video']}
-              allow="autoplay; fullscreen"
-              allowFullScreen
-            />
+            <Player media={current} />
           )}
           {plays && wide && (
             <button type="button" className="orb widen" aria-label={t.post.small} autoFocus onClick={shrink}>
@@ -570,11 +597,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
                 )}
               </dl>
             )}
-            {inDrive && (
-              <a className="word" href={providerFor(inDrive).externalUrl(inDrive)} target="_blank" rel="noreferrer">
-                {t.post.inDrive[inDrive.type as 'video']}
-              </a>
-            )}
+            {driveLink}
           </div>
           <div className="foothold">
             {action ??
@@ -604,6 +627,8 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             )}
           </div>
         </div>
+        {/* On phones the words may be out of sight while something plays, so the link moves above it. */}
+        {plays && <div className="above">{driveLink}</div>}
         {plays && !wide && (
           <button
             type="button"

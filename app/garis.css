@@ -1911,17 +1911,25 @@ html.held {
   }
 }
 /* What plays keeps its own shape too. On phones, the bar above it holds the buttons. */
-.big-pic iframe {
+.player {
   --bar: 0px;
   position: absolute;
   inset: var(--bar) 0 0;
   margin: auto;
   width: min(100cqw, (100cqh - var(--bar)) * var(--shape));
   height: min(100cqh - var(--bar), 100cqw / var(--shape));
-  border: 0;
   border-radius: var(--corner);
+  overflow: hidden;
   background: var(--ink);
   animation: comein 0.7s;
+}
+.player iframe {
+  display: block;
+  width: calc(100% / var(--fit, 1));
+  height: calc(100% / var(--fit, 1));
+  border: 0;
+  transform: scale(var(--fit, 1));
+  transform-origin: 0 0;
 }
 .big-pic.plays {
   touch-action: manipulation;
@@ -1944,7 +1952,7 @@ html.held {
   background: #000;
   transition: none;
 }
-.big-pic.wide iframe {
+.wide .player {
   --bar: 0px;
   width: 100%;
   height: 100%;
@@ -2067,10 +2075,24 @@ html.held {
   margin: 0;
 }
 .tale .foothold {
+  /* Long stories scroll away under it. */
+  position: sticky;
+  bottom: -10px;
+  z-index: 1;
+  padding-bottom: 10px;
+  margin-bottom: -10px;
+  background: var(--paper);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+.tale .foothold::before {
+  content: '';
+  position: absolute;
+  inset: -22px 0 100%;
+  background: linear-gradient(transparent, var(--paper));
+  pointer-events: none;
 }
 .tale .word {
   margin-top: 18px;
@@ -2169,6 +2191,9 @@ html.held {
   right: 22px;
   top: 22px;
   background: var(--paper);
+}
+.above {
+  display: none;
 }
 .widen {
   position: absolute;
@@ -2556,8 +2581,20 @@ html.held {
     height: 100%;
     --corner: 0px;
   }
-  .big-pic iframe {
+  .player {
     --bar: 60px;
+  }
+  .above {
+    position: absolute;
+    left: 24px;
+    top: 22px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    animation: comein 0.7s 0.2s backwards;
+  }
+  .big-pic.plays + .tale .word {
+    display: none;
   }
   .tale {
     padding: 6px 12px 4px;
