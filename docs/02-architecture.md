@@ -29,7 +29,9 @@ The site stores the provider, file ID, original link and media type. It builds p
 2. Drive's embedded preview, which Google supports.
 3. A link to the file.
 
-The line drawings also need to read a picture's bytes. DPT's test on 2026-12-24 (Chrome on a Mac, two files) showed that both addresses display a picture, but only the first one, `lh3.googleusercontent.com`, lets the lines read it. So it stays first in `imageUrls`, and the second is only good for a plain picture. Google can change this at any time, so the plain fallback stays. A phone has not been tested yet.
+The line drawings also need to read a picture's bytes. DPT's test on 2026-12-24 (Chrome on a Mac, two files) showed that both addresses display a picture, but only the first one, `lh3.googleusercontent.com`, lets the lines read it. So it stays first in `imageUrls`, and the second is only good for a plain picture. Samsung Internet on DPT's Android phone gave the same result for pictures. Google can change this at any time, because it [doesn't officially support](https://piunikaweb.com/blog/this-hack-might-save-your-broken-google-drive-embeds) showing files this way, so the plain fallback stays.
+
+Videos need more care. On that phone, a video in Drive's preview did not work, while a video of the same size played in Chrome on the Mac. The cause is not known yet. The test page showed the preview only about 160 px wide on a phone, by mistake, so the test has to be repeated. A site can't see what happens inside the preview, so it can't notice the failure. So in Phase 4 every video post must show its own picture first, which does load there. Pressing play opens Drive's preview, and a "Watch in Google Drive" link is always in view beside it, on every device.
 
 Sample pictures use the same interface through a second provider, `app/lib/media/sample.ts`. Remove it, `app/data/posts.ts` and `public/samples` when real posts arrive.
 

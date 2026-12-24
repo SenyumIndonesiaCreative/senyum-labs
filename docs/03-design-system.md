@@ -61,7 +61,7 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 | `app/lib/crowd.ts` | How the crowd makes room |
 | `app/lib/arrive.ts` | How things arrive. Use `<Rise>` for headings, and `className="up" ref={arrive}` for the rest |
 | `app/lib/motion.ts` | Page changes, long scrolls, and the movement all buttons share |
-| `app/garis.css` | All styles. Class names match the concept, so design changes can be compared and carried over |
+| `app/garis.css` | All styles. Class names match the concept, so design changes can be compared and carried over. Only its `.grid` is `.crowd` here, because Tailwind has a `grid` too |
 
 Nothing may stay hidden when a script fails: `root.tsx` shows the whole page after five seconds if the app has not started, and without scripts at once.
 

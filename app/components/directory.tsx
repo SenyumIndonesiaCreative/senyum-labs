@@ -179,7 +179,7 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
           <SearchLine value={filter.query} onChange={(query) => update({ query })} />
         </div>
       </form>
-      <div className="grid" ref={grid} data-visit-order>
+      <div className="crowd" ref={grid} data-visit-order>
         {order.map(
           (person: Person, frame) => shown.has(person) && <PersonCard key={frame} person={person} turn={frame} />,
         )}

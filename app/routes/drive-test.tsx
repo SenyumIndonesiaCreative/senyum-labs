@@ -233,7 +233,7 @@ export default function DriveTest() {
                     onResult={(r) => record(`${i}-lines-${n + 1}`, `${r.state} ${r.ms} ms ${r.size}`.trim())}
                   />
                 ))}
-                <div>
+                <div className="md:col-span-2">
                   <iframe
                     src={drive.embedUrl(item.ref)}
                     title={`${m.embed} ${i + 1}`}
@@ -244,8 +244,8 @@ export default function DriveTest() {
                   <div className="mt-3 text-[15px]">
                     <b>{m.embed}</b>
                     <p>{m.embedQuestion}</p>
-                    <div className="mt-2 flex gap-2">
-                      {(['yes', 'no'] as const).map((a) => (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {(['works', 'still', 'nothing'] as const).map((a) => (
                         <button
                           key={a}
                           type="button"
@@ -256,7 +256,7 @@ export default function DriveTest() {
                           }}
                           className="min-h-11 min-w-16 rounded-full bg-tint px-5 font-medium transition-colors duration-400 hover:bg-hair aria-pressed:bg-sun"
                         >
-                          {m[a]}
+                          {m.embedAnswers[a]}
                         </button>
                       ))}
                     </div>

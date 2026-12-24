@@ -1054,7 +1054,7 @@ main > .people:first-child {
   initial-value: 0px;
 }
 /* a crowd: as many people as fit, all in frames of the same size, and every other column hangs a little lower */
-.grid {
+.crowd {
   --n: 6;
   --step: clamp(16px, 2.3vw, 40px);
   --round: clamp(20px, 1.75vw, 28px);
@@ -1086,7 +1086,7 @@ main > .people:first-child {
   z-index: 0;
 }
 @media (min-width: 1800px) {
-  .grid {
+  .crowd {
     --n: 9;
   }
   .card:nth-child(9n + 2),
@@ -1097,7 +1097,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 1560px) and (max-width: 1799.98px) {
-  .grid {
+  .crowd {
     --n: 8;
   }
   .card:nth-child(2n) {
@@ -1105,7 +1105,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 1300px) and (max-width: 1559.98px) {
-  .grid {
+  .crowd {
     --n: 7;
   }
   .card:nth-child(7n + 2),
@@ -1115,7 +1115,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 1060px) and (max-width: 1299.98px) {
-  .grid {
+  .crowd {
     --n: 6;
   }
   .card:nth-child(2n) {
@@ -1123,7 +1123,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 860px) and (max-width: 1059.98px) {
-  .grid {
+  .crowd {
     --n: 5;
   }
   .card:nth-child(5n + 2),
@@ -1132,7 +1132,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 620px) and (max-width: 859.98px) {
-  .grid {
+  .crowd {
     --n: 4;
   }
   .card:nth-child(2n) {
@@ -1140,7 +1140,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 460px) and (max-width: 619.98px) {
-  .grid {
+  .crowd {
     --n: 3;
   }
   .card:nth-child(3n + 2) {
@@ -1148,7 +1148,7 @@ main > .people:first-child {
   }
 }
 @media (max-width: 459.98px) {
-  .grid {
+  .crowd {
     --n: 2;
   }
   .card:nth-child(2n) {
