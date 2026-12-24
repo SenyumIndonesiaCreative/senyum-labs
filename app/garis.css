@@ -1784,11 +1784,9 @@ html.held {
   .tools .chips {
     flex-wrap: nowrap;
     margin: 0 calc(var(--pad) * -1);
-    padding: 0 2px;
+    padding: 0 var(--pad);
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
-    mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
   }
   .tools .chips label {
     flex: none;
@@ -1806,16 +1804,6 @@ html.held {
   }
   .at i.on {
     width: 16px;
-  }
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .card,
-  .card:nth-child(even) {
-    transform: none;
-  }
-  .card {
-    aspect-ratio: 1/1.12;
   }
   .rule {
     grid-template-columns: minmax(0, 1fr);
@@ -1901,6 +1889,19 @@ html.held {
   }
   .foot.slim {
     padding: 14px 18px 22px;
+  }
+}
+/* One column of people, but only where two would be too narrow. */
+@media (max-width: 599px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card,
+  .card:nth-child(even) {
+    transform: none;
+  }
+  .card {
+    aspect-ratio: 1/1.12;
   }
 }
 ::view-transition {
@@ -1995,6 +1996,37 @@ html:not([data-go])::view-transition-new(root) {
     opacity: 1;
     transform: none;
   }
+}
+
+/* A row of choices that scrolls fades out only on the side where there is more to see. */
+@property --before {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --after {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.chips.scrolls {
+  -webkit-mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--before),
+    #000 calc(100% - var(--after)),
+    transparent
+  );
+  mask: linear-gradient(90deg, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+  transition:
+    --before 0.5s var(--ease),
+    --after 0.5s var(--ease);
+}
+.chips.more-before {
+  --before: 44px;
+}
+.chips.more-after {
+  --after: 44px;
 }
 
 /* Until the page is awake, nothing places the dark drop behind the chosen filter. */

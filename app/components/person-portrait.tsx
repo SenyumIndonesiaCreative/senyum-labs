@@ -39,7 +39,7 @@ export function PersonPortrait({ person, side, from }: Props) {
           const floor = kinds.top + scrollY + (work.classList.contains('single') ? kinds.height + 16 : 16)
           const box = tall
             ? Math.min(w * 0.58, floor - 62)
-            : clamp(h - kinds.bottom - 6, 190, Math.min(col.clientWidth * 1.3, h * 0.66))
+            : clamp((h - kinds.bottom) * 0.95 - 6, 190, Math.min(col.clientWidth * 1.3, h * 0.66))
           const pitch = tall ? 3.7 : clamp(w / 270, 4.4, 6.6)
           const place = tall
             ? [w - box * 0.4, floor - scrollY - box / 2 + 6, box, box]

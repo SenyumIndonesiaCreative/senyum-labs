@@ -39,7 +39,7 @@ export function Edge() {
       const c = (clamp(w * 0.022, 13, 30) * (1 + bend * 0.75)).toFixed(1)
       if (!w || drawn === w + c) return
       drawn = w + c
-      line.setAttribute('d', `M0 91Q${w / 2} ${91 - 2 * Number(c)} ${w} 91Z`)
+      line.setAttribute('d', `M0 91V89Q${w / 2} ${89 - 2 * Number(c)} ${w} 89V91Z`)
     }
     const settle = () => put(bend)
     settle()

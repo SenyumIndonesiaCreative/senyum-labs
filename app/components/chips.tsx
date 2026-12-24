@@ -29,6 +29,14 @@ function put(root: HTMLElement, drop: HTMLElement, to: Element, jump: boolean) {
   return { x, width: b.width }
 }
 
+/** Marks on which side the row continues, so only that side fades out. */
+function markEdges(row: HTMLElement) {
+  const more = row.scrollWidth - row.clientWidth
+  row.classList.toggle('scrolls', more > 1)
+  row.classList.toggle('more-before', row.scrollLeft > 4)
+  row.classList.toggle('more-after', more - row.scrollLeft > 4)
+}
+
 /** A row of choices. A dark drop marks the chosen one, and a lighter one follows the pointer. */
 export function Chips({
   name,
@@ -62,15 +70,25 @@ export function Chips({
   // Runs on every render, because a new language changes the widths too.
   const before = useRef(value)
   useLayoutEffect(() => {
+    markEdges(root.current!)
     glide(!placed.current || before.current === value)
     placed.current = true
     before.current = value
   })
   useEffect(() => {
-    const settle = () => glide(true)
+    const row = root.current!
+    const edges = () => markEdges(row)
+    const settle = () => {
+      glide(true)
+      edges()
+    }
+    row.addEventListener('scroll', edges, { passive: true })
     addEventListener('resize', settle)
     void document.fonts?.ready.then(settle)
-    return () => removeEventListener('resize', settle)
+    return () => {
+      row.removeEventListener('scroll', edges)
+      removeEventListener('resize', settle)
+    }
   }, [glide])
 
   const follow = (e: PointerEvent) => {

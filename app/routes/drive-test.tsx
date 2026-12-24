@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { Rise } from '~/components/rise'
 import { bitmap } from '~/garis/engine'
 import { useLanguage } from '~/i18n'
 import { en } from '~/i18n/en'
+import { arrive } from '~/lib/arrive'
 import { drive, type LinkProblem, type MediaRef } from '~/lib/media'
 import { pageMeta } from '~/lib/meta'
 
@@ -166,15 +168,20 @@ export default function DriveTest() {
 
   return (
     <section className="px-(--pad) pt-32 pb-24">
-      <h1 className="text-[clamp(40px,6.2vw,100px)]">{m.title}</h1>
-      <p className="mt-5 max-w-[40rem] text-xl">{m.intro}</p>
-      <ol className="mt-8 max-w-[40rem] list-decimal space-y-2 pl-6">
+      <Rise as="h1" className="text-[clamp(40px,6.2vw,100px)]">
+        {m.title}
+      </Rise>
+      <p className="up mt-5 max-w-[40rem] text-xl" ref={arrive}>
+        {m.intro}
+      </p>
+      <ol className="up mt-8 max-w-[40rem] list-decimal space-y-2 pl-6" ref={arrive}>
         {m.steps.map((s) => (
           <li key={s}>{s}</li>
         ))}
       </ol>
       <form
-        className="mt-10 max-w-[46rem]"
+        className="up mt-10 max-w-[46rem]"
+        ref={arrive}
         onSubmit={(e) => {
           e.preventDefault()
           start()
@@ -191,7 +198,7 @@ export default function DriveTest() {
           autoCapitalize="off"
           onChange={(e) => setText(e.target.value)}
           placeholder="https://drive.google.com/file/d/…/view"
-          className="block w-full resize-none rounded-(--round) bg-tint px-6 py-5 outline-2 outline-offset-4 outline-transparent transition-[background-color,outline-color,outline-offset] duration-500 hover:bg-hair/60 focus:bg-hair/60 focus-visible:outline-ink"
+          className="field-sizing-content block min-h-36 w-full resize-none rounded-(--round) bg-tint px-6 py-5 outline-2 outline-offset-4 outline-transparent transition-[background-color,outline-color,outline-offset] duration-500 hover:bg-hair/60 focus:bg-hair/60 focus-visible:outline-ink"
         />
         <button type="submit" className="pill mt-5">
           {m.run}

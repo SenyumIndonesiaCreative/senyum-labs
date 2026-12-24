@@ -29,7 +29,7 @@ interface Guest {
 interface Parts {
   story: HTMLElement
   says: HTMLElement[]
-  /** The introduction, which the portrait must not cover on a phone. */
+  /** The button under the introduction, which the portrait must not touch on a phone. */
   lead: HTMLElement
   who: HTMLElement
   bar: HTMLElement | null
@@ -110,7 +110,7 @@ function openingScene(
     paint(view) {
       const { w, h } = view
       const tall = w <= 820
-      const below = says[0]!.offsetTop + intro.offsetTop + intro.offsetHeight
+      const below = says[0]!.offsetTop + intro.offsetTop + intro.offsetHeight * 0.75
       const size = tall ? Math.min(w * 1.18, h * 0.62, (h - below) * 0.94) : Math.min(h * 0.9, w * 0.62)
       const cx = tall ? w * 0.56 : w - size * 0.5 - w * 0.02
       const rect: [number, number, number, number] = [cx, h - size / 2 + 2, size, size]
@@ -185,7 +185,7 @@ export function Opening() {
     const parts = {
       story: story.current!,
       says: [...story.current!.querySelectorAll<HTMLElement>('.say')],
-      lead: story.current!.querySelector<HTMLElement>('.s0 p')!,
+      lead: story.current!.querySelector<HTMLElement>('.s0 .pill')!,
       who: who.current!,
       bar,
     }
