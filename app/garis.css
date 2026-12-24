@@ -486,6 +486,13 @@ button:focus-visible {
 }
 .s0 {
   bottom: clamp(34px, 7vh, 72px);
+  max-width: min(760px, 46vw);
+}
+.s0 h1 {
+  font-size: min(clamp(46px, 6.7vw, 108px), 12.2vh);
+}
+.s0 p {
+  max-width: 50ch;
 }
 .s1,
 .s3 {
@@ -2211,13 +2218,17 @@ html.held {
     bottom: auto;
     top: 84px;
   }
+  .s0 h1 {
+    font-size: min(11vw, 64px);
+  }
   .s0 .pill {
-    margin-top: 20px;
+    margin-top: 18px;
   }
   .s0 p {
-    margin-top: 14px;
-    font-size: 16.5px;
-    max-width: 38ch;
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.4;
+    max-width: 48ch;
   }
   .who {
     bottom: 20px;
@@ -2580,6 +2591,48 @@ html:not(.started) .chips input:checked + span {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+}
+@media (max-width: 350px) {
+  .bar {
+    gap: 12px;
+  }
+  .bar nav a,
+  .bar .lang {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .s0 p {
+    font-size: 15px;
+  }
+  .who {
+    font-size: 13px;
+  }
+}
+/* A phone on its side: the words and the portrait stand next to each other. */
+@media (max-height: 520px) and (orientation: landscape) {
+  html.live {
+    .s0 {
+      top: auto;
+      bottom: 20px;
+      max-width: 52vw;
+    }
+    .s0 h1 {
+      font-size: 10.5vh;
+    }
+    .s0 p {
+      margin-top: 10px;
+      font-size: 15px;
+      line-height: 1.38;
+      max-width: none;
+    }
+    .s0 .pill {
+      margin-top: 14px;
+    }
+    .who {
+      left: auto;
+      right: var(--pad);
+    }
+  }
 }
 html:not(.live) {
   .story {
