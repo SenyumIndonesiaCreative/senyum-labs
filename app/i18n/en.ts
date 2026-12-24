@@ -103,7 +103,8 @@ export const en = {
     out: {
       title: 'Pull up a chair',
       body: 'Your own page starts here. Say who you are, tell us what you make, and watch your photo turn into lines.',
-      private: 'Google only tells us your name and email address. Your email never appears on the site.',
+      private:
+        'Google only tells us your name, email address and profile picture. Your email never appears on the site.',
       failed: 'That didn’t work. Please try once more.',
       blocked: 'Google’s button didn’t load. Open this page in Chrome or Safari, then try again.',
       notYet: 'Signing in isn’t ready yet. Please come back soon.',

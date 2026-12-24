@@ -102,7 +102,8 @@ export const id: Messages = {
     out: {
       title: 'Sini, duduk dulu',
       body: 'Halamanmu dimulai dari sini. Ceritakan siapa kamu dan apa yang kamu buat, lalu lihat fotomu berubah menjadi garis.',
-      private: 'Google hanya memberi tahu kami nama dan alamat emailmu. Emailmu tidak pernah tampil di situs.',
+      private:
+        'Google hanya memberi tahu kami nama, alamat email, dan foto profilmu. Emailmu tidak pernah tampil di situs.',
       failed: 'Belum berhasil. Coba sekali lagi, ya.',
       blocked: 'Tombol Google tidak muncul. Buka halaman ini di Chrome atau Safari, lalu coba lagi.',
       notYet: 'Belum bisa masuk untuk saat ini. Mampir lagi nanti, ya.',
