@@ -12,7 +12,7 @@ These files run in a separate **private** repository, because a copy holds peopl
 | `SUPABASE_DB_PASSWORD` | The database password, chosen when the project was made. A forgotten one can be replaced under Database settings |
 | `SUPABASE_SECRET_KEY` | Project settings, API keys, a secret key made only for the backup |
 
-3. Open Actions, choose Backup, and press Run workflow once to see that it works.
+3. Open Actions and look at the first run of Backup. It starts by itself when the files arrive, and Run workflow starts another one.
 
 Never put any of these in a chat, or in this public repository.
 

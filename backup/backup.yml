@@ -4,6 +4,8 @@ name: Backup
 on:
   schedule:
     - cron: '17 19 * * *' # 02:17 in Jakarta
+  push: # a changed script is tried right away
+    branches: [main]
   workflow_dispatch:
 
 permissions:
