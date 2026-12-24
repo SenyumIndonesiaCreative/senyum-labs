@@ -23,7 +23,7 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 DPT approved the plan on 2026-12-24, after changing two permissions (see Roles in `docs/01-product.md`).
 
 1. **Join.** Sign in with Google, choose an address, write a name and one line, choose disciplines, turn one photo into a portrait, see the page as visitors will, and send it in.
-2. **Door.** A reviewer or admin looks at the page, sets "Batch 07" or "Orang Rumah", and welcomes the person or sends the page back with a few words.
+2. **Door.** A reviewer or admin looks at the page, sets "Batch 07", "Orang Rumah" or "Sahabat Lama", and welcomes the person or sends the page back with a few words.
 3. **Rules.** Access rules in the database, with tests that try to break them.
 4. **Backups.** A copy every night in a private repository, and one practice restore.
 

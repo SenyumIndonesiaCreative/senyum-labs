@@ -51,25 +51,26 @@ type Batch = Person['batch'] | null
 /** A new batch comes every few months, so its number is written instead of chosen from a list. */
 function BatchChoice({ id, value, onChange }: { id: string; value: Batch; onChange: (value: Batch) => void }) {
   const { t } = useLanguage()
-  const [kind, setKind] = useState(value === 'home' ? 'home' : 'batch')
+  const [kind, setKind] = useState(typeof value === 'string' ? value : 'batch')
   const [number, setNumber] = useState(typeof value === 'number' ? String(value) : '')
   const tell = (kind: string, number: string) => {
     setKind(kind)
     setNumber(number)
-    onChange(kind === 'home' ? 'home' : Number(number) || null)
+    onChange(kind === 'home' || kind === 'friend' ? kind : Number(number) || null)
   }
   return (
     <div className="belongs">
       <div className="many">
         <p className="legend" aria-hidden="true">
-          {t.door.joinedWith}
+          {t.door.shownAs}
         </p>
         <Chips
           name={`kind-${id}`}
-          label={t.door.joinedWith}
+          label={t.door.shownAs}
           choices={[
             { value: 'batch', label: t.door.aBatch },
-            { value: 'home', label: <bdi lang="id">{t.people.home}</bdi> },
+            { value: 'home', label: <bdi lang="id">{t.people.kin.home}</bdi> },
+            { value: 'friend', label: <bdi lang="id">{t.people.kin.friend}</bdi> },
           ]}
           value={kind}
           onChange={(next) => tell(next, number)}
