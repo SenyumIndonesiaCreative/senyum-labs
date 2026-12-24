@@ -1,4 +1,4 @@
-import type { MediaRef } from '~/lib/media'
+import type { MediaRef, Portrait } from '~/lib/media'
 
 export type Lang = 'id' | 'en'
 
@@ -30,7 +30,12 @@ export interface Person {
    * One line on their frame, and a filter in the directory. Never sort, rank or group people by it.
    */
   batch: number | 'home'
+  /** Where the two pictures of a real person are. Sample people don't have this. */
+  portrait?: Portrait
 }
+
+/** What a person's own page needs. Their batch is only on their frame. */
+export type PageOwner = Omit<Person, 'batch'>
 
 /**
  * One piece of work. `status` decides whether anyone but its author can see it;

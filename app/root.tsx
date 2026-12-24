@@ -122,7 +122,7 @@ export default function App() {
       <main id="main" ref={main} tabIndex={-1}>
         <Outlet />
       </main>
-      <SiteFooter slim={section === 'people' && !!name} />
+      <SiteFooter slim={section === 'people' ? !!name : section === 'join' || section === 'door'} />
     </LanguageProvider>
   )
 }

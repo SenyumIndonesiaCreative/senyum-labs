@@ -1,0 +1,434 @@
+import { useRef, useState, type DragEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { Chips } from '~/components/chips'
+import { Choices } from '~/components/choices'
+import { Frame } from '~/components/frame'
+import { HereLink } from '~/components/here-link'
+import { LineField } from '~/components/line-field'
+import { Portfolio } from '~/components/portfolio'
+import { Mover, PortraitTools } from '~/components/portrait-maker'
+import { Rise } from '~/components/rise'
+import { SignIn } from '~/components/sign-in'
+import { SmileRoom } from '~/components/smile-room'
+import { disciplineName, disciplines } from '~/data/disciplines'
+import type { Lang } from '~/data/types'
+import { asPerson, ask, deleteAccount, hang, member, problemOf, signOut } from '~/house'
+import type { Member, Problem } from '~/house'
+import { useDarkroom } from '~/house/use-darkroom'
+import { useMe, usePortrait } from '~/house/use-me'
+import { isAddress, toAddress, usePage, type PageDraft } from '~/house/use-page'
+import { useLanguage } from '~/i18n'
+import { en } from '~/i18n/en'
+import { arrive } from '~/lib/arrive'
+import { pageMeta } from '~/lib/meta'
+import { soft } from '~/lib/motion'
+
+export const meta = () => pageMeta({ title: en.join.title, description: en.join.description, path: '/join' })
+
+const firstName = (name: string | null) => name?.trim().split(' ')[0] ?? ''
+
+/** What someone writes about themselves. */
+function Fields({ me, page }: { me: Member; page: PageDraft }) {
+  const { lang, t } = useLanguage()
+  const m = t.join
+  const { words, write, problem } = page
+  const fixed = me.status === 'approved' || me.status === 'offline'
+  // Until someone chooses an address themselves, it follows their name.
+  const [own, setOwn] = useState(!!me.username)
+  const address = words.username ?? ''
+  const full = `${location.host}${import.meta.env.BASE_URL}people/${address || '…'}`
+  return (
+    <>
+      <LineField
+        label={m.name}
+        hint={m.nameHint}
+        value={words.name ?? ''}
+        max={60}
+        autoComplete="name"
+        onChange={(name) => write(own || fixed ? { name } : { name, username: toAddress(name).replace(/-$/, '') })}
+      />
+      {fixed ? (
+        <p className="help up" ref={arrive}>
+          {m.addressFixed(full)}
+        </p>
+      ) : (
+        <LineField
+          label={m.address}
+          hint={m.addressHint(full)}
+          problem={
+            problem === 'taken' ? m.addressTaken : address && !isAddress(address) ? m.addressWrong : undefined
+          }
+          value={address}
+          max={30}
+          plain
+          onChange={(text) => {
+            setOwn(!!text)
+            write({ username: toAddress(text) })
+          }}
+        />
+      )}
+      <LineField
+        label={m.intro}
+        hint={m.introHint}
+        value={words.intro ?? ''}
+        max={160}
+        left={m.left}
+        long
+        lang={words.introLang}
+        onChange={(intro) => write({ intro })}
+      />
+      <div className="many up" ref={arrive}>
+        <p className="legend" aria-hidden="true">
+          {m.introLang}
+        </p>
+        <Chips
+          name="intro-lang"
+          label={m.introLang}
+          choices={[
+            { value: 'id', label: <bdi lang="id">Bahasa Indonesia</bdi> },
+            { value: 'en', label: <bdi lang="en">English</bdi> },
+          ]}
+          value={words.introLang}
+          onChange={(introLang) => write({ introLang: introLang as Lang })}
+        />
+      </div>
+      <Choices
+        label={m.disciplines}
+        hint={m.disciplinesHint}
+        choices={disciplines.map((d) => ({ value: d.id, label: disciplineName(d.id, lang) }))}
+        value={words.disciplines}
+        onChange={(chosen) => write({ disciplines: chosen })}
+      />
+    </>
+  )
+}
+
+/** For reviewers and admins: taking their own page away. Everyone else asks one of them. */
+function Leaving({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
+  const m = useLanguage().t.join
+  const [sure, setSure] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<Problem>()
+  if (me.role === 'contributor') {
+    return me.status === 'approved' ? <p className="quiet">{m.leaving.ask}</p> : null
+  }
+  const run = async (what: () => Promise<void>) => {
+    setBusy(true)
+    setProblem(undefined)
+    try {
+      await what()
+    } catch (e) {
+      setProblem(problemOf(e))
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="leaving">
+      <div className="acts">
+        {(me.status === 'approved' || me.status === 'offline') && (
+          <button
+            type="button"
+            className="word"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await ask('set_offline', { person: me.id, away: me.status === 'approved' })
+                const next = await member(me.id)
+                void soft(() => setMe(next))
+              })
+            }
+          >
+            {me.status === 'approved' ? m.leaving.offline : m.leaving.online}
+          </button>
+        )}
+        <button type="button" className="word" aria-expanded={sure} onClick={() => setSure(!sure)}>
+          {m.leaving.delete}
+        </button>
+      </div>
+      <div className={sure ? 'fold open' : 'fold'} inert={!sure}>
+        <div>
+          <p>{m.leaving.sure}</p>
+          <div className="acts">
+            <button type="button" className="pill" onClick={() => setSure(false)}>
+              {m.leaving.no}
+            </button>
+            <button
+              type="button"
+              className="pill line"
+              disabled={busy}
+              onClick={() => void run(() => deleteAccount(me.id))}
+            >
+              {m.leaving.yes}
+            </button>
+          </div>
+        </div>
+      </div>
+      {problem && (
+        <p className="help wrong" role="alert">
+          {m.problems[problem]}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Someone's own page, from the first letter to the day it is approved. */
+function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
+  const { lang, t } = useLanguage()
+  const m = t.join
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const page = usePage(me, setMe)
+  const dark = useDarkroom()
+  const stored = usePortrait(me)
+  const [keeping, setKeeping] = useState(false)
+  const [notKept, setNotKept] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [problem, setProblem] = useState<Problem>()
+  const [over, setOver] = useState(false)
+  const writing = me.status === 'draft' || me.status === 'returned'
+  const [changing, setChanging] = useState(false)
+  const open = writing || changing
+
+  const { words } = page
+  const portrait = dark.print?.portrait ?? stored
+  /** The page as it would be if everything on the screen were saved. */
+  const wished: Member = {
+    ...me,
+    ...words,
+    username: words.username && isAddress(words.username) ? words.username : null,
+    portrait: me.portrait ?? (dark.print ? 'new' : null),
+  }
+  const missing = (['name', 'username', 'intro', 'disciplines', 'portrait'] as const).filter((key) => {
+    const value = wished[key]
+    return typeof value === 'string' ? !value.trim() : !value?.length
+  })
+  const list = new Intl.ListFormat(lang, { type: 'conjunction' })
+
+  // Pressed twice, it still hangs one portrait.
+  const hanging = useRef<Promise<boolean>>(undefined)
+  const keep = () =>
+    (hanging.current ??= (async () => {
+      if (!dark.print) return true
+      setKeeping(true)
+      setNotKept(false)
+      try {
+        setMe(await hang(me.id, dark.print.finished))
+        dark.putAway()
+        return true
+      } catch {
+        setNotKept(true)
+        return false
+      } finally {
+        setKeeping(false)
+        hanging.current = undefined
+      }
+    })())
+
+  const look = () => void navigate('?look', { viewTransition: true })
+  const lookAway = () => void navigate(-1)
+  const send = async () => {
+    setSending(true)
+    setProblem(undefined)
+    try {
+      if ((await page.flush()) && (await keep())) {
+        await ask('send_page')
+        const sent = await member(me.id)
+        if (params.has('look')) {
+          setMe(sent)
+          void navigate('/join', { replace: true, viewTransition: true })
+        } else void soft(() => setMe(sent))
+      }
+    } catch (e) {
+      setProblem(problemOf(e))
+    }
+    setSending(false)
+  }
+  const keepChanges = async () => {
+    setSending(true)
+    if ((await page.flush()) && (await keep())) void soft(() => setChanging(false))
+    setSending(false)
+  }
+
+  if (params.has('look') && portrait) {
+    return (
+      <>
+        <Portfolio person={asPerson({ ...wished, name: words.name?.trim() || me.name }, portrait)} onBack={lookAway} />
+        <div className="notice">
+          <p>{m.previewNote}</p>
+          <button type="button" className={writing ? 'pill line' : 'pill'} onClick={lookAway}>
+            {m.previewBack}
+          </button>
+          {writing && !missing.length && (
+            <button type="button" className="pill" disabled={sending || dark.busy} onClick={() => void send()}>
+              {sending ? m.sending : m.send}
+            </button>
+          )}
+        </div>
+      </>
+    )
+  }
+
+  const first = firstName(open ? words.name : me.name)
+  const drop = {
+    onDragOver: (e: DragEvent) => {
+      if (!open) return
+      e.preventDefault()
+      setOver(true)
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: DragEvent) => {
+      setOver(false)
+      if (!open) return
+      e.preventDefault()
+      const file = e.dataTransfer.files[0]
+      if (file) void dark.choose(file)
+    },
+  }
+  const state =
+    me.status === 'draft'
+      ? // The heading doesn't change while the name is being written.
+        { title: m.hello(firstName(me.name)), body: m.helloBody }
+      : me.status === 'approved'
+        ? { title: m.approved.title(first), body: m.approved.body }
+        : me.status === 'returned'
+          ? { title: m.returned.title, body: '' }
+          : m[me.status]
+
+  return (
+    <section className="room">
+      <header>
+        <Rise as="h1" key={`${me.status}${lang}`}>
+          {state.title}
+        </Rise>
+        {state.body && (
+          <p className="lead up" ref={arrive}>
+            {state.body}
+          </p>
+        )}
+        {me.status === 'returned' && me.note && (
+          <blockquote className="note up" ref={arrive}>
+            <b>{m.returned.note}</b>
+            <p>{me.note}</p>
+          </blockquote>
+        )}
+      </header>
+      <div className={over ? 'own over' : 'own'} {...drop}>
+        <Frame
+          portrait={portrait}
+          name={words.name?.trim() ?? ''}
+          disciplines={words.disciplines}
+          batch={me.status === 'approved' ? me.batch : null}
+        >
+          {open && <Mover room={dark} />}
+        </Frame>
+        {open && (
+          <PortraitTools
+            room={dark}
+            has={!!me.portrait}
+            keeping={keeping}
+            failed={notKept}
+            onKeep={() => void keep()}
+          />
+        )}
+      </div>
+      <div className="written">
+        {open && <Fields me={me} page={page} />}
+        <div className="finish">
+          {open && missing.length > 0 && (
+            <p className="help" aria-live="polite">
+              {m.stillMissing(list.format(missing.map((key) => m.missing[key])))}
+            </p>
+          )}
+          <div className="acts">
+            {writing ? (
+              <button
+                type="button"
+                className="pill"
+                disabled={missing.length > 0 || sending || dark.busy}
+                onClick={() => void send()}
+              >
+                {sending ? m.sending : m.send}
+              </button>
+            ) : changing ? (
+              <button
+                type="button"
+                className="pill"
+                disabled={missing.length > 0 || sending || dark.busy}
+                onClick={() => void keepChanges()}
+              >
+                {sending ? m.saving : m.keepChanges}
+              </button>
+            ) : (
+              <button type="button" className="pill" onClick={() => void soft(() => setChanging(true))}>
+                {m.change}
+              </button>
+            )}
+            <button type="button" className="pill line" disabled={!portrait} onClick={look}>
+              {m.look}
+            </button>
+            {changing && !writing && (
+              <button
+                type="button"
+                className="word"
+                onClick={() =>
+                  void soft(() => {
+                    page.undo()
+                    dark.putAway()
+                    setChanging(false)
+                  })
+                }
+              >
+                {m.neverMind}
+              </button>
+            )}
+            {open && (
+              <span className="saving" role="status">
+                {page.saving === 'saving' ? m.saving : page.saving === 'saved' ? m.saved : ''}
+              </span>
+            )}
+          </div>
+          {(problem || (page.saving === 'failed' && page.problem !== 'taken')) && (
+            <p className="help wrong" role="alert">
+              {problem ? m.problems[problem] : page.problem === 'unknown' ? m.notSaved : m.problems[page.problem!]}
+            </p>
+          )}
+        </div>
+        <div className="acts exits">
+          {me.role !== 'contributor' && (
+            <HereLink className="word" to="/door">
+              {m.door}
+            </HereLink>
+          )}
+          <button type="button" className="word" onClick={() => void page.flush().then(signOut)}>
+            {m.signOut}
+          </button>
+        </div>
+        <Leaving me={me} setMe={setMe} />
+      </div>
+    </section>
+  )
+}
+
+export default function Join() {
+  const m = useLanguage().t.join
+  const { visit, setMe, again } = useMe()
+  if (visit.state === 'out') return <SignIn title={m.out.title} body={m.out.body} />
+  if (visit.state === 'lost')
+    return (
+      <SmileRoom title={m.lost} body={m.lostBody}>
+        <button type="button" className="pill up" ref={arrive} onClick={again}>
+          {m.again}
+        </button>
+      </SmileRoom>
+    )
+  if (visit.state === 'looking')
+    return (
+      <section className="nobody">
+        <p className="wait" role="status">
+          {m.looking}
+        </p>
+      </section>
+    )
+  return <Room key={visit.me.id} me={visit.me} setMe={setMe} />
+}

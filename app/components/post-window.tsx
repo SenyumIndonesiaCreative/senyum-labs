@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import { disciplineName } from '~/data/disciplines'
-import type { Person, Post } from '~/data/types'
+import type { PageOwner, Post } from '~/data/types'
 import { cover, pictureState } from '~/garis/engine'
 import { calm, clamp, isLive, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
@@ -147,7 +147,7 @@ function swipes(root: HTMLElement, pic: HTMLElement, turn: (by: number) => void,
 }
 
 interface Props {
-  person: Person
+  person: PageOwner
   post: Post
   /** The posts now on the wall, for the previous and next buttons. */
   posts: readonly Post[]

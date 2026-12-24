@@ -2,6 +2,7 @@
 @import '@fontsource-variable/funnel-display/wght.css';
 @import '@fontsource-variable/funnel-sans/wght.css';
 @import './garis.css' layer(components);
+@import './house.css' layer(components);
 
 /* The look lives in garis.css. Tailwind's utilities are for small, one-off layout. */
 @theme inline {

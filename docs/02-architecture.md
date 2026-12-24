@@ -7,7 +7,7 @@
 | Pages | GitHub Pages, built ahead of time by React Router | Phase 1 |
 | People, posts, sign-in, Smiles | Supabase, free plan | Phase 3 |
 | Photos and videos | Contributors' own Google Drive files | Phase 4 |
-| Backups | A scheduled GitHub job to a separate private repository | Phase 3 |
+| Backups | A scheduled GitHub job in a separate private repository | Phase 3 |
 
 ## Pages
 
@@ -30,6 +30,32 @@ DPT's first feedback from real devices was that the people section felt heavy. I
 - Each frame has a budget of pixels. If a device can't keep up, the drawings wait, never the page (`app/garis/stage.ts`).
 - In a frame, everything is measured first and changed after. Nothing looks through the whole page while it scrolls.
 - To check it: build with a few hundred copies of the sample people, scroll through them, and compare the time per frame with 36 people.
+
+## Accounts
+
+- `/join` is where people make their page and `/door` is where reviewers and admins welcome them. The menu doesn't link to either.
+- The database decides who may do what (`supabase/migrations`). `supabase/tests` plays a visitor, contributors, a reviewer and an admin, and tries to break every rule. It runs on each pull request, and nothing goes online when it fails.
+- `profiles` holds what visitors may see, `members` what stays inside (role, language, a reviewer's note). Emails are only in Supabase's own sign-in tables, and the site never asks for them.
+- Nobody writes a role, batch or status directly. The site calls a function such as `approve_page`, and the function checks who is asking.
+- Until `settings.people_open` is turned on, visitors can read nobody, not even approved people. That happens in Phase 4, when the sample people leave.
+- People sign in with Google's own button. The site hands Google's signed answer to Supabase, so there is no secret in this repository. The client ID in `app/house/google.ts` and the key in `app/house/index.ts` are public by design.
+- To change the database, add a new file to `supabase/migrations`. Never edit one that has been applied. Then refresh the types with `npx supabase gen types --local --schema public > app/house/database.ts`.
+
+To try it on a computer (this needs Docker), run `npx supabase start` and put its two public values in `.env.development.local` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`.
+
+## Portraits
+
+A photo becomes a portrait on the person's own device (`app/portrait`), so the photo itself is never sent anywhere.
+
+1. `face.ts` finds the face and puts the eyes at the same place in every frame.
+2. `make.ts` cuts the person out, evens the light, and works out where the lines should rise and fall.
+3. Two small pictures come out, about 25 KB together: a grey portrait on white, and its relief. Only those are stored, in a private folder that follows the same rules as the page.
+
+The two models in `public/models` are Google's, made small enough for the web by `scripts/models/convert.py`. `net.ts` runs them. Google's own package for this is 13 MB and sends usage numbers to Google, so it isn't used.
+
+## Backups
+
+`backup/` holds what runs in the separate private repository: once a night `save.sh` copies the people, what they wrote and their portraits, and GitHub keeps each copy for 30 days. `restore.sh` puts a copy into a new project. How to use them is in `backup/README.md`.
 
 ## Google Drive
 

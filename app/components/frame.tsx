@@ -1,0 +1,105 @@
+import { useRef, type ReactNode } from 'react'
+import { shortName } from '~/data/disciplines'
+import type { Person } from '~/data/types'
+import { faceState, type Shape } from '~/garis/engine'
+import { calm, pointerMoving, span, type Scene } from '~/garis/stage'
+import { useLive } from '~/garis/use-live'
+import { useScene } from '~/garis/use-scene'
+import { useLanguage } from '~/i18n'
+import { arrive, isAwake } from '~/lib/arrive'
+import type { Portrait } from '~/lib/media'
+import { cardPitch, standing } from './portrait'
+
+/**
+ * Someone's frame while their page is still being made. It looks like the ones
+ * on the people page. Without a portrait the lines smile, and a new portrait
+ * flows into the place of the one before.
+ */
+export function Frame({
+  portrait,
+  name,
+  disciplines,
+  batch,
+  children,
+}: {
+  portrait?: Portrait
+  name: string
+  disciplines: string[]
+  batch?: Person['batch'] | null
+  children?: ReactNode
+}) {
+  const { lang, t } = useLanguage()
+  const live = useLive()
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const words = useRef<HTMLDivElement>(null)
+  const want = useRef(portrait)
+  want.current = portrait
+
+  useScene(
+    canvas,
+    (): Scene => {
+      let from: Portrait | undefined
+      let to: Portrait | undefined
+      let flow = 0
+      let tall = 0
+      return {
+        step(dt, view) {
+          if (!isAwake()) return true
+          const next = want.current
+          let changed = false
+          if (!flow && next !== to && (!next || faceState(next) === 'ready')) {
+            from = to
+            to = next
+            flow = 0.0001
+            changed = true
+          }
+          if (flow) {
+            flow += calm.matches ? 1 : dt / 1.5
+            if (flow >= 1) {
+              from = to
+              flow = 0
+              view.refresh()
+            }
+            changed = true
+          }
+          return tall !== (tall = words.current!.offsetHeight) || changed || pointerMoving()
+        },
+        paint(view) {
+          const { w, h } = view
+          const shape = (p: Portrait | undefined): Shape =>
+            p ? { face: p, rect: standing(w, h) } : { smile: true, rect: [w / 2, h * 0.44, w * 0.74, w * 0.74] }
+          const k = span(flow, 0, 1)
+          const shade = (from ? 1 - k : 0) + (to ? k : 0)
+          view.draw({
+            pitch: cardPitch(w),
+            pointer: view.pointer(),
+            stir: 60,
+            foot: flow ? shade : to ? 1 : 0,
+            footAt: Math.min(0.47, Math.max(0.04, 0.73 - tall / h)),
+            a: shape(flow ? from : to),
+            ...(flow ? { mix: k, b: shape(to) } : {}),
+          })
+        },
+      }
+    },
+    1.6e6,
+  )
+  return (
+    <div className="frame up" data-empty={portrait ? undefined : ''} ref={arrive}>
+      <div className="sheet">
+        {!live && portrait && <img src={portrait.photo} alt="" draggable={false} />}
+        <canvas ref={canvas} aria-hidden="true" />
+      </div>
+      {children}
+      <div className="meta" ref={words}>
+        {disciplines.length > 0 && <p className="does">{disciplines.map((d) => shortName(d, lang)).join(', ')}</p>}
+        {name && <h3>{name}</h3>}
+        {batch && (
+          <p className="from" lang={batch === 'home' ? 'id' : undefined}>
+            {batch === 'home' ? t.people.home : t.people.batch(batch)}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}

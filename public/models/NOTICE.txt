@@ -1,0 +1,7 @@
+person.bin and face.bin are Google's MediaPipe models "selfie segmenter" and
+"BlazeFace (short range)", from https://ai.google.dev/edge/mediapipe.
+Copyright The MediaPipe Authors. Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+
+Changed for this site: the weights were rewritten into another file format, as
+16-bit floats, with scripts/models/convert.py.

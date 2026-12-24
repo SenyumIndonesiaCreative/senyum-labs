@@ -15,6 +15,10 @@ Live site: https://senyumindonesiacreative.github.io/senyum-labs/ (updates by it
 | `app/data` | Sample people, posts and disciplines (Phases 1 and 2 only) |
 | `app/i18n` | All interface text, in English (`en.ts`, the base) and Indonesian (`id.ts`) |
 | `app/lib/media` | Everything that knows about Google Drive |
+| `app/house` | Accounts: everything the site asks of the database |
+| `app/portrait` | Turns a photo into a line portrait, on the visitor's own device |
+| `supabase` | The database: its tables, its access rules and their tests |
+| `backup` | The nightly copy, and how to put one back |
 | `docs` | Product rules, architecture, design system and roadmap |
 
 To change wording on the site, edit `app/i18n/id.ts` and `app/i18n/en.ts`.
