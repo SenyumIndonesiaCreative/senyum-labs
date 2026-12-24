@@ -1,0 +1,54 @@
+import type { MediaRef } from '~/lib/media'
+
+export type Lang = 'id' | 'en'
+
+export interface Discipline {
+  id: string
+  name: Record<Lang, string>
+  /** For the frames in the directory, where every line has to fit. */
+  short?: Record<Lang, string>
+}
+
+export interface PersonDiscipline {
+  id: Discipline['id']
+  verified: boolean
+}
+
+/**
+ * A public contributor. There is deliberately no field for position,
+ * seniority, post count, followers or Smiles: nothing here can rank people.
+ */
+export interface Person {
+  username: string
+  name: string
+  /** Written by the person, in their own language. Never translated. */
+  intro: string
+  introLang: Lang
+  disciplines: PersonDiscipline[]
+  /**
+   * The batch they joined with, or 'home' for the people who look after the house.
+   * One line on their frame, and a filter in the directory. Never sort, rank or group people by it.
+   */
+  batch: number | 'home'
+}
+
+/**
+ * One piece of work. `status` decides whether anyone but its author can see it;
+ * pages must read posts through `~/lib/portfolio`, never from the data directly.
+ */
+export interface Post {
+  id: string
+  author: Person['username']
+  discipline: Discipline['id']
+  status: 'draft' | 'published'
+  /** At least one. The first is the picture on the wall. */
+  media: [MediaRef, ...MediaRef[]]
+  /** Written by the person, in their own language. Never translated. */
+  caption: string
+  lang: Lang
+  client?: string
+  gear: string[]
+  software: string[]
+  /** Belongs to this post only. Never add these up. */
+  smiles: number
+}

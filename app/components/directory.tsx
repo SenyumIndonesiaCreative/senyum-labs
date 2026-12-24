@@ -1,0 +1,189 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { disciplines } from '~/data/disciplines'
+import { people } from '~/data/people'
+import type { Person } from '~/data/types'
+import { calm } from '~/garis/stage'
+import { useLanguage } from '~/i18n'
+import { emptyFilter, filterPeople, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
+import { arrive, isAwake } from '~/lib/arrive'
+import { makeRoom } from '~/lib/crowd'
+import { EASE } from '~/lib/motion'
+import { randomSeed, shuffle } from '~/lib/order'
+import { setVisitOrder, useVisitOrder } from '~/lib/use-visit-order'
+import { Batches } from './batches'
+import { Chips } from './chips'
+import { Rows } from './icons'
+import { PersonCard } from './person-card'
+import { Rise } from './rise'
+import { Roll } from './roll'
+import { SearchLine } from './search-line'
+
+/** Only offers disciplines that somebody does, so no choice leads to an empty page. */
+const offered = disciplines.filter((d) => people.some((p) => p.disciplines.some((x) => x.id === d.id)))
+
+/** Where everything was before the choice changed. */
+interface Before {
+  cards: Map<HTMLElement, DOMRect>
+  grid: DOMRect
+  nobody: HTMLElement | null
+}
+
+const inSight = (r: DOMRect) => r.bottom > -200 && r.top < innerHeight + 200
+const leaveBehind = (el: HTMLElement, to: Keyframe, duration: number) => {
+  const leaving = el.animate([{ opacity: 1 }, { opacity: 0, ...to }], { duration, easing: EASE, fill: 'forwards' })
+  const gone = () => el.remove()
+  leaving.finished.then(gone, gone)
+}
+
+/** Everyone, in equal frames. Order comes from the visit, never from the data. */
+export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
+  const { lang, t } = useLanguage()
+  const m = t.people
+  const order = useVisitOrder()
+  const [params, setParams] = useSearchParams()
+  // Pages are built without a filter, so a shared address applies after the
+  // first render. Coming back from a person, the filter is there at once.
+  const [filter, setFilter] = useState(() => (isAwake() ? readFilter(params) : emptyFilter))
+  const asked = useRef(params)
+  useEffect(() => setFilter(readFilter(asked.current)), [])
+
+  const section = useRef<HTMLElement>(null)
+  const grid = useRef<HTMLDivElement>(null)
+  const before = useRef<Before | null>(null)
+  const update = (change: Partial<DirectoryFilter>) => {
+    makeRoom(null)
+    const next = { ...filter, ...change }
+    const box = grid.current!
+    box.querySelectorAll('.going').forEach((el) => el.remove())
+    before.current = {
+      cards: new Map(
+        [...(box.children as HTMLCollectionOf<HTMLElement>)].map((el) => [el, el.getBoundingClientRect()]),
+      ),
+      grid: box.getBoundingClientRect(),
+      nobody: section.current!.querySelector<HTMLElement>('.none:not(.past)'),
+    }
+    setFilter(next)
+    setParams(writeFilter(next), { replace: true, preventScrollReset: true })
+  }
+
+  const shown = useMemo(() => new Set(filterPeople(order, filter)), [order, filter])
+
+  // Frames that stay slide to their new place. Frames that leave fade where they
+  // stood: React has let go of them by now, so they go back in as mere pictures.
+  useLayoutEffect(() => {
+    const old = before.current
+    before.current = null
+    const box = grid.current!
+    if (!old || calm.matches) return
+    const high = box.offsetHeight
+    for (const el of box.children as HTMLCollectionOf<HTMLElement>) {
+      const a = old.cards.get(el)
+      const b = el.getBoundingClientRect()
+      if (!a || (a.left === b.left && a.top === b.top) || !(inSight(a) || inSight(b))) continue
+      el.animate([{ translate: `${a.left - b.left}px ${a.top - b.top}px` }, { translate: '0 0' }], {
+        duration: 950,
+        easing: EASE,
+      })
+    }
+    old.cards.forEach((r, el) => {
+      if (el.isConnected || !inSight(r)) return
+      el.classList.remove('on')
+      el.classList.add('going')
+      el.inert = true
+      Object.assign(el.style, {
+        left: `${r.left - old.grid.left}px`,
+        top: `${r.top - old.grid.top}px`,
+        width: `${r.width}px`,
+        height: `${r.height}px`,
+      })
+      box.append(el)
+      leaveBehind(el, { scale: 0.93 }, 480)
+    })
+    if (Math.abs(high - old.grid.height) > 1) {
+      box.animate([{ height: `${old.grid.height}px` }, { height: `${high}px` }], { duration: 950, easing: EASE })
+    }
+    if (old.nobody && !old.nobody.isConnected) {
+      old.nobody.classList.add('past')
+      old.nobody.inert = true
+      box.after(old.nobody)
+      leaveBehind(old.nobody, { translate: '0 -18px' }, 380)
+    }
+  }, [shown])
+
+  // Only the people in view change places, so a filter keeps showing the same people.
+  const [stirred, setStirred] = useState(0)
+  const stir = () => {
+    const mixed = shuffle([...shown], randomSeed())
+    setVisitOrder(order.map((p) => (shown.has(p) ? mixed.shift()! : p)))
+    setStirred((n) => n + 1)
+  }
+
+  return (
+    <section className="people" id="people" aria-labelledby="people-title" ref={section}>
+      <div className="top">
+        <div>
+          <Rise as={heading} id="people-title">
+            {m.title}
+          </Rise>
+          <p className="up" ref={arrive}>
+            <span className="tally" role="status">
+              <Roll text={shown.size ? m.count(shown.size) : ''} />
+            </span>{' '}
+            <span className="for-pointer">{m.pointer}</span>
+            <span className="for-touch">{m.touch}</span>
+          </p>
+        </div>
+        <button type="button" className="pill stir up" ref={arrive} onClick={stir}>
+          <Rows stirred={stirred} />
+          <span className="word">{m.stir}</span>
+        </button>
+      </div>
+      <form className="tools" role="search" onSubmit={(e) => e.preventDefault()}>
+        <div className="up" ref={arrive}>
+          <Chips
+            name="discipline"
+            label={m.filter}
+            choices={[{ value: '', label: m.all }, ...offered.map((d) => ({ value: d.id, label: d.name[lang] }))]}
+            value={filter.discipline}
+            onChange={(discipline) => update({ discipline })}
+          />
+        </div>
+        <Batches value={filter.batch} onChange={(batch) => update({ batch })} />
+        <div className="also">
+          <label className="only up" ref={arrive}>
+            <input
+              type="checkbox"
+              checked={filter.verifiedOnly}
+              onChange={(e) => update({ verifiedOnly: e.target.checked })}
+            />
+            <i />
+            {m.verifiedOnly}
+          </label>
+          <SearchLine value={filter.query} onChange={(query) => update({ query })} />
+        </div>
+      </form>
+      <div className="grid" ref={grid} data-visit-order>
+        {order.map(
+          (person: Person, frame) => shown.has(person) && <PersonCard key={frame} person={person} turn={frame} />,
+        )}
+      </div>
+      {shown.size === 0 && (
+        <div className="none">
+          <h3>{filter.query.trim() ? m.none : m.noneFilter}</h3>
+          <p>{m.noneBody}</p>
+          <button
+            type="button"
+            className="pill"
+            onClick={() => {
+              update(emptyFilter)
+              section.current!.querySelector<HTMLElement>('.find input')!.focus()
+            }}
+          >
+            {m.reset}
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

@@ -1,0 +1,19 @@
+import type { Discipline, Lang } from './types'
+
+/** The list can grow. The directory only offers those that somebody does. */
+export const disciplines: Discipline[] = [
+  { id: 'photography', name: { id: 'Fotografi', en: 'Photography' }, short: { id: 'Foto', en: 'Photo' } },
+  { id: 'video', name: { id: 'Video', en: 'Video' } },
+  { id: 'graphic-design', name: { id: 'Desain grafis', en: 'Graphic design' }, short: { id: 'Desain', en: 'Design' } },
+  {
+    id: 'motion-graphics',
+    name: { id: 'Motion graphics', en: 'Motion graphics' },
+    short: { id: 'Motion', en: 'Motion' },
+  },
+  { id: 'sound', name: { id: 'Suara', en: 'Sound' } },
+  { id: 'other', name: { id: 'Lainnya', en: 'Other' } },
+]
+
+const find = (id: string) => disciplines.find((d) => d.id === id)
+export const disciplineName = (id: string, lang: Lang) => find(id)?.name[lang] ?? id
+export const shortName = (id: string, lang: Lang) => find(id)?.short?.[lang] ?? disciplineName(id, lang)

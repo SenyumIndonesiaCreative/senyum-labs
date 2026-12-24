@@ -1,0 +1,128 @@
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
+import './app.css'
+import { SiteFooter } from './components/site-footer'
+import { SiteHeader } from './components/site-header'
+import { LANG_KEY, LanguageProvider } from './i18n'
+import { greet } from './garis/loader'
+import { calm, forgive, start } from './garis/stage'
+import { wakeUp } from './lib/arrive'
+import { EASE, wakeButtons } from './lib/motion'
+
+const base = import.meta.env.BASE_URL
+
+// "live" means this device can draw the lines; without it, pages show plain
+// pictures and all of their text. "arriving" hides the page until the greeting
+// is over, and "moves" hides what still has to arrive after that. The rest
+// hides only what would visibly change once the visit order and saved language
+// are known. The timeout shows everything, as plain pictures, if the app fails to start.
+const beforePaint = `(function(){var c=document.documentElement.classList;try{var g=document.createElement('canvas').getContext('webgl');if(g&&g.getExtension('OES_standard_derivatives')){c.add('live');var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}catch(e){}c.add('await-order','arriving');if(!matchMedia('(prefers-reduced-motion:reduce)').matches)c.add('moves');try{if(localStorage.getItem('${LANG_KEY}')==='id')c.add('await-lang')}catch(e){}setTimeout(function(){if(!c.contains('started'))c.remove('await-order','await-lang','arriving','moves','live')},5000)})()`
+
+export function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* Sample people must not reach search engines. Remove at launch. */}
+        <meta name="robots" content="noindex" />
+        <meta name="theme-color" content="#f4f4f1" />
+        <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+        <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+        <link rel="manifest" href={`${base}site.webmanifest`} />
+        <Meta />
+        <Links />
+        <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
+      </head>
+      <body>
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  )
+}
+
+const MET = 'senyum-labs:met'
+/** Whether this visit already had the whole greeting. */
+function hasMet(): boolean {
+  try {
+    const met = !!sessionStorage.getItem(MET)
+    sessionStorage.setItem(MET, '1')
+    return met
+  } catch {
+    return false
+  }
+}
+const FONTS = ['500 40px "Funnel Display Variable"', '400 17px "Funnel Sans Variable"']
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+/** The logo in the header, unless the header is out of sight or a post covers it. */
+const logoInHeader = () =>
+  document.querySelector('.bar.away') || document.querySelector('dialog[open]')
+    ? null
+    : document.querySelector('.bar .logo')
+
+/** The header drops in. When the greeting brings the logo itself, the rest comes in around it. */
+function headerArrives(carried: boolean) {
+  if (calm.matches) return
+  const parts = document.querySelectorAll(`.bar > :not(.skip${carried ? ', .home' : ''})`)
+  parts.forEach((el, i) =>
+    el.animate(
+      [
+        { opacity: 0, translate: '0 -26px' },
+        { opacity: 1, translate: '0 0' },
+      ],
+      { duration: 1200, delay: 120 + i * 70, easing: EASE, fill: 'backwards' },
+    ),
+  )
+}
+
+/** The first moment: a line, a smile, the logo, and then the page. */
+function welcome() {
+  const page = document.documentElement.classList
+  if (page.contains('started')) return
+  page.add('started')
+  const open = (carried = false) => {
+    page.remove('arriving')
+    headerArrives(carried)
+    forgive()
+    wakeUp()
+  }
+  // The app came too late, and the page already shows itself.
+  if (!page.contains('arriving')) return open()
+  const fonts = Promise.race([pause(1600), Promise.all(FONTS.map((f) => document.fonts.load(f)))])
+  const drawing = Promise.race([pause(8000), start()])
+  greet(Promise.all([fonts, drawing]), { brief: hasMet(), home: logoInHeader, open })
+}
+
+export default function App() {
+  const { pathname } = useLocation()
+  // A post opens over its person, so it is still the same page.
+  const [, section, name] = pathname.split('/')
+  const page = `${section}/${name}`
+  const main = useRef<HTMLElement>(null)
+  const was = useRef(page)
+
+  useLayoutEffect(welcome, [])
+  useEffect(wakeButtons, [])
+  useEffect(() => {
+    if (was.current === page) return
+    forgive()
+    // Back from a person, the visitor is still at that person's frame.
+    const met = was.current.startsWith('people/') && was.current.slice(7)
+    const card = met && main.current?.querySelector<HTMLElement>(`[data-person="${CSS.escape(met)}"]`)
+    ;(card || main.current)?.focus({ preventScroll: true })
+    was.current = page
+  }, [page])
+
+  return (
+    <LanguageProvider>
+      <SiteHeader />
+      <main id="main" ref={main} tabIndex={-1}>
+        <Outlet />
+      </main>
+      <SiteFooter slim={section === 'people' && !!name} />
+    </LanguageProvider>
+  )
+}

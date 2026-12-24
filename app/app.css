@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/funnel-display/wght.css';
+@import '@fontsource-variable/funnel-sans/wght.css';
+@import './garis.css' layer(components);
+
+/* The look lives in garis.css. Tailwind's utilities are for small, one-off layout. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-sun: var(--sun);
+  --color-hair: var(--hair);
+  --color-tint: rgb(20 20 18 / 0.07);
+  --font-sans: var(--read);
+  --font-display: var(--show);
+}
+
+/* A visitor's order and language are only known in the browser. The inline
+   script in root.tsx sets these classes and always removes them again. */
+.await-order [data-visit-order],
+.await-lang body {
+  visibility: hidden;
+}

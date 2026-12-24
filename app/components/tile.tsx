@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState, type PointerEvent, type MouseEvent } from 'react'
+import { Link } from 'react-router'
+import { disciplineName } from '~/data/disciplines'
+import type { Post } from '~/data/types'
+import { cover, pictureState } from '~/garis/engine'
+import { calm, clamp, span, type Scene } from '~/garis/stage'
+import { useScene } from '~/garis/use-scene'
+import { useLanguage } from '~/i18n'
+import { arrive } from '~/lib/arrive'
+import { picture } from '~/lib/media'
+import { MediaImage } from './media-image'
+
+/** Lets the person's page know that a post was opened from its own wall, so closing it can go back. */
+export interface FromWall {
+  fromWall: true
+}
+
+const madeWith = (post: Post) => [...post.gear, ...post.software].join(', ')
+
+interface Props {
+  post: Post
+  /** Which one it is, of how many. */
+  turn: number
+  of: number
+  seen: Set<string>
+  late: number
+}
+
+/**
+ * One post on the wall: only the picture. Pointing at it, or holding it on a
+ * touch screen, shows the client and what it was made with. Opening it tells
+ * the story.
+ */
+export function Tile({ post, turn, of, seen, late }: Props) {
+  const { lang, t } = useLanguage()
+  const tile = useRef<HTMLAnchorElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  // The lines close into the picture once; after a tab changes, it is simply there.
+  const [done, setDone] = useState(() => seen.has(post.id))
+  const [bare, setBare] = useState(done)
+  const hold = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const held = useRef(false)
+  useEffect(() => (seen.has(post.id) ? undefined : arrive(tile.current)), [])
+
+  useScene(
+    canvas,
+    (): Scene => {
+      let f = -turn * Math.min(0.1, 0.8 / of) - (late ? 0.3 : 0)
+      let over = seen.has(post.id)
+      const work = picture(post.media[0])
+      const finish = () => {
+        over = true
+        seen.add(post.id)
+        setDone(true)
+      }
+      return {
+        step(dt, view) {
+          if (over) return false
+          const state = pictureState(work)
+          if (state === 'failed' || calm.matches) finish()
+          if (state === 'ready' && tile.current?.classList.contains('in')) f = Math.min(1, f + dt / 1.5)
+          if (f >= 1) {
+            view.refresh()
+            finish()
+          }
+          return f > 0
+        },
+        paint(view) {
+          const { w, h } = view
+          view.draw({
+            pitch: clamp(w / 90, 3.4, 5),
+            mix: clamp(f * 1.5),
+            a: {},
+            b: { picture: work, fill: span(f, 0.35, 1), rect: cover(work, w, h) },
+          })
+        },
+      }
+    },
+    9e5,
+  )
+
+  const press = (e: PointerEvent) => {
+    held.current = false
+    if (e.pointerType !== 'touch') return
+    hold.current = setTimeout(() => {
+      held.current = true
+      tile.current?.classList.add('peek')
+    }, 260)
+  }
+  const release = () => {
+    clearTimeout(hold.current)
+    tile.current?.classList.remove('peek')
+  }
+  const kit = madeWith(post)
+  return (
+    <Link
+      ref={tile}
+      className={done ? 'tile done' : 'tile up'}
+      data-late={late || undefined}
+      to={`/people/${post.author}/${post.id}`}
+      state={{ fromWall: true } satisfies FromWall}
+      preventScrollReset
+      draggable={false}
+      data-post={post.id}
+      onPointerDown={press}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onPointerLeave={release}
+      onContextMenu={(e: MouseEvent) => held.current && e.preventDefault()}
+      onClick={(e: MouseEvent) => {
+        if (!held.current) return
+        held.current = false
+        e.preventDefault()
+      }}
+    >
+      <MediaImage
+        media={post.media[0]}
+        alt={[disciplineName(post.discipline, lang), post.client].filter(Boolean).join(', ')}
+        draggable={false}
+        decoding="sync"
+        fallback={<span className="lost">{t.post.noPicture}</span>}
+      />
+      {!bare && <canvas ref={canvas} aria-hidden="true" onTransitionEnd={() => setBare(true)} />}
+      {(post.client || kit) && (
+        <span className="tag" lang={post.lang}>
+          {post.client && (
+            <b>
+              <span className="vh">{t.post.client}: </span>
+              {post.client}
+            </b>
+          )}
+          {kit && (
+            <span>
+              <span className="vh">{t.post.madeWith}: </span>
+              {kit}
+            </span>
+          )}
+        </span>
+      )}
+    </Link>
+  )
+}

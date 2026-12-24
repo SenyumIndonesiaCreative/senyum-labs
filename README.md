@@ -1,1 +1,33 @@
-# senyum-labs
+# Senyum Labs
+
+The creative community and portfolio platform of Senyum Labs, part of Senyum Indonesia Creative.
+
+Live site: https://senyumindonesiacreative.github.io/senyum-labs/ (updates by itself whenever `main` changes)
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| `app/brand` | The logo and smile, drawn as vectors |
+| `app/routes` | One file per page |
+| `app/components` | Pieces shared between pages |
+| `app/garis` | The line drawings |
+| `app/data` | Sample people, posts and disciplines (Phases 1 and 2 only) |
+| `app/i18n` | All interface text, in English (`en.ts`, the base) and Indonesian (`id.ts`) |
+| `app/lib/media` | Everything that knows about Google Drive |
+| `docs` | Product rules, architecture, design system and roadmap |
+
+To change wording on the site, edit `app/i18n/id.ts` and `app/i18n/en.ts`.
+
+## Running it on a computer
+
+Needs Node 22.22 or newer.
+
+```sh
+npm install
+npm run dev        # work on the site
+npm run typecheck  # check types
+npm test           # run the tests
+npm run build      # build the files GitHub Pages serves
+npm run preview    # open the built files the way GitHub Pages does
+```

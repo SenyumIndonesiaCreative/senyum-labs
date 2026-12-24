@@ -1,0 +1,73 @@
+# Design system
+
+The look is **Satu Garis**, "one line". DPT chose it on 2026-12-23. It replaces the "family photo" look of Phase 1.
+
+## The line
+
+- One set of flowing lines, from the parent brand's contour pattern, draws everything: portraits, pictures and the Senyum smile. They only differ in how thick they make the lines, so any of them can flow into any other.
+- The big smile rises out of the lines: they bend and ripple around its edges. DPT prefers this to a clean edge.
+- People are drawn in black and white. Colour comes from their work, and from one yellow.
+- The opening is one tall scroll: a face, the lines it is made of, something that person made, the smile. The first face is whoever the visit's order puts first.
+- The four house rules hang on four strings that can be plucked.
+
+## Colour
+
+| Name | Value | Use |
+|---|---|---|
+| Paper | `#F4F4F1` | Page |
+| Ink | `#141412` | Text, lines, the house rules |
+| Soft | `#5D5D58` | Secondary text |
+| Sun | `#F2B441` | Hover on buttons, the check, a given Smile, footer |
+| Hair | `#D2D2CD` | Lines at rest |
+
+There is one light look and no dark mode. Never set yellow text on paper.
+
+## Type
+
+Funnel Display for headings and captions, Funnel Sans for everything else. Both are served from the site itself.
+
+## Shape and motion
+
+- Nothing is boxy. Buttons and choices are pills, pictures have large round corners, and the search field is only a line.
+- Every hover, focus and press has at least a small, smooth movement. Nothing snaps.
+- Movement eases out with `--ease`. Colour enters a button from where the pointer came in.
+- The first page of a visit opens with one line that bends into the Senyum smile and blinks. The smile becomes the "u", lines grow into the rest of the logo, and the logo flies to the header while its corner lines open into the page. It takes about four and a half seconds. Loading a page again in the same visit skips the smile and takes about two. A click, a key or a scroll makes it hurry, and while a page is late a wave runs through the letters.
+- Everything that comes on screen for the first time arrives: headings climb out of their own line, the rest rises gently, strings are drawn across. Numbers and labels roll over to their next value.
+- The directory is a crowd: as many people as fit, from two in a row on a phone to nine on a wide screen, all in frames of one size. Whoever is pointed at steps forward, and the others lean aside.
+- Pointing at a frame turns the portrait into the person's newest work, shows their batch, and opens the button from a thin line. Their words are on their own page.
+- Visitors can look at one batch at a time. The button beside the disciplines unfolds a row of numbers with "Orang Rumah" at the end, and wears the chosen one. The people keep the visit's own order.
+- The check is a small seal with one eye and a Senyum mouth. It turns by one wave, signs itself again and blinks.
+- Going from a frame to a person carries the portrait along. Going back returns to the same spot with the same filter.
+- On a touch screen, a post turns with a swipe and closes when pulled down.
+- Every scene in the opening holds still for about a screen and a half of scrolling, and a hard flick still plays each change at a speed one can follow.
+- Text can't be selected, so nothing gets highlighted while playing with the page. Only the story of a post can, to copy it.
+- With reduced motion, everything changes without movement.
+
+## The portfolio
+
+- The page is about one person's work: their portrait, their words, their posts. No recommendations.
+- Every post fits on one desktop screen when there are up to about a dozen. After that the page grows.
+- No text on posts. Pointing shows only the client and what it was made with. On a touch screen, holding does the same.
+- Opening a post shows its story in a window with an address of its own.
+
+## Where it lives
+
+| File | What it holds |
+|---|---|
+| `app/garis/engine.ts` | The drawing itself |
+| `app/garis/stage.ts` | The one loop that decides which canvases to draw, and when |
+| `app/garis/loader.ts` | The greeting |
+| `app/lib/crowd.ts` | How the crowd makes room |
+| `app/lib/arrive.ts` | How things arrive. Use `<Rise>` for headings, and `className="up" ref={arrive}` for the rest |
+| `app/lib/motion.ts` | Page changes, long scrolls, and the movement all buttons share |
+| `app/garis.css` | All styles. Class names match the concept, so design changes can be compared and carried over |
+
+Nothing may stay hidden when a script fails: `root.tsx` shows the whole page after five seconds if the app has not started, and without scripts at once.
+
+## Many people
+
+Expect about forty new people a year. Every person has a portrait and a relief of their own, fetched when their frame comes near. The graphics card keeps at most 72 of them, frames far away give their memory back, and resting frames are redrawn less often when many are on screen. Styles that change on every frame, such as `--lag`, are set on the cards themselves and never inherited.
+
+Without WebGL the site shows plain portraits and pictures, and the opening becomes a normal page. When a picture can't be read by the lines, it appears as a plain picture. When it can't load at all, the frame says so and the window links to the file.
+
+Text meets WCAG AA and every control works by keyboard, at 44 px or larger.

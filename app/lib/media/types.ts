@@ -1,0 +1,30 @@
+export type MediaType = 'photo' | 'video' | 'gif' | 'other'
+
+/** What gets stored for each attachment. Preview addresses are never stored. */
+export interface MediaRef {
+  provider: string
+  fileId: string
+  originalUrl: string
+  type: MediaType
+  /** Drive adds this to links of some older files. */
+  resourceKey?: string
+}
+
+export type LinkProblem = 'empty' | 'not-supported' | 'folder' | 'google-doc' | 'no-file-id'
+
+export type ParseResult =
+  | { ok: true; fileId: string; resourceKey?: string }
+  | { ok: false; problem: LinkProblem }
+
+/**
+ * Everything the site needs from a media host. Moving to a CDN later means
+ * writing another one of these, not changing posts.
+ */
+export interface MediaProvider {
+  id: string
+  parse(input: string): ParseResult
+  /** Candidate image addresses, best first. */
+  imageUrls(ref: MediaRef, width: number): string[]
+  embedUrl(ref: MediaRef): string
+  externalUrl(ref: MediaRef): string
+}
