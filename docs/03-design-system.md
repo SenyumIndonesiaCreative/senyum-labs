@@ -51,7 +51,7 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - No text on posts. Pointing shows only the client and what it was made with. On a touch screen, holding does the same.
 - Opening a post shows its story in a window with an address of its own.
 - The wall crops every picture to its frame. The window shows it whole, with its own rounded corners, and one picture melts into the next.
-- A video or a sound has a small play sign on the wall. In the window it waits behind a button, with a link to Google Drive in the words.
+- A video or a sound has a small play sign on the wall. In the window it waits behind a button, with a link to Google Drive in the words. It plays in its own shape, and one button gives it the whole screen.
 
 ## Making things
 

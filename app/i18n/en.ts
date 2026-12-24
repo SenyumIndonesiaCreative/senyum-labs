@@ -83,6 +83,8 @@ export const en = {
     madeWith: 'Made with',
     smile: 'Smile at this',
     close: 'Close',
+    wide: 'Full screen',
+    small: 'Leave full screen',
     previous: 'Previous post',
     next: 'Next post',
     noPicture: 'This picture didn’t load',

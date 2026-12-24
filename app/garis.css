@@ -37,6 +37,8 @@ input {
   background: rgb(20 20 18/0.12);
 }
 html {
+  /* A quick second tap is only a tap, and never a sudden zoom. Two fingers still zoom. */
+  touch-action: manipulation;
   background: var(--paper);
   scroll-padding-top: 88px;
   -webkit-text-size-adjust: 100%;
@@ -1803,7 +1805,7 @@ html.held {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: min(1180px + 420px * max(0, var(--stage) - 1), 100vw - 48px);
+  width: min(1180px + 560px * max(0, var(--stage) - 1), 100vw - 48px);
   height: min(640px, calc(100svh - 48px));
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1841,6 +1843,7 @@ html.held {
   -webkit-user-select: none;
   transition:
     translate 0.7s var(--ease),
+    height 0.9s var(--ease),
     aspect-ratio 0.9s var(--ease);
 }
 /* Every picture is shown whole, in its own shape. */
@@ -1884,6 +1887,14 @@ html.held {
   padding: 0 30px 0 24px;
   animation: pop 0.8s 0.3s var(--spring) backwards;
 }
+/* On a very narrow picture, the sign says enough. */
+@container (max-width: 230px) {
+  .play {
+    gap: 0;
+    padding: 0 21px;
+    font-size: 0;
+  }
+}
 .play svg,
 .moves-too svg {
   width: 18px;
@@ -1899,25 +1910,51 @@ html.held {
     scale: 0.7;
   }
 }
+/* What plays keeps its own shape too. On phones, the bar above it holds the buttons. */
 .big-pic iframe {
+  --bar: 0px;
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: var(--bar) 0 0;
+  margin: auto;
+  width: min(100cqw, (100cqh - var(--bar)) * var(--shape));
+  height: min(100cqh - var(--bar), 100cqw / var(--shape));
   border: 0;
   border-radius: var(--corner);
   background: var(--ink);
   animation: comein 0.7s;
 }
+.big-pic.plays {
+  touch-action: manipulation;
+}
 .big-pic.plays .shot {
   opacity: 0;
   transition: opacity 0.5s;
+}
+/* The whole screen, for as long as someone likes. */
+.big-pic.wide {
+  --corner: 0px;
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  background: #000;
+  transition: none;
+}
+.big-pic.wide iframe {
+  --bar: 0px;
+  width: 100%;
+  height: 100%;
+  background: #000;
 }
 /* Which of the pictures this is. */
 .pips {
   position: absolute;
   left: 50%;
-  bottom: calc(50cqh - min(50cqh, 50cqw / var(--ratio)) + 14px);
+  bottom: calc(50cqh - min(50cqh, 50cqw / var(--shape)) + 14px);
   translate: -50% 0;
   display: flex;
   gap: 5px;
@@ -2133,7 +2170,26 @@ html.held {
   top: 22px;
   background: var(--paper);
 }
+.widen {
+  position: absolute;
+  z-index: 2;
+  right: 74px;
+  top: 22px;
+  background: var(--paper);
+  animation: pop 0.8s 0.2s var(--spring) backwards;
+}
+.wide .widen {
+  right: auto;
+  left: calc(14px + env(safe-area-inset-left));
+  top: calc(14px + env(safe-area-inset-top));
+}
 @media (hover: hover) {
+  .widen:hover svg {
+    transform: scale(1.18);
+  }
+  .wide .widen:hover svg {
+    transform: scale(0.86);
+  }
   .shut:hover svg {
     transform: rotate(90deg);
   }
@@ -2487,16 +2543,21 @@ html.held {
     overflow: hidden;
   }
   .big-pic {
-    height: auto;
+    height: min((100vw - 40px) / var(--stage), 58svh);
     width: 100%;
     max-width: none;
-    max-height: 46svh;
+    aspect-ratio: auto;
     --corner: 27px;
   }
-  /* The way out stays free while a video plays. */
+  .big-pic.plays {
+    height: min(60px + (100vw - 40px) / var(--shape), 74svh);
+  }
+  .big-pic.wide {
+    height: 100%;
+    --corner: 0px;
+  }
   .big-pic iframe {
-    top: 60px;
-    height: calc(100% - 60px);
+    --bar: 60px;
   }
   .tale {
     padding: 6px 12px 4px;
