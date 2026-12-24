@@ -29,6 +29,8 @@ DPT's first feedback from real devices was that the people section felt heavy. I
 - All drawings of one moment are made on one shared sheet and copied afterwards (`flush` in `app/garis/engine.ts`). A browser copies the whole sheet each time it is read after drawing, so drawing and copying one by one made every small portrait pay for the large opening picture.
 - Each frame has a budget of pixels. If a device can't keep up, the drawings wait, never the page (`app/garis/stage.ts`).
 - Small drawings that rest take turns, about 20 times a second. A drawing that fills a large part of the screen may not, because there it shows as stutter: its scene keeps answering that it moves.
+- Whatever moves is drawn before whatever rests, and the resting ones hold still while someone steps forward (`hush`). Only people on the screen make room.
+- While the page rests, the work of everyone on screen is fetched one at a time (`expectPicture`), so nobody waits for it when they point at a person.
 - In a frame, everything is measured first and changed after. Nothing looks through the whole page while it scrolls.
 - To check it: build with a few hundred copies of the sample people, scroll through them, and compare the time per frame with 36 people.
 

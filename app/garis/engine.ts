@@ -143,7 +143,7 @@ interface Loaded {
 }
 
 /** How many stay on the graphics card. Whatever is on screen stays in any case. */
-const KEEP = { pictures: 26, faces: 110 }
+const KEEP = { pictures: 44, faces: 110 }
 
 export const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as Colour
 export const mixColour = (a: string, b: string, m: number) => {
@@ -163,7 +163,7 @@ const uniforms: Record<string, WebGLUniformLocation | null> = {}
 const pictures = new Map<string, Loaded>()
 const faces = new Map<string, Loaded>()
 /** What we learned about a picture: how bright its upper part is, 0 to 1, and its width divided by its height. */
-const facts = new Map<string, { top: number; ratio: number }>()
+const facts = new Map<string, { top?: number; ratio: number }>()
 
 function texture(image: TexImageSource, mipmaps = false, format: number = gl.RGBA): WebGLTexture {
   const t = gl.createTexture()
@@ -351,7 +351,9 @@ const findPicture = (urls: readonly string[], size: Size) =>
     const whole = await firstBitmap(urls)
     const ratio = whole.width / whole.height
     const image = await squeeze(whole, size)
-    facts.set(urls[0]!, { top: topBrightness(image), ratio })
+    // Only a picture that fills the screen can have the menu on top of it.
+    const top = size === 1024 ? topBrightness(image) : facts.get(urls[0]!)?.top
+    facts.set(urls[0]!, { top, ratio })
     await myTurn()
     const t = texture(image, true)
     image.close()
@@ -375,6 +377,16 @@ const findFace = ({ photo, relief }: Portrait) =>
 /** Asks for a picture, and says how far along it is. */
 export const pictureState = (urls: readonly string[], size: Size = 1024): State =>
   urls[0] ? findPicture(urls, size).state : 'failed'
+
+const thrifty = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+/** Asks for a picture before anyone wants to see it: one at a time, and never for a visitor who saves data. */
+export function expectPicture(urls: readonly string[], size: Size) {
+  if (!pictures.has(`${size} ${urls[0]}`)) {
+    if (thrifty()) return
+    for (const p of pictures.values()) if (p.state === 'loading') return
+  }
+  findPicture(urls, size)
+}
 
 /** The same for a portrait. */
 export const faceState = (face: Portrait): State => findFace(face).state

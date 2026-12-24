@@ -2,8 +2,8 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent }
 import { Link } from 'react-router'
 import { shortName } from '~/data/disciplines'
 import type { Person } from '~/data/types'
-import { cover, faceState, pictureState } from '~/garis/engine'
-import { calm, clamp, hovers, isLive, scrollPace, show, span, type Scene } from '~/garis/stage'
+import { cover, expectPicture, faceState, pictureState } from '~/garis/engine'
+import { calm, clamp, hovers, isLive, lerp, scrollPace, show, span, type Scene } from '~/garis/stage'
 import { useLive } from '~/garis/use-live'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
@@ -19,7 +19,9 @@ const newestPicture = (p: Person) => {
 }
 
 /** How long a pointer has to stay before its frame opens. Passing over is not pointing. */
-const PAUSE = 50
+const PAUSE = 35
+/** How quickly the work fades in: nine tenths of it within a quarter of a second. */
+const FADE = 9
 /** On a phone, a row that flies past faster than this, in pixels per millisecond, isn't being read. */
 const READING = 1.1
 
@@ -131,8 +133,12 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
           const moving = s.from !== s.to
           const wanted = !moving && born < 0.4 && !!work && el.classList.contains('on')
           if (wanted && pictureState(work, 512) !== 'ready') return fresh || changed
+          // While the page rests, the work of everyone on screen comes in. Then nobody has to wait for it.
+          if (!born && !moving && work && !scrollPace()) expectPicture(work, 512)
           const before = shown
-          shown = calm.matches ? Number(wanted) : clamp(shown + (wanted ? dt / 0.7 : -dt / 0.5))
+          // Quick at once and soft at the end, in both directions, also when the pointer changes its mind.
+          shown = calm.matches ? Number(wanted) : lerp(shown, Number(wanted), 1 - Math.exp(-dt * FADE))
+          if (Math.abs(shown - Number(wanted)) < 0.004) shown = Number(wanted)
           // The one in front is shown larger, so it is drawn larger too.
           view.zoomed = hovers.matches && !calm.matches && (shown || wanted) ? 1 + GROW / view.w : 1
           if (s.flow && !shown && come !== 'loading') {
@@ -170,11 +176,11 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
               ...base,
               loose: span(born, 0, 1),
               // The work fades in over a still portrait, and settles into the frame as it does.
-              fade: span(shown, 0, 1),
+              fade: shown,
               a: { face, rect },
               b:
                 work && shown
-                  ? { picture: work, size: 512, rect: cover(work, w, h, 1 + 0.07 * (1 - shown) ** 2) }
+                  ? { picture: work, size: 512, rect: cover(work, w, h, 1 + 0.05 * (1 - shown)) }
                   : undefined,
             })
           }
