@@ -10,6 +10,20 @@ export const disciplines: Discipline[] = [
     name: { id: 'Motion graphics', en: 'Motion graphics' },
     short: { id: 'Motion', en: 'Motion' },
   },
+  {
+    id: 'digital-imaging',
+    name: { id: 'Digital imaging', en: 'Digital imaging' },
+    short: { id: 'Imaging', en: 'Imaging' },
+  },
+  { id: 'lighting', name: { id: 'Tata cahaya', en: 'Lighting' } },
+  { id: 'aerial', name: { id: 'Aerial', en: 'Aerial' } },
+  { id: 'copywriting', name: { id: 'Copywriting', en: 'Copywriting' } },
+  { id: 'branding', name: { id: 'Branding', en: 'Branding' } },
+  {
+    id: 'creative-direction',
+    name: { id: 'Creative direction', en: 'Creative direction' },
+    short: { id: 'Direction', en: 'Direction' },
+  },
   { id: 'sound', name: { id: 'Suara', en: 'Sound' } },
   { id: 'other', name: { id: 'Lainnya', en: 'Other' } },
 ]

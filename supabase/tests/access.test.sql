@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(77);
+select plan(78);
 
 -- ---------- A small house ----------
 
@@ -85,6 +85,7 @@ select is((select username from profiles), 'kira', 'and it is saved');
 select throws_ok($$update profiles set username = 'Kira Kira'$$, '23514', null, 'an address has only small letters, numbers and dashes');
 select throws_ok($$update profiles set disciplines = '{magic}'$$, 'P0001', 'unknown_discipline', 'only disciplines from the list');
 select throws_ok($$update profiles set disciplines = '{video,video}'$$, 'P0001', 'unknown_discipline', 'and each only once');
+select lives_ok($$update profiles set disciplines = (select array_agg(id) from disciplines)$$, 'but someone may do all of them');
 select throws_ok($$update profiles set intro = repeat('a', 161)$$, '23514', null, 'a bio stays short');
 select lives_ok($$update members set lang = 'id'$$, 'a contributor can choose their language');
 
