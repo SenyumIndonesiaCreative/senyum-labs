@@ -5,7 +5,7 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 | Phase | Delivers | Done when |
 |---|---|---|
 | 1. Brand, landing page, directory | Logo redrawn with the smile, landing page, Senyum People with search and filters, Drive test, automatic deployment | The site is live with sample people, in both languages, on phone and desktop |
-| **2. Portfolios** (in review) | The Satu Garis look on every page, profile pages, discipline tabs, post view | Tabs appear and disappear as sample posts are published and removed |
+| 2. Portfolios (live) | The Satu Garis look on every page, profile pages, discipline tabs, post view | Tabs appear and disappear as sample posts are published and removed |
 | 3. Accounts and dashboard | Database and access rules, Google sign-in, approval, profile editing, roles, backups | Tests prove a contributor cannot edit anyone else's content or change their own role |
 | 4. Publishing | Drive links, checks, previews, reordering, tags, drafts, rebuild on publish | A contributor publishes a multi-photo post and a video from a phone |
 | 5. Smile | Button, guest and member Smiles, live counts, abuse limits | The database rejects duplicates, and nothing totals a person's Smiles |

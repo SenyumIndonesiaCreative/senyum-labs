@@ -61,7 +61,9 @@ export function SearchLine({ value, onChange }: { value: string; onChange: (valu
     box.addEventListener('pointerenter', enter)
     box.addEventListener('pointerleave', leave)
     box.addEventListener('focusin', go)
-    addEventListener('resize', put)
+    // Its length also changes when the words beside it do.
+    const length = new ResizeObserver(put)
+    length.observe(box)
     const off = arrive(box)
     return () => {
       off?.()
@@ -69,7 +71,7 @@ export function SearchLine({ value, onChange }: { value: string; onChange: (valu
       box.removeEventListener('pointerenter', enter)
       box.removeEventListener('pointerleave', leave)
       box.removeEventListener('focusin', go)
-      removeEventListener('resize', put)
+      length.disconnect()
     }
   }, [])
 

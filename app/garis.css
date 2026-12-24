@@ -980,6 +980,74 @@ main > .people:first-child {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+/* Resets every filter. It takes the place of the hint beside the count, so nothing below it moves. */
+.hint {
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+[data-filtered] > .hint {
+  opacity: 0;
+  visibility: hidden;
+}
+.undo {
+  position: relative;
+}
+.undo .pill {
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: -22px;
+  /* Looks 36 px high and can be pressed over 44. */
+  border: 4px solid transparent;
+  padding: 0 15px 0 11px;
+  background: rgb(20 20 18/0.08) padding-box;
+  color: var(--ink);
+  font-size: 16px;
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.82;
+  transform-origin: 0 50%;
+  transition:
+    opacity 0.3s,
+    visibility 0.5s,
+    scale 0.6s var(--ease),
+    transform 0.5s var(--ease),
+    translate 0.7s var(--ease),
+    var(--ring);
+}
+.undo svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  rotate: 0deg;
+  transition: rotate 0.9s var(--ease);
+}
+/* The clear edge already keeps the ring at a distance. */
+.undo .pill:focus-visible {
+  outline-offset: 0;
+}
+[data-filtered] > .undo .pill {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition-delay: 0.08s, 0s;
+}
+/* Turns back once as it comes, leans further when pointed at, and unwinds as it leaves. */
+[data-filtered] > .undo svg {
+  rotate: -360deg;
+}
+@media (hover: hover) {
+  [data-filtered] > .undo .pill:hover svg {
+    rotate: -400deg;
+  }
+}
 @property --lag {
   syntax: "<length>";
   inherits: false;

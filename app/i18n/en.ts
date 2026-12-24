@@ -38,6 +38,7 @@ export const en = {
     noneFilter: 'Nobody here yet',
     noneBody: 'Try something else, or show everyone again.',
     reset: 'Show everyone',
+    clearAll: 'Reset filters',
     everyBatch: 'Every batch',
     byBatch: 'Show one batch',
     batch: (n: number) => `Batch ${String(n).padStart(2, '0')}`,

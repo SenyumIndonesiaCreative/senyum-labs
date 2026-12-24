@@ -5,7 +5,7 @@ import { people } from '~/data/people'
 import type { Person } from '~/data/types'
 import { calm } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
-import { emptyFilter, filterPeople, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
+import { emptyFilter, filterPeople, isFiltered, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
 import { arrive, isAwake } from '~/lib/arrive'
 import { makeRoom } from '~/lib/crowd'
 import { EASE } from '~/lib/motion'
@@ -13,7 +13,7 @@ import { randomSeed, shuffle } from '~/lib/order'
 import { setVisitOrder, useVisitOrder } from '~/lib/use-visit-order'
 import { Batches } from './batches'
 import { Chips } from './chips'
-import { Rows } from './icons'
+import { Rows, Sign } from './icons'
 import { PersonCard } from './person-card'
 import { Rise } from './rise'
 import { Roll } from './roll'
@@ -119,6 +119,13 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
     setStirred((n) => n + 1)
   }
 
+  const filtered = isFiltered(filter)
+  const reset = () => {
+    update(emptyFilter)
+    // The button leaves, so the keyboard goes on from the first filter.
+    section.current!.querySelector<HTMLElement>('.tools input')!.focus({ preventScroll: true })
+  }
+
   return (
     <section className="people" id="people" aria-labelledby="people-title" ref={section}>
       <div className="top">
@@ -126,12 +133,21 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
           <Rise as={heading} id="people-title">
             {m.title}
           </Rise>
-          <p className="up" ref={arrive}>
+          <p className="up" data-filtered={filtered || undefined} ref={arrive}>
             <span className="tally" role="status">
               <Roll text={shown.size ? m.count(shown.size) : ''} />
             </span>{' '}
-            <span className="for-pointer">{m.pointer}</span>
-            <span className="for-touch">{m.touch}</span>
+            {/* Takes the place of the hint, so nothing below it moves. */}
+            <span className="undo">
+              <button type="button" className="pill" onClick={reset}>
+                <Sign of="again" />
+                {m.clearAll}
+              </button>
+            </span>
+            <span className="hint">
+              <span className="for-pointer">{m.pointer}</span>
+              <span className="for-touch">{m.touch}</span>
+            </span>
           </p>
         </div>
         <button type="button" className="pill stir up" ref={arrive} onClick={stir}>
@@ -172,14 +188,7 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
         <div className="none">
           <h3>{filter.query.trim() ? m.none : m.noneFilter}</h3>
           <p>{m.noneBody}</p>
-          <button
-            type="button"
-            className="pill"
-            onClick={() => {
-              update(emptyFilter)
-              section.current!.querySelector<HTMLElement>('.find input')!.focus()
-            }}
-          >
+          <button type="button" className="pill" onClick={reset}>
             {m.reset}
           </button>
         </div>
