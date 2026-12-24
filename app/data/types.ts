@@ -14,8 +14,7 @@ export interface PersonDiscipline {
 
 /**
  * A public contributor. There is deliberately no field for position,
- * seniority, post count, followers or Smiles: nothing here can rank people or
- * sort them into groups.
+ * seniority, post count, followers or Smiles: nothing here can rank people.
  */
 export interface Person {
   username: string
@@ -24,6 +23,11 @@ export interface Person {
   intro: string
   introLang: Lang
   disciplines: PersonDiscipline[]
+  /**
+   * The batch they joined with, or 'home' for the people who look after the house.
+   * One line on their frame. Never sort, filter or group people by it.
+   */
+  batch: number | 'home'
   /** The person's place in the two portrait sheets that the lines are drawn from. */
   face: number
 }

@@ -33,6 +33,8 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Movement eases out with `--ease`. Colour enters a button from where the pointer came in.
 - The first page of a visit opens with one line that bends into the Senyum smile, blinks and becomes the page. Later pages in the same visit only get the line.
 - Everything that comes on screen for the first time arrives: headings climb out of their own line, the rest rises gently, strings are drawn across. Numbers and labels roll over to their next value.
+- Pointing at a frame turns the portrait into the person's newest work, shows their batch, and opens the button from a thin line. Their words are on their own page.
+- The check is a small seal with one eye and a Senyum mouth. It turns by one wave, signs itself again and blinks.
 - Going from a frame to a person carries the portrait along. Going back returns to the same spot with the same filter.
 - On a touch screen, a post turns with a swipe and closes when pulled down.
 - With reduced motion, everything changes without movement.

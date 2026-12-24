@@ -27,9 +27,19 @@ describe('equal visibility', () => {
     }
   })
 
-  it('has no field that could rank or group people', () => {
-    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'face']
+  it('has no field that could rank people', () => {
+    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'batch', 'face']
     for (const p of people) expect(allowed).toEqual(expect.arrayContaining(Object.keys(p)))
+  })
+
+  it('never lets the batch decide the order or who is shown', () => {
+    const mixed = people.map((p, i) => ({ ...p, batch: i % 2 ? i : ('home' as const) }))
+    expect(names(shuffle(mixed, 42))).toEqual(names(shuffle(people, 42)))
+    const video = { ...emptyFilter, discipline: 'video' }
+    expect(names(filterPeople(mixed, video))).toEqual(names(filterPeople(people, video)))
+    for (const query of ['batch', '07', 'orang rumah', 'home']) {
+      expect(filterPeople(people, { ...emptyFilter, query })).toEqual([])
+    }
   })
 
   it('gives everyone a similar amount of text', () => {

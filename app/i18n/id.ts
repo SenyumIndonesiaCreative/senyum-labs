@@ -38,7 +38,9 @@ export const id: Messages = {
     noneFilter: 'Belum ada yang mengerjakan itu',
     noneBody: 'Coba yang lain, atau tampilkan semua orang lagi.',
     reset: 'Tampilkan semua',
-    meet: (name) => `Kenalan dengan ${name}`,
+    batch: (n) => `Batch ${String(n).padStart(2, '0')}`,
+    home: 'Orang Rumah',
+    meet: (name) => `Kenali ${name}`,
     description: 'Semua orang di Senyum Labs, dengan urutan baru di setiap kunjungan.',
   },
   lines: {

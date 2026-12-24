@@ -9,7 +9,7 @@ import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
 import { picture } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
-import { Tick } from './icons'
+import { Sign, Tick } from './icons'
 import { cardPitch, faceStill, liftFrom, standing } from './portrait'
 
 const newestPicture = (p: Person) => {
@@ -111,7 +111,8 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
               pitch,
               loose: span(born, 0, 1),
               foot: 1,
-              footAt: lerp(0.45, 0.32, span(shown, 0, 0.5)),
+              // The words take the same room on every frame, so on a small one the shade starts higher.
+              footAt: lerp(0.45, clamp(1 - 250 / h, 0.05, 0.32), span(shown, 0, 0.5)),
               pointer: view.pointer(),
               stir: 80,
               mix: clamp(shown * 1.25),
@@ -157,10 +158,20 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
         </ul>
         <h3>{named.name}</h3>
         <div className="more">
-          <div>
-            <p lang={named.introLang}>{named.intro}</p>
-            <b>{t.people.meet(named.name.split(' ')[0]!)}</b>
-          </div>
+          {named.batch === 'home' ? (
+            <p className="batch" lang="id">
+              {t.people.home}
+            </p>
+          ) : (
+            <p className="batch">{t.people.batch(named.batch)}</p>
+          )}
+          <span className="pill go">
+            {t.people.meet(named.name.split(' ')[0]!)}
+            <span className="arrow">
+              <Sign of="go" />
+              <Sign of="go" />
+            </span>
+          </span>
         </div>
       </div>
     </Link>

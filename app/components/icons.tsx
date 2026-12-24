@@ -1,6 +1,6 @@
 import { useLanguage } from '~/i18n'
 
-const signs = { back: 'M15 5l-7 7 7 7', on: 'M9 5l7 7-7 7', shut: 'M6 6l12 12M18 6L6 18' }
+const signs = { back: 'M15 5l-7 7 7 7', on: 'M9 5l7 7-7 7', shut: 'M6 6l12 12M18 6L6 18', go: 'M3 12h17M14 6l6 6-6 6' }
 
 export function Sign({ of }: { of: keyof typeof signs }) {
   return (
@@ -30,20 +30,24 @@ export function Tone({ on }: { on: boolean }) {
   )
 }
 
-/** Marks one discipline that was reviewed. Never a mark on the person as a whole. */
+/** The rim of the badge: a circle with ten soft waves. */
+const seal = Array.from({ length: 120 }, (_, i) => {
+  const turn = (i / 120) * Math.PI * 2
+  const r = 11.35 + 0.55 * Math.cos(10 * turn)
+  return `${(12 + r * Math.sin(turn)).toFixed(2)} ${(12 - r * Math.cos(turn)).toFixed(2)}`
+}).join('L')
+
+/**
+ * Marks one discipline that was reviewed. Never a mark on the person as a whole.
+ * One eye, and a Senyum mouth that ends as a check, so it winks.
+ */
 export function Tick() {
   const { t } = useLanguage()
   return (
-    <svg className="tick" viewBox="0 0 20 20" role="img" aria-label={t.people.verified}>
-      <circle cx="10" cy="10" r="10" fill="var(--sun)" />
-      <path
-        d="M5.6 10.4l3 3 5.8-6.4"
-        fill="none"
-        stroke="var(--ink)"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg className="tick" viewBox="0 0 24 24" role="img" aria-label={t.people.verified}>
+      <path className="seal" d={`M${seal}Z`} />
+      <rect className="eye" x="6.7" y="6.6" width="3.5" height="3.5" rx="1.05" />
+      <path className="check" pathLength="1" d="M6.6 12.6c.6 4.3 4.9 5.4 7.2 2.2l4.3-6.4" />
     </svg>
   )
 }

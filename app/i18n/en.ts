@@ -38,6 +38,9 @@ export const en = {
     noneFilter: 'Nobody here does that yet',
     noneBody: 'Try something else, or show everyone again.',
     reset: 'Show everyone',
+    batch: (n: number) => `Batch ${String(n).padStart(2, '0')}`,
+    /** The people who look after the house. The same name in both languages. */
+    home: 'Orang Rumah',
     meet: (name: string) => `Meet ${name}`,
     description: 'Everyone at Senyum Labs, in a new order on every visit.',
   },

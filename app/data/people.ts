@@ -13,6 +13,7 @@ export const people: Person[] = [
     disciplines: [
       { id: 'photography', verified: true },
     ],
+    batch: 7,
     face: 0,
   },
   {
@@ -24,6 +25,7 @@ export const people: Person[] = [
       { id: 'video', verified: true },
       { id: 'motion-graphics', verified: false },
     ],
+    batch: 5,
     face: 1,
   },
   {
@@ -34,6 +36,7 @@ export const people: Person[] = [
     disciplines: [
       { id: 'graphic-design', verified: true },
     ],
+    batch: 8,
     face: 2,
   },
   {
@@ -45,6 +48,7 @@ export const people: Person[] = [
       { id: 'motion-graphics', verified: false },
       { id: 'graphic-design', verified: false },
     ],
+    batch: 9,
     face: 3,
   },
   {
@@ -56,6 +60,7 @@ export const people: Person[] = [
       { id: 'video', verified: true },
       { id: 'photography', verified: true },
     ],
+    batch: 'home',
     face: 4,
   },
   {
@@ -67,6 +72,7 @@ export const people: Person[] = [
       { id: 'sound', verified: false },
       { id: 'video', verified: false },
     ],
+    batch: 7,
     face: 5,
   },
   {
@@ -78,6 +84,7 @@ export const people: Person[] = [
       { id: 'photography', verified: false },
       { id: 'graphic-design', verified: true },
     ],
+    batch: 6,
     face: 6,
   },
   {
@@ -88,6 +95,7 @@ export const people: Person[] = [
     disciplines: [
       { id: 'graphic-design', verified: false },
     ],
+    batch: 9,
     face: 7,
   },
   {
@@ -98,6 +106,7 @@ export const people: Person[] = [
     disciplines: [
       { id: 'motion-graphics', verified: true },
     ],
+    batch: 5,
     face: 8,
   },
   {
@@ -109,6 +118,7 @@ export const people: Person[] = [
       { id: 'photography', verified: true },
       { id: 'video', verified: false },
     ],
+    batch: 'home',
     face: 9,
   },
   {
@@ -119,6 +129,7 @@ export const people: Person[] = [
     disciplines: [
       { id: 'video', verified: false },
     ],
+    batch: 8,
     face: 10,
   },
   {
@@ -130,6 +141,7 @@ export const people: Person[] = [
       { id: 'graphic-design', verified: true },
       { id: 'motion-graphics', verified: false },
     ],
+    batch: 'home',
     face: 11,
   },
 ]
