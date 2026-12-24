@@ -20,11 +20,12 @@ export interface Portrait {
   relief: string
 }
 
-/** The sample portraits are kept with the site as well. In Phase 3 they come from the profile. */
-export const portraitOf = ({ username }: { username: string }): Portrait => ({
-  photo: address(`people/${username}`),
-  relief: address(`people/${username}.relief`),
-})
+/** Real people bring their own portrait. Those of the sample people are kept with the site. */
+export const portraitOf = ({ username, portrait }: { username: string; portrait?: Portrait }): Portrait =>
+  portrait ?? {
+    photo: address(`people/${username}`),
+    relief: address(`people/${username}.relief`),
+  }
 
 export const sample = (name: string): MediaRef => ({
   provider: samples.id,

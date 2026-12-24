@@ -1,5 +1,5 @@
 import { useRef, type RefObject } from 'react'
-import type { Person } from '~/data/types'
+import type { PageOwner } from '~/data/types'
 import { faceState } from '~/garis/engine'
 import { calm, clamp, lerp, pointerMoving, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
@@ -8,7 +8,7 @@ import { portraitOf } from '~/lib/media'
 import { PlainPortrait, type Lift } from './portrait'
 
 interface Props {
-  person: Person
+  person: PageOwner
   side: RefObject<HTMLElement | null>
   /** Coming from the crowd, the portrait walks from its frame to its place here. */
   from?: Lift

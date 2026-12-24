@@ -1,0 +1,13 @@
+# Only for the tests: a throwaway copy of the database that runs on GitHub or a
+# developer's computer. The real project is set up through the files in migrations/.
+project_id = "senyum-labs"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:4173/senyum-labs/"
+
+# With passwords, a test can be several people at once. The real project only lets people in with Google.
+[auth.email]
+enabled = true

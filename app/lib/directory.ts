@@ -22,12 +22,18 @@ const fold = (s: string) =>
     .toLowerCase()
     .trim()
 
+/** Whether every word of the search is somewhere in the name. */
+export function isNamed(name: string, query: string): boolean {
+  const it = fold(name)
+  return fold(query)
+    .split(/\s+/)
+    .every((w) => it.includes(w))
+}
+
 /** Narrows the list and keeps its order. It never sorts. */
 export function filterPeople(list: readonly Person[], f: DirectoryFilter): Person[] {
-  const words = fold(f.query).split(/\s+/).filter(Boolean)
   return list.filter((p) => {
-    const name = fold(p.name)
-    if (!words.every((w) => name.includes(w))) return false
+    if (!isNamed(p.name, f.query)) return false
     if (f.batch && String(p.batch) !== f.batch) return false
     if (!f.discipline && !f.verifiedOnly) return true
     return p.disciplines.some(

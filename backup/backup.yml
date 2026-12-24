@@ -1,0 +1,32 @@
+# Lives in the private backup repository as .github/workflows/backup.yml, next to save.sh.
+name: Backup
+
+on:
+  schedule:
+    - cron: '17 19 * * *' # 02:17 in Jakarta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bash save.sh
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      # Kept for 30 days and then gone, so someone who deletes their account doesn't stay in here forever.
+      - uses: actions/upload-artifact@v6
+        with:
+          name: house
+          path: house
+          retention-days: 30
+          if-no-files-found: error

@@ -5,16 +5,19 @@ import { calm, clamp, lerp } from '~/garis/stage'
 export const EASE = 'cubic-bezier(.19,1,.22,1)'
 
 /** Makes a change and lets the old and new layouts melt together. `after` runs once the page has changed. */
-export async function soft(change: () => void, after?: () => void): Promise<void> {
+export async function soft(make: () => void, after?: () => void): Promise<void> {
   const apply = () => {
-    flushSync(change)
+    flushSync(make)
     after?.()
   }
   if (calm.matches || !document.startViewTransition) return apply()
   const { dataset } = document.documentElement
   // Without this mark, garis.css treats the change as a move to another page.
   dataset.go = 'melt'
-  await document.startViewTransition(apply).finished.catch(() => {})
+  const melting = document.startViewTransition(apply)
+  // Another change may come in between and take over. That is fine.
+  melting.ready.catch(() => {})
+  await melting.finished.catch(() => {})
   delete dataset.go
 }
 

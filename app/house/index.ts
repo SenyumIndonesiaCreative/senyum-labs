@@ -1,0 +1,215 @@
+/**
+ * Everything the site asks of the database, in one place. What a person may do
+ * is decided by the database itself (supabase/migrations). Nothing here protects
+ * anything, so a mistake in this file can hide a button but never open a door.
+ */
+import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js'
+import type { Lang, PageOwner, Person } from '~/data/types'
+import type { Portrait } from '~/lib/media'
+import type { Finished } from '~/portrait'
+import type { Database } from './database'
+
+// Both are public by design. The key only says which project this is; the rules in the database do the rest.
+const URL = import.meta.env.VITE_SUPABASE_URL ?? 'https://iqitgaszkvdjqyjymiga.supabase.co'
+const KEY = import.meta.env.VITE_SUPABASE_KEY ?? 'sb_publishable_OFxEAE1qBG910riI85RkQA_gbXIhiJx'
+
+export type Status = 'draft' | 'waiting' | 'returned' | 'approved' | 'offline'
+export type Role = 'contributor' | 'reviewer' | 'admin'
+
+/** Someone with an account: their page, which may not be finished, and what only the house knows. */
+export interface Member {
+  id: string
+  username: string | null
+  name: string | null
+  intro: string | null
+  introLang: Lang
+  disciplines: string[]
+  /** The folder their portrait is in. */
+  portrait: string | null
+  batch: Person['batch'] | null
+  status: Status
+  role: Role
+  lang: Lang
+  /** What to change, from whoever sent the page back. */
+  note: string | null
+}
+/** What people write themselves. */
+export type Words = Pick<Member, 'username' | 'name' | 'intro' | 'introLang' | 'disciplines'>
+
+export type Problem =
+  | 'taken'
+  | 'username_fixed'
+  | 'not_now'
+  | 'not_allowed'
+  | 'not_yourself'
+  | 'admins_only'
+  | 'last_admin'
+  | 'portraits_first'
+  | 'away'
+  | 'unknown'
+
+export class HouseError extends Error {
+  constructor(readonly problem: Problem) {
+    super(problem)
+  }
+}
+export const problemOf = (e: unknown): Problem => (e instanceof HouseError ? e.problem : 'unknown')
+
+const named = new Set<string>([
+  'username_fixed',
+  'not_now',
+  'not_allowed',
+  'not_yourself',
+  'admins_only',
+  'last_admin',
+  'portraits_first',
+] satisfies Problem[])
+
+function check(error: PostgrestError | { message: string } | null) {
+  if (!error) return
+  if (named.has(error.message)) throw new HouseError(error.message as Problem)
+  if ('code' in error && error.code === '23505') throw new HouseError('taken')
+  if (!navigator.onLine || /fetch|network|load failed/i.test(error.message)) throw new HouseError('away')
+  console.error(error)
+  throw new HouseError('unknown')
+}
+
+let client: SupabaseClient<Database> | undefined
+/** Only ever made in the browser, and only on the pages that need it. */
+export const house = () =>
+  (client ??= createClient<Database>(URL, KEY, {
+    auth: { storageKey: 'senyum-labs:session', detectSessionInUrl: false },
+  }))
+
+const EVERYTHING = '*, members(*)'
+type Row = Database['public']['Tables']['profiles']['Row'] & {
+  members: Database['public']['Tables']['members']['Row'] | null
+}
+const read = ({ members: m, ...p }: Row): Member => ({
+  id: p.id,
+  username: p.username,
+  name: p.name,
+  intro: p.intro,
+  introLang: p.intro_lang as Lang,
+  disciplines: p.disciplines,
+  portrait: p.portrait,
+  batch: p.batch === null || p.batch === 'home' ? p.batch : Number(p.batch),
+  status: p.status as Status,
+  role: (m?.role ?? 'contributor') as Role,
+  lang: (m?.lang ?? 'en') as Lang,
+  note: m?.note ?? null,
+})
+
+export async function member(id: string): Promise<Member> {
+  const { data, error } = await house().from('profiles').select(EVERYTHING).eq('id', id).single()
+  check(error)
+  return read(data as Row)
+}
+
+/** For reviewers and admins. Anyone else only gets themselves. The order means nothing: see `~/lib/order`. */
+export async function everyone(): Promise<Member[]> {
+  const { data, error } = await house().from('profiles').select(EVERYTHING).order('id')
+  check(error)
+  return (data as Row[]).map(read)
+}
+
+export async function save(id: string, words: Partial<Words> & { portrait?: string }): Promise<Member> {
+  const { introLang, ...rest } = words
+  const { data, error } = await house()
+    .from('profiles')
+    .update({ ...rest, ...(introLang && { intro_lang: introLang }) })
+    .eq('id', id)
+    .select(EVERYTHING)
+    .single()
+  check(error)
+  return read(data as Row)
+}
+
+export async function saveLang(id: string, lang: Lang) {
+  await house().from('members').update({ lang }).eq('id', id)
+}
+
+type Calls = Database['public']['Functions']
+export async function ask<K extends keyof Calls>(
+  what: K,
+  ...[args]: Calls[K]['Args'] extends Record<PropertyKey, never> ? [] : [Calls[K]['Args']]
+) {
+  const { error } = await house().rpc(what as string as never, args as never)
+  check(error)
+}
+
+export const signOut = () => house().auth.signOut({ scope: 'local' })
+
+// ---------- Portraits ----------
+
+const shelf = () => house().storage.from('portraits')
+const PARTS = ['photo', 'relief'] as const
+
+/** Every portrait that was fetched on this visit, so nobody is fetched twice. */
+const fetched = new Map<string, Promise<Portrait>>()
+
+export function portraitIn(id: string, folder: string): Promise<Portrait> {
+  const key = `${id}/${folder}`
+  let it = fetched.get(key)
+  if (!it) {
+    const part = async (name: string) => {
+      const { data, error } = await shelf().download(`${key}/${name}`)
+      check(error)
+      return window.URL.createObjectURL(data!)
+    }
+    it = Promise.all(PARTS.map(part)).then(([photo, relief]) => ({ photo: photo!, relief: relief! }))
+    it.catch(() => fetched.delete(key))
+    fetched.set(key, it)
+  }
+  return it
+}
+
+/** Removes someone's portraits, except the one that is on their page. */
+async function clearAway(id: string, keep?: string) {
+  const { data, error } = await shelf().list(id)
+  check(error)
+  const old = data!.filter((f) => f.name !== keep).flatMap((f) => PARTS.map((p) => `${id}/${f.name}/${p}`))
+  if (old.length) check((await shelf().remove(old)).error)
+}
+
+/** Stores a finished portrait and hangs it on the page. */
+export async function hang(id: string, { photo, relief }: Finished): Promise<Member> {
+  // Leftovers from an earlier try go first, because there is only room for a few.
+  const before = await member(id)
+  await clearAway(id, before.portrait ?? undefined)
+  const folder = crypto.randomUUID()
+  const sent = await Promise.all(
+    [photo, relief].map((file, i) =>
+      shelf().upload(`${id}/${folder}/${PARTS[i]}`, file, { contentType: file.type, cacheControl: '31536000' }),
+    ),
+  )
+  sent.forEach((s) => check(s.error))
+  const after = await save(id, { portrait: folder })
+  // The old one may stay behind if this fails. The next portrait clears it away.
+  void clearAway(id, folder).catch(() => {})
+  return after
+}
+
+export async function deleteAccount(id: string) {
+  try {
+    // Asked first, so someone who may not leave yet doesn't lose their portrait.
+    await ask('delete_account')
+  } catch (e) {
+    if (problemOf(e) !== 'portraits_first') throw e
+    await clearAway(id)
+    await ask('delete_account')
+  }
+  await signOut()
+}
+
+// ---------- As the pages show them ----------
+
+/** Nobody has a checkmark before Phase 6. */
+export const asPerson = (m: Member, portrait: Portrait): PageOwner => ({
+  username: m.username ?? '',
+  name: m.name ?? '',
+  intro: m.intro ?? '',
+  introLang: m.introLang,
+  disciplines: m.disciplines.map((id) => ({ id, verified: false })),
+  portrait,
+})

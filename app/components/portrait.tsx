@@ -1,9 +1,9 @@
-import type { Person } from '~/data/types'
+import type { PageOwner } from '~/data/types'
 import { clamp } from '~/garis/stage'
 import { portraitOf } from '~/lib/media'
 
 /** A person's plain portrait, shown where the lines can't be drawn. The name always stands beside it. */
-export const PlainPortrait = ({ person }: { person: Person }) => (
+export const PlainPortrait = ({ person }: { person: PageOwner }) => (
   <img src={portraitOf(person).photo} alt="" loading="lazy" decoding="async" draggable={false} />
 )
 

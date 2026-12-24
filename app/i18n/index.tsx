@@ -6,6 +6,15 @@ import { id } from './id'
 const messages: Record<Lang, Messages> = { en, id }
 export const LANG_KEY = 'senyum-labs:lang'
 
+/** Whether this device was ever told which language to use. */
+export function wasLanguageChosen(): boolean {
+  try {
+    return localStorage.getItem(LANG_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 interface LanguageValue {
   lang: Lang
   t: Messages

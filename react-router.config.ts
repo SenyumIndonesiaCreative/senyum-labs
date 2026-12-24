@@ -12,6 +12,8 @@ export default {
     '/people',
     ...people.map((p) => `/people/${p.username}`),
     ...posts.filter((p) => p.status === 'published').map((p) => `/people/${p.author}/${p.id}`),
+    '/join',
+    '/door',
     '/drive-test',
   ],
 } satisfies Config
