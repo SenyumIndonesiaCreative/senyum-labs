@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(75);
+select plan(77);
 
 -- ---------- A small house ----------
 
@@ -121,7 +121,7 @@ select tests.become('kira');
 select is((select note from members), 'A clearer photo, please.', 'the person reads what to change');
 select send_page();
 select tests.become('reviewer');
-select throws_ok($$select approve_page(tests.who('kira'), 'PKL')$$, '23514', null, 'a batch is a number or home, never a position');
+select throws_ok($$select approve_page(tests.who('kira'), 'PKL')$$, '23514', null, 'a batch is a number, home or friend, never a position');
 select lives_ok($$select approve_page(tests.who('kira'), '7')$$, 'a reviewer can approve someone');
 select throws_ok($$select set_role(tests.who('reviewer'), 'admin')$$, '42501', 'not_yourself', 'a reviewer can''t change their own role');
 select throws_ok($$select set_role(tests.who('kira'), 'admin')$$, '42501', 'admins_only', 'a reviewer can''t make an admin');
@@ -161,6 +161,8 @@ select tests.add_portrait('admin', 3);
 select tests.fill_in('admin', 'ayu', 3);
 select send_page();
 select lives_ok($$select approve_page(tests.who('admin'), 'home')$$, 'an admin may approve their own page');
+select lives_ok($$select set_batch(tests.who('kira'), 'friend')$$, 'someone who left the internal team becomes a friend');
+select throws_ok($$select set_batch(tests.who('kira'), 'former')$$, '23514', null, 'no other word gets in');
 select throws_ok($$select set_role(tests.who('admin'), 'contributor')$$, '42501', 'not_yourself', 'an admin can''t change their own role');
 select lives_ok($$select set_role(tests.who('admin2'), 'contributor')$$, 'an admin can change another admin''s');
 select throws_ok('select delete_account()', 'P0001', 'last_admin', 'the last admin can''t leave');

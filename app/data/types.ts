@@ -26,10 +26,10 @@ export interface Person {
   introLang: Lang
   disciplines: PersonDiscipline[]
   /**
-   * The batch they joined with, or 'home' for the people who look after the house.
+   * The batch they joined with, 'home' for the people who look after the house, or 'friend' for those who used to.
    * One line on their frame, and a filter in the directory. Never sort, rank or group people by it.
    */
-  batch: number | 'home'
+  batch: number | 'home' | 'friend'
   /** Where the two pictures of a real person are. Sample people don't have this. */
   portrait?: Portrait
 }

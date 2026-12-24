@@ -93,7 +93,7 @@ const read = ({ members: m, ...p }: Row): Member => ({
   introLang: p.intro_lang as Lang,
   disciplines: p.disciplines,
   portrait: p.portrait,
-  batch: p.batch === null || p.batch === 'home' ? p.batch : Number(p.batch),
+  batch: p.batch === null || p.batch === 'home' || p.batch === 'friend' ? p.batch : Number(p.batch),
   status: p.status as Status,
   role: (m?.role ?? 'contributor') as Role,
   lang: (m?.lang ?? 'en') as Lang,

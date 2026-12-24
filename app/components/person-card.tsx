@@ -249,12 +249,12 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
         <h3>{named.name}</h3>
         {close && (
           <div className="more">
-            {named.batch === 'home' ? (
-              <p className="batch" lang="id">
-                {t.people.home}
-              </p>
-            ) : (
+            {typeof named.batch === 'number' ? (
               <p className="batch">{t.people.batch(named.batch)}</p>
+            ) : (
+              <p className="batch" lang="id">
+                {t.people.kin[named.batch]}
+              </p>
             )}
             <span className="pill go">
               {t.people.meet(named.name.split(' ')[0]!)}

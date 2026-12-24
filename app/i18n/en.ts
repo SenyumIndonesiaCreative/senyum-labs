@@ -42,8 +42,8 @@ export const en = {
     everyBatch: 'Every batch',
     byBatch: 'Show one batch',
     batch: (n: number) => `Batch ${String(n).padStart(2, '0')}`,
-    /** The people who look after the house. The same name in both languages. */
-    home: 'Orang Rumah',
+    /** The people who look after the house, and those who used to. The same names in both languages. */
+    kin: { home: 'Orang Rumah', friend: 'Sahabat Lama' },
     meet: (name: string) => `Meet ${name}`,
     description: 'Everyone at Senyum Labs, in a new order on every visit.',
   },
@@ -216,7 +216,7 @@ export const en = {
     seePage: 'See the page',
     previewNote: (name: string) => `This is how visitors will see ${name}.`,
     previewBack: 'Back to the door',
-    joinedWith: 'Joined with',
+    shownAs: 'Shown as',
     aBatch: 'A batch',
     batchNumber: 'Batch number',
     welcome: 'Welcome in',

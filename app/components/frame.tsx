@@ -95,8 +95,8 @@ export function Frame({
         {disciplines.length > 0 && <p className="does">{disciplines.map((d) => shortName(d, lang)).join(', ')}</p>}
         {name && <h3>{name}</h3>}
         {batch && (
-          <p className="from" lang={batch === 'home' ? 'id' : undefined}>
-            {batch === 'home' ? t.people.home : t.people.batch(batch)}
+          <p className="from" lang={typeof batch === 'number' ? undefined : 'id'}>
+            {typeof batch === 'number' ? t.people.batch(batch) : t.people.kin[batch]}
           </p>
         )}
       </div>
