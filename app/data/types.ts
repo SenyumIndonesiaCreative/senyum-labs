@@ -42,6 +42,7 @@ export type PageOwner = Omit<Person, 'batch'>
  * pages must read posts through `~/lib/portfolio`, never from the data directly.
  */
 export interface Post {
+  /** The last part of its address: /people/<author>/<id>. */
   id: string
   author: Person['username']
   discipline: Discipline['id']
@@ -54,6 +55,6 @@ export interface Post {
   client?: string
   gear: string[]
   software: string[]
-  /** Belongs to this post only. Never add these up. */
-  smiles: number
+  /** Belongs to this post only. Never add these up. Real posts get theirs in Phase 5, and have no button until then. */
+  smiles?: number
 }

@@ -1,0 +1,145 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { filesOf, postFrom, type PostRow } from '~/data/rows'
+import { isOpen } from '~/data/source'
+import { asPost, fromLink, lacks, LinkError, type WorkFile, type WorkWords } from '~/house/posts'
+import { linksIn, opens, picture, shapeOf } from '~/lib/media'
+import { moved } from '~/lib/use-order'
+
+const id = (name: string) => name.padEnd(28, 'x')
+const file = (name: string, more: Partial<NonNullable<PostRow['post_files'][number]['files']>> = {}) => ({
+  id: id(name),
+  resource_key: null,
+  kind: 'photo',
+  width: 3000,
+  height: 2000,
+  pictured: true,
+  editable: false,
+  state: 'ready',
+  missed: 0,
+  checked_at: '',
+  ...more,
+})
+const row = (more: Partial<PostRow> = {}): PostRow => ({
+  id: 'b1',
+  author: 'a1',
+  address: 'pasar-pagi',
+  discipline: 'photography',
+  caption: 'Pasar pagi.',
+  lang: 'id',
+  client: null,
+  gear: ['Fujifilm X-T5'],
+  software: [],
+  status: 'published',
+  hidden: null,
+  place: 0,
+  published_at: '',
+  changed_at: '',
+  created_at: '',
+  post_files: [
+    { place: 1, original_url: 'https://drive.google.com/b', files: file('b', { kind: 'video', pictured: false }) },
+    { place: 0, original_url: 'https://drive.google.com/a', files: file('a') },
+  ],
+  ...more,
+})
+
+describe('a post from the database', () => {
+  it('shows its files in their order, and has no Smiles yet', () => {
+    const post = postFrom(row(), 'kira')!
+    expect(post).toMatchObject({ id: 'pasar-pagi', author: 'kira', caption: 'Pasar pagi.', gear: ['Fujifilm X-T5'] })
+    expect(post.media.map((m) => m.fileId)).toEqual([id('a'), id('b')])
+    expect(post).not.toHaveProperty('smiles')
+    expect(post).not.toHaveProperty('client')
+  })
+  it('is never made from a draft, or from a post without a file', () => {
+    expect(postFrom(row({ status: 'draft' }), 'kira')).toBeUndefined()
+    expect(postFrom(row({ post_files: [] }), 'kira')).toBeUndefined()
+    expect(filesOf(row({ post_files: [{ place: 0, original_url: '', files: null }] }))).toEqual([])
+  })
+  it('knows the shape of a picture, and when there is none', () => {
+    const [first, second] = postFrom(row(), 'kira')!.media
+    expect(shapeOf(first)).toBeCloseTo(1.5)
+    expect(picture(first)).toHaveLength(2)
+    expect(opens(first)).toBe(false)
+    expect(picture(second!)).toEqual([])
+    expect(opens(second!)).toBe(true)
+  })
+  it('stores no address of a picture', () => {
+    expect(JSON.stringify(postFrom(row(), 'kira'))).not.toMatch(/googleusercontent|thumbnail|preview/)
+  })
+})
+
+describe('pasted links', () => {
+  const a = `https://drive.google.com/file/d/${id('a')}/view?usp=sharing`
+  const b = `https://drive.google.com/open?id=${id('b')}&resourcekey=0-abc`
+  it('are found one by one, however they are pasted', () => {
+    for (const text of [`${a}\n${b}`, `${a} ${b}`, `${a}, ${b}`, a + b]) expect(linksIn(text)).toEqual([a, b])
+    expect(linksIn('  ')).toEqual([])
+  })
+  it('are stored without anything that isn’t needed', () => {
+    expect(fromLink(a)).toMatchObject({
+      fileId: id('a'),
+      originalUrl: `https://drive.google.com/file/d/${id('a')}/view`,
+    })
+    expect(fromLink(b).resourceKey).toBe('0-abc')
+    expect(() => fromLink('https://drive.google.com/drive/folders/abc')).toThrow(LinkError)
+  })
+})
+
+describe('what a post still needs', () => {
+  const ready: WorkFile = { media: fromLink(`https://drive.google.com/file/d/${id('a')}/view`), ready: true, pictured: true, editable: false }
+  const words = (more: Partial<WorkWords> = {}): WorkWords => ({
+    discipline: 'video',
+    caption: '',
+    lang: 'id',
+    client: '',
+    gear: [],
+    software: ['CapCut'],
+    files: [ready],
+    ...more,
+  })
+  it('is nothing with a file, a discipline and one gear or one software', () => {
+    expect(lacks(words())).toEqual([])
+    expect(lacks(words({ gear: ['Pencil'], software: [] }))).toEqual([])
+  })
+  it('is said one by one', () => {
+    expect(lacks(words({ files: [], discipline: null, software: [] }))).toEqual([
+      'files_missing',
+      'discipline_missing',
+      'kit_missing',
+    ])
+    expect(lacks(words({ files: [ready, { ...ready, ready: false }] }))).toEqual(['file_closed'])
+    expect(lacks(words({ files: [{ ...ready, pictured: false }, ready] }))).toEqual(['picture_missing'])
+  })
+  it('doesn’t stop anyone from looking at it', () => {
+    expect(asPost(words({ files: [] }), 'kira')).toBeUndefined()
+    expect(asPost(words({ client: ' ' }), 'kira')).not.toHaveProperty('client')
+  })
+})
+
+describe('someone’s own order', () => {
+  it('moves one thing and keeps the rest', () => {
+    expect(moved(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd'])
+    expect(moved(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c'])
+    expect(moved(['a'], 5, 0)).toEqual(['a'])
+  })
+})
+
+describe('the real house', () => {
+  it('stays out of the tests', () => expect(isOpen).toBe(false))
+  it('is never added to the repository', () => {
+    const ignored = readFileSync('.gitignore', 'utf8')
+    expect(ignored).toContain('/app/data/house.json')
+    expect(ignored).toContain('/public/portraits/')
+  })
+})
+
+describe('the posts table', () => {
+  const sql = readFileSync('supabase/migrations/20261224160000_posts.sql', 'utf8')
+  it('holds nothing that counts or ranks', () => {
+    expect(sql.match(/create table public\.posts[^;]+;/)![0]).not.toMatch(/smile|view|score|like/i)
+  })
+  it('comes without the keys themselves', () => {
+    expect(sql).not.toMatch(/AIza[\w-]{20}|github_pat_\w{20}|ghp_\w{20}/)
+  })
+})

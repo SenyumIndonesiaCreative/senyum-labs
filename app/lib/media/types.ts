@@ -1,4 +1,4 @@
-export type MediaType = 'photo' | 'video' | 'gif' | 'other'
+export type MediaType = 'photo' | 'video' | 'gif' | 'audio' | 'other'
 
 /** What gets stored for each attachment. Preview addresses are never stored. */
 export interface MediaRef {
@@ -8,6 +8,11 @@ export interface MediaRef {
   type: MediaType
   /** Drive adds this to links of some older files. */
   resourceKey?: string
+  /** In pixels, when Google knows. The wall crops every picture, a post shows it whole. */
+  width?: number
+  height?: number
+  /** True when there is no picture of it, such as a sound. */
+  plain?: true
 }
 
 export type LinkProblem = 'empty' | 'not-supported' | 'folder' | 'google-doc' | 'no-file-id'

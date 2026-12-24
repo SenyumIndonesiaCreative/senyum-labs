@@ -15,9 +15,22 @@ const known = new WeakMap<MediaRef, readonly string[]>()
 /** Addresses to try for a picture, best first. The same list is returned every time. */
 export function picture(ref: MediaRef): readonly string[] {
   let urls = known.get(ref)
-  if (!urls) known.set(ref, (urls = providerFor(ref).imageUrls(ref, 1200)))
+  if (!urls) known.set(ref, (urls = ref.plain ? [] : providerFor(ref).imageUrls(ref, 1200)))
   return urls
 }
+
+/** Something to watch, hear or leaf through, which only the media host itself can show. */
+export const opens = (ref: MediaRef) => ref.type === 'video' || ref.type === 'audio' || ref.type === 'other'
+
+/** How wide it is for its height, as far as anyone knows. */
+export const shapeOf = ({ width, height }: MediaRef) => (width && height ? width / height : undefined)
+
+/** Every link in a text that was pasted, one by one, even when they stick together. */
+export const linksIn = (text: string): string[] =>
+  text
+    .replace(/https?:\/\//gi, ' $&')
+    .split(/[\s,;<>"]+/)
+    .filter(Boolean)
 
 export { drive, portraitOf, sample }
 export type { Portrait } from './sample'

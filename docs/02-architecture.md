@@ -15,7 +15,7 @@
 - `/people/<username>/<post>` is the person's page with that post's window open. Closing it leads back to `/people/<username>`.
 - `scripts/postbuild.mjs` creates `404.html`, which opens the app for addresses that were not built ahead.
 - The site lives under `/senyum-labs/`. For a custom domain, set `BASE_PATH=/` and `SITE_ORIGIN` in the workflow.
-- Pages carry `noindex` while the people are samples. Remove it from `app/root.tsx` at launch.
+- Pages carry `noindex` while the people are samples. It goes by itself when the house opens.
 
 ## Order and language
 
@@ -40,11 +40,38 @@ DPT's first feedback from real devices was that the people section felt heavy. I
 - The database decides who may do what (`supabase/migrations`). `supabase/tests` plays a visitor, contributors, a reviewer and an admin, and tries to break every rule. It runs on each pull request, and nothing goes online when it fails.
 - `profiles` holds what visitors may see, `members` what stays inside (role, language, a reviewer's note). Emails are only in Supabase's own sign-in tables, and the site never asks for them.
 - Nobody writes a role, batch or status directly. The site calls a function such as `approve_page`, and the function checks who is asking.
-- Until `settings.people_open` is turned on, visitors can read nobody, not even approved people. That happens in Phase 4, when the sample people leave.
-- People sign in with Google's own button. The site hands Google's signed answer to Supabase, so there is no secret in this repository. The client ID in `app/house/google.ts` and the key in `app/house/index.ts` are public by design.
+- Until `settings.people_open` is turned on, visitors can read nobody, not even approved people.
+- People sign in with Google's own button. The site hands Google's signed answer to Supabase, so there is no secret in this repository. The client ID in `app/house/google.ts` and the key in `app/house/address.ts` are public by design.
 - To change the database, add a new file to `supabase/migrations`. Never edit one that has been applied. Then refresh the types with `npx supabase gen types --local --schema public > app/house/database.ts`.
 
 To try it on a computer (this needs Docker), run `npx supabase start` and put its two public values in `.env.development.local` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`.
+
+## Posts
+
+- `posts` holds what someone wrote, `files` what Google said about each Drive file, and `post_files` which files a post shows, in which order. Nobody writes into them directly. The site calls functions such as `save_post` and `publish_post`.
+- A draft saves itself while it is written. A published post changes only with "Save changes", because everybody sees it.
+- The database asks Google about a link (`check_file`), with a key that only it can read. So nobody can claim that a private file is fine, and the key never reaches a browser. Every night it looks again, and after two nights without a file its author is told in My work.
+- An address like `/people/ayu/pasar-pagi` is made when a post goes up first, and stays the same after that.
+
+## From the database to the site
+
+Visitors never wait for the database. Pages are built ahead with everyone in them:
+
+1. A change that visitors would see marks the site as changed. Once a minute the database looks at that mark and asks GitHub to run `site.yml` on `main`, so ten changes in a minute are one build.
+2. `scripts/house.ts` reads the people, posts and portraits as a visitor would, and leaves them in `app/data/house.json`. While `people_open` is off it does nothing and the samples from `app/data/samples` stay. `HOUSE=samples` keeps them too.
+3. `vite.config.ts` puts `app/data/source-real.ts` in the place of `source.ts`, so no page has to know the difference. `isOpen` says which one it is.
+4. `built.json` says from when the data is. My work compares it with each post, to say "On its way" or "Visitors can see this".
+
+If anything fails, the build stops and the old site stays online. Reviewers and admins then see a line about it on `/door` after 15 minutes.
+
+Two keys make this work. DPT put them in Supabase's Vault, and they are never in this repository or in a chat:
+
+| Name | What it may do | When it stops working |
+|---|---|---|
+| `google_drive` | Ask Google Drive about files that are shared with everyone | Links can't be checked. Posts that are up stay up |
+| `github_rebuild` | Start the workflows of this repository | Changes wait until the next build. `/door` says so |
+
+To replace one, open Vault in Supabase, and edit the secret with the same name.
 
 ## Portraits
 
@@ -70,8 +97,8 @@ The site stores the provider, file ID, original link and media type. It builds p
 
 The line drawings also need to read a picture's bytes. DPT's test on 2026-12-24 (Chrome on a Mac, two files) showed that both addresses display a picture, but only the first one, `lh3.googleusercontent.com`, lets the lines read it. So it stays first in `imageUrls`, and the second is only good for a plain picture. Samsung Internet on DPT's Android phone gave the same result for pictures. Google can change this at any time, because it [doesn't officially support](https://piunikaweb.com/blog/this-hack-might-save-your-broken-google-drive-embeds) showing files this way, so the plain fallback stays.
 
-Videos need more care. On that phone, a video in Drive's preview did not work, while a video of the same size played in Chrome on the Mac. The cause is not known yet. The test page showed the preview only about 160 px wide on a phone, by mistake, so the test has to be repeated. A site can't see what happens inside the preview, so it can't notice the failure. So in Phase 4 every video post must show its own picture first, which does load there. Pressing play opens Drive's preview, and a "Watch in Google Drive" link is always in view beside it, on every device.
+Videos need more care. On that phone, a video in Drive's preview did not work, while a video of the same size played in Chrome on the Mac. The test page showed the preview only about 160 px wide on a phone, by mistake, so it has to be tried again with a real post. A site can't see what happens inside the preview, so it can't notice the failure. So a video shows its own picture first. Pressing play opens Drive's preview, and a "Watch in Google Drive" link is always in view beside it, on every device. Sound and PDFs work the same way.
 
-Sample pictures use the same interface through a second provider, `app/lib/media/sample.ts`. Remove it, `app/data/posts.ts` and `public/samples` when real posts arrive.
+Sample pictures use the same interface through a second provider, `app/lib/media/sample.ts`. They are not part of the site once the house is open, and the tests keep using them.
 
 `/drive-test` measures all of these on a real device. It is not linked from the menu.

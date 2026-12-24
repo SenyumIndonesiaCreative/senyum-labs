@@ -2,7 +2,8 @@
 // - files at the top level (Pages adds /senyum-labs/ itself)
 // - 404.html, so addresses that were not built ahead still open the app
 // - .nojekyll, so files starting with an underscore are served
-import { cp, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+// - built.json, which tells people whether their newest change is online yet
+import { cp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const out = 'build/client'
@@ -22,4 +23,9 @@ if (nested) {
   await rm(nested, { recursive: true })
 }
 await writeFile(join(out, '.nojekyll'), '')
+
+const house = await readFile('app/data/house.json', 'utf8').then(JSON.parse, () => null)
+await writeFile(join(out, 'built.json'), JSON.stringify({ at: house?.at ?? new Date().toISOString() }))
+// Nobody asks for the sample pictures once real people are here.
+if (house) await rm(join(out, 'samples'), { recursive: true })
 console.log('Ready for GitHub Pages:', (await readdir(out)).join(', '))

@@ -5,15 +5,16 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
 } from 'react'
 import { disciplineName } from '~/data/disciplines'
 import type { PageOwner, Post } from '~/data/types'
-import { cover, pictureState } from '~/garis/engine'
-import { calm, clamp, isLive, span, type Scene } from '~/garis/stage'
+import { pictureState, type Rect } from '~/garis/engine'
+import { calm, clamp, isLive, lerp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
-import { picture, providerFor } from '~/lib/media'
+import { opens, picture, providerFor, shapeOf, type MediaRef } from '~/lib/media'
 import { EASE } from '~/lib/motion'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
@@ -25,8 +26,40 @@ const smiled = new Set<string>()
 const onWall = (id: string) => document.querySelector<HTMLElement>(`.tile[data-post="${CSS.escape(id)}"]`)
 const roundness = (el: Element) => getComputedStyle(el).borderRadius
 
-/** Carries a picture between its place on the wall and its place in the window. */
-function fly(root: HTMLElement, image: HTMLImageElement, from: DOMRect, to: DOMRect, r0: string, r1: string) {
+/** How pictures turned out once they loaded, for those that nobody had measured. */
+const turnedOut = new Map<string, number>()
+const ratioOf = (media: MediaRef) => shapeOf(media) ?? turnedOut.get(media.fileId) ?? 1
+
+/** The place for a post's pictures follows the widest of them, so words and pictures share the room well. */
+const stageFor = (post: Post) => clamp(Math.max(...post.media.map(ratioOf)), 0.75, 1.35)
+
+/** Where a whole picture fits in the middle of a frame. */
+const whole = (ratio: number, w: number, h: number): Rect => {
+  const wide = Math.min(w, h * ratio)
+  return [w / 2, h / 2, wide, wide / ratio]
+}
+
+/** Which of a post's files is on the stage. */
+interface Shot {
+  post: Post
+  at: number
+}
+const keyOf = ({ post, at }: Shot) => `${post.id}/${at}`
+const mediaOf = ({ post, at }: Shot) => post.media[at] ?? post.media[0]
+
+/**
+ * Carries a picture between its place on the wall and its place in the window.
+ * With `first`, it leaves as that picture and arrives as the other.
+ */
+function fly(
+  root: HTMLElement,
+  image: HTMLImageElement,
+  from: DOMRect,
+  to: DOMRect,
+  r0: string,
+  r1: string,
+  first?: HTMLImageElement | null,
+) {
   const at = (r: DOMRect, borderRadius: string) => ({
     left: `${r.left}px`,
     top: `${r.top}px`,
@@ -36,13 +69,17 @@ function fly(root: HTMLElement, image: HTMLImageElement, from: DOMRect, to: DOMR
   })
   const el = document.createElement('div')
   el.className = 'fly'
-  const copy = image.cloneNode() as HTMLImageElement
-  copy.alt = ''
-  copy.decoding = 'sync'
-  el.append(copy)
+  const copies = [image, ...(first ? [first] : [])].map((it) => {
+    const copy = it.cloneNode() as HTMLImageElement
+    copy.alt = ''
+    copy.decoding = 'sync'
+    return copy
+  })
+  el.append(...copies)
   Object.assign(el.style, at(to, r1))
   root.append(el)
   const move = el.animate([at(from, r0), at(to, r1)], { duration: 720, easing: 'cubic-bezier(.3,0,.1,1)' })
+  copies[1]?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 120, fill: 'both' })
   return {
     el,
     finished: move.finished.then(
@@ -52,10 +89,10 @@ function fly(root: HTMLElement, image: HTMLImageElement, from: DOMRect, to: DOMR
   }
 }
 
-/** What is drawn while one post's picture melts into the next. */
+/** What is drawn while one picture melts into the next. */
 interface Melt {
-  from: readonly string[]
-  to: readonly string[]
+  from: MediaRef
+  to: MediaRef
   f: number
 }
 
@@ -64,7 +101,7 @@ function meltScene(frame: RefObject<HTMLElement | null>, melt: RefObject<Melt | 
     step(dt) {
       const m = melt.current
       if (!m) return false
-      const states = [pictureState(m.from), pictureState(m.to)]
+      const states = [pictureState(picture(m.from)), pictureState(picture(m.to))]
       if (states.includes('failed')) m.f = 1
       else if (states.every((s) => s === 'ready')) {
         m.f = Math.min(1, m.f + dt / 1.15)
@@ -80,11 +117,18 @@ function meltScene(frame: RefObject<HTMLElement | null>, melt: RefObject<Melt | 
       const m = melt.current
       if (!m) return
       const { w, h } = view
+      const a = whole(ratioOf(m.from), w, h)
+      const b = whole(ratioOf(m.to), w, h)
+      // The edge of the first picture stretches into the edge of the second.
+      const k = span(m.f, 0.1, 0.9)
+      const x = (w - lerp(a[2], b[2], k)) / 2
+      const y = (h - lerp(a[3], b[3], k)) / 2
+      view.canvas.style.clipPath = `inset(${y.toFixed(1)}px ${x.toFixed(1)}px round var(--corner))`
       view.draw({
         pitch: clamp(w / 110, 3.6, 5.6),
         mix: m.f,
-        a: { picture: m.from, fill: 1 - span(m.f, 0, 0.45), rect: cover(m.from, w, h) },
-        b: { picture: m.to, fill: span(m.f, 0.55, 1), rect: cover(m.to, w, h) },
+        a: { picture: picture(m.from), fill: 1 - span(m.f, 0, 0.45), rect: a },
+        b: { picture: picture(m.to), fill: span(m.f, 0.55, 1), rect: b },
       })
     },
   }
@@ -116,7 +160,7 @@ function swipes(root: HTMLElement, pic: HTMLElement, turn: (by: number) => void,
   pic.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.pointerType === 'mouse' || !e.isPrimary || (e.target as Element).closest('a')) return
+      if (e.pointerType === 'mouse' || !e.isPrimary || (e.target as Element).closest('a, button')) return
       pull = { x: e.clientX, y: e.clientY, at: performance.now() }
       pic.setPointerCapture(e.pointerId)
     },
@@ -156,6 +200,8 @@ interface Props {
   onTurn: (post: Post) => void
   onClose: () => void
   onGone: () => void
+  /** In a preview, this takes the place of the smile. */
+  action?: ReactNode
 }
 
 /** Where the open post is among the others: a short line for each, or one thin line with a piece that slides along it. */
@@ -176,17 +222,60 @@ function Place({ at, of }: { at: number; of: number }) {
   )
 }
 
-/** One post, opened over the page: its picture, its story, and what it was made with. */
-export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGone }: Props) {
+/** One picture, whole and with its own corners. A video, a sound or a PDF waits behind a button. */
+function Still({ media, alt, onPlay }: { media: MediaRef; alt: string; onPlay: () => void }) {
+  const { t } = useLanguage()
+  const [ratio, setRatio] = useState(() => ratioOf(media))
+  const file = providerFor(media).externalUrl(media)
+  return (
+    <div className="shot" style={{ '--ratio': ratio } as CSSProperties}>
+      <MediaImage
+        media={media}
+        alt={alt}
+        decoding="sync"
+        onLoad={({ currentTarget: { naturalWidth: w, naturalHeight: h } }) => {
+          if (shapeOf(media) || !w || !h) return
+          turnedOut.set(media.fileId, w / h)
+          setRatio(w / h)
+        }}
+        fallback={
+          opens(media) ? null : (
+            <div className="lost">
+              <p>{t.post.noPicture}</p>
+              <a className="pill" href={file} target="_blank" rel="noreferrer">
+                {t.post.openFile}
+              </a>
+            </div>
+          )
+        }
+      />
+      {opens(media) && (
+        <button type="button" className="pill play" onClick={onPlay}>
+          <Sign of="play" />
+          {t.post.play[media.type as 'video']}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** One post, opened over the page: its pictures, its story, and what it was made with. */
+export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGone, action }: Props) {
   const { lang, t } = useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const words = useRef<HTMLDivElement>(null)
   const melt = useRef<Melt | null>(null)
+  // Every post opens with its first picture.
+  const [spot, setSpot] = useState({ id: post.id, at: 0 })
+  const at = spot.id === post.id && post.media[spot.at] ? spot.at : 0
+  const shot: Shot = { post, at }
+  const key = keyOf(shot)
   // The words and the sharp picture change a moment after the drawing starts to cover them.
   const [told, setTold] = useState(post)
-  const [pictured, setPictured] = useState(post)
+  const [pictured, setPictured] = useState(shot)
+  const [playing, setPlaying] = useState('')
   const [, setSmiles] = useState(0)
 
   useScene(canvas, () => meltScene(frame, melt), 1.6e6)
@@ -205,14 +294,15 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     let flying: ReturnType<typeof fly> | undefined
     if (tile && image && !calm.matches) {
       const leaf = el.querySelector<HTMLElement>('.leaf')!
+      const place = pic.querySelector('.shot')!
       const from = tile.getBoundingClientRect()
       const round = roundness(tile)
       leaf.style.cssText = 'transition:none;transform:none'
-      const to = pic.getBoundingClientRect()
+      const to = place.getBoundingClientRect()
       leaf.style.cssText = ''
       void leaf.offsetWidth
       pic.style.visibility = tile.style.visibility = 'hidden'
-      flying = fly(el, image, from, to, round, roundness(pic))
+      flying = fly(el, image, from, to, round, roundness(place))
       void flying.finished.then(() => {
         pic.style.visibility = tile.style.visibility = ''
         flying!.el.remove()
@@ -235,29 +325,34 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     }
   }, [])
 
-  // From one post to the next, the picture melts into lines and out again.
-  const showing = useRef(post)
+  // From one picture to the next, it melts into lines and out again.
+  const showing = useRef(shot)
   useEffect(() => {
-    if (showing.current === post) return
-    const from = picture(showing.current.media[0])
-    const to = picture(post.media[0])
-    showing.current = post
+    const before = showing.current
+    if (keyOf(before) === key) return
+    showing.current = shot
+    setPlaying('')
     const cut = calm.matches || !isLive()
-    if (!cut) melt.current = { from, to, f: 0 }
+    if (!cut) melt.current = { from: mediaOf(before), to: mediaOf(shot), f: 0 }
     let gone = false
     const next = new Image()
     next.referrerPolicy = 'no-referrer'
-    next.src = to[0] ?? ''
+    next.src = picture(mediaOf(shot))[0] ?? ''
     // Swap the sharp picture only once the drawing covers it.
     const swap = () => {
       if (gone) return
       if (melt.current && melt.current.f < 0.1) setTimeout(swap, 40)
-      else setPictured(post)
+      else setPictured(shot)
     }
     void next
       .decode()
       .catch(() => {})
       .then(swap)
+    if (before.post.id === post.id) {
+      return () => {
+        gone = true
+      }
+    }
     const tale = words.current!.parentElement!
     tale.classList.add('turn')
     const tell = setTimeout(
@@ -271,8 +366,11 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     return () => {
       gone = true
       clearTimeout(tell)
+      // Someone who turns on quickly still gets the right words.
+      setTold(post)
+      tale.classList.remove('turn')
     }
-  }, [post])
+  }, [key])
 
   // Closing: the picture flies back to its place on the wall.
   useEffect(() => {
@@ -291,6 +389,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
       }
     }
     melt.current = null
+    setPlaying('')
     if (calm.matches) {
       gone()
       return
@@ -298,9 +397,18 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     el.classList.remove('in')
     el.style.pointerEvents = 'none'
     const image = tile?.querySelector('img')
+    const place = pic.querySelector('.shot')
     const back =
-      tile && image
-        ? fly(el, image, pic.getBoundingClientRect(), tile.getBoundingClientRect(), roundness(pic), roundness(tile))
+      tile && image && place
+        ? fly(
+            el,
+            image,
+            place.getBoundingClientRect(),
+            tile.getBoundingClientRect(),
+            roundness(place),
+            roundness(tile),
+            at ? place.querySelector('img') : undefined,
+          )
         : undefined
     if (tile && back) tile.style.visibility = pic.style.visibility = 'hidden'
     const wait = back?.finished ?? new Promise<void>((done) => setTimeout(done, 600))
@@ -316,9 +424,14 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     }
   }, [closing])
 
+  // Through the pictures of a post first, and then on to the next post.
+  const files = post.media.length
+  const here = posts.findIndex((p) => p.id === post.id)
+  const inside = (by: number) => !!post.media[at + by] || (files > 1 && posts.length < 2)
   const turn = (by: number) => {
-    const next = posts[(posts.indexOf(post) + by + posts.length) % posts.length]
-    if (next && next !== post) onTurn(next)
+    if (inside(by)) return setSpot({ id: post.id, at: (at + by + files) % files })
+    const next = posts[(here + by + posts.length) % posts.length]
+    if (next && next.id !== post.id) onTurn(next)
   }
   const hand = useRef({ turn, close: onClose })
   hand.current = { turn, close: onClose }
@@ -345,12 +458,17 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   }
 
   const kit = [...told.gear, ...told.software].join(', ')
-  const file = providerFor(pictured.media[0]).externalUrl(pictured.media[0])
+  const media = mediaOf(pictured)
+  const plays = playing === key
+  const outside = post.media.find(opens)
+  const current = mediaOf(shot)
+  const inDrive = told.id === post.id ? (opens(current) ? current : outside) : undefined
   return (
     <dialog
       className="post"
       ref={dialog}
       aria-label={[person.name, post.client].filter(Boolean).join(', ')}
+      style={{ '--stage': stageFor(post) } as CSSProperties}
       onKeyDown={keys}
       onCancel={(e) => {
         e.preventDefault()
@@ -359,53 +477,89 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     >
       <div className="veil" onClick={onClose} />
       <div className="leaf">
-        <div className="big-pic" ref={frame}>
-          <MediaImage
-            key={pictured.id}
-            media={pictured.media[0]}
-            alt={[disciplineName(pictured.discipline, lang), pictured.client].filter(Boolean).join(', ')}
-            decoding="sync"
-            fallback={
-              <div className="lost">
-                <p>{t.post.noPicture}</p>
-                <a className="pill" href={file} target="_blank" rel="noreferrer">
-                  {t.post.openFile}
-                </a>
-              </div>
-            }
+        <div className={plays ? 'big-pic plays' : 'big-pic'} ref={frame}>
+          <Still
+            key={keyOf(pictured)}
+            media={media}
+            alt={[
+              disciplineName(pictured.post.discipline, lang),
+              pictured.post.client,
+              pictured.post.media.length > 1 && t.post.ofFiles(pictured.at + 1, pictured.post.media.length),
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            onPlay={() => setPlaying(key)}
           />
           <canvas ref={canvas} aria-hidden="true" />
+          {plays && (
+            // Only Google Drive itself can show these. It comes in when someone asks for it, never before.
+            <iframe
+              src={providerFor(current).embedUrl(current)}
+              title={t.post.play[current.type as 'video']}
+              allow="autoplay; fullscreen"
+              allowFullScreen
+            />
+          )}
+          {files > 1 && !plays && (
+            <div className="pips" aria-hidden="true" style={{ '--ratio': ratioOf(current) } as CSSProperties}>
+              {post.media.map((m, i) => (
+                <i key={m.fileId} className={i === at ? 'on' : undefined} />
+              ))}
+            </div>
+          )}
         </div>
         <div className="tale">
           <div className="words" aria-live="polite" ref={words}>
-            <p className="kind">{disciplineName(told.discipline, lang)}</p>
-            <p className="text" lang={told.lang}>
-              {told.caption}
-            </p>
-            <dl>
-              {told.client && (
-                <>
-                  <dt>{t.post.client}</dt>
-                  <dd lang={told.lang}>{told.client}</dd>
-                </>
-              )}
-              {kit && (
-                <>
-                  <dt>{t.post.madeWith}</dt>
-                  <dd lang={told.lang}>{kit}</dd>
-                </>
-              )}
-            </dl>
+            <p className={told.caption ? 'kind' : 'text'}>{disciplineName(told.discipline, lang)}</p>
+            {told.caption && (
+              <p className="text" lang={told.lang}>
+                {told.caption}
+              </p>
+            )}
+            {(told.client || kit) && (
+              <dl>
+                {told.client && (
+                  <>
+                    <dt>{t.post.client}</dt>
+                    <dd lang={told.lang}>{told.client}</dd>
+                  </>
+                )}
+                {kit && (
+                  <>
+                    <dt>{t.post.madeWith}</dt>
+                    <dd lang={told.lang}>{kit}</dd>
+                  </>
+                )}
+              </dl>
+            )}
+            {inDrive && (
+              <a className="word" href={providerFor(inDrive).externalUrl(inDrive)} target="_blank" rel="noreferrer">
+                {t.post.inDrive[inDrive.type as 'video']}
+              </a>
+            )}
           </div>
           <div className="foothold">
-            <SmileButton label={t.post.smile} count={told.smiles + Number(isSmiled)} given={isSmiled} onGive={smile} />
-            {posts.length > 1 && (
+            {action ??
+              (told.smiles !== undefined && (
+                <SmileButton label={t.post.smile} count={told.smiles + Number(isSmiled)} given={isSmiled} onGive={smile} />
+              ))}
+            {(posts.length > 1 || files > 1) && (
               <div className="turns">
-                <button type="button" className="orb" aria-label={t.post.previous} onClick={() => turn(-1)}>
+                <button
+                  type="button"
+                  className="orb"
+                  aria-label={inside(-1) ? t.post.previousPicture : t.post.previous}
+                  onClick={() => turn(-1)}
+                >
                   <Sign of="back" />
                 </button>
-                <Place at={posts.indexOf(post)} of={posts.length} />
-                <button type="button" className="orb" aria-label={t.post.next} onClick={() => turn(1)}>
+                {posts.length > 1 && <Place at={here} of={posts.length} />}
+                <button
+                  type="button"
+                  className="orb"
+                  aria-label={inside(1) ? t.post.nextPicture : t.post.next}
+                  onClick={() => turn(1)}
+                >
                   <Sign of="on" />
                 </button>
               </div>
