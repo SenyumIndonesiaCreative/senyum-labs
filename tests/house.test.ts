@@ -1,0 +1,82 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { disciplines } from '~/data/disciplines'
+import { isAddress, toAddress } from '~/house/use-page'
+import { fit, frameFor } from '~/portrait'
+import { distance, onePerson } from '~/portrait/make'
+
+const sql = readdirSync('supabase/migrations')
+  .map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8'))
+  .join('\n')
+
+describe('the site and the database', () => {
+  it('know the same disciplines', () => {
+    const list = sql.match(/insert into public\.disciplines[^;]+;/)![0]
+    const known = [...list.matchAll(/\('([^']+)', '([^']+)', '([^']+)'\)/g)].map(([, id, en, local]) => ({
+      id,
+      name: { id: local, en },
+    }))
+    expect(known).toEqual(disciplines.map(({ id, name }) => ({ id, name })))
+  })
+
+  it('has no column that could rank or label people', () => {
+    const profiles = sql.match(/create table public\.profiles[^;]+;/)![0]
+    const columns = [...profiles.matchAll(/^  ([a-z_]+) (?:uuid|text|text\[\]|timestamptz)\b/gm)].map((m) => m[1])
+    expect(columns).toEqual([
+      'id',
+      'username',
+      'name',
+      'intro',
+      'intro_lang',
+      'disciplines',
+      'portrait',
+      'batch',
+      'status',
+      'updated_at',
+    ])
+  })
+})
+
+describe('a page address', () => {
+  it('is made from a name', () => {
+    expect(toAddress('Dewi  Ayu Lestari')).toBe('dewi-ayu-lestari')
+    expect(toAddress('  Zoë O’Neil')).toBe('zoe-o-neil')
+    expect(toAddress('x'.repeat(50))).toHaveLength(30)
+  })
+  it('follows the rules of the database', () => {
+    for (const good of ['ayu', 'batch-7', 'a1b']) expect(isAddress(good)).toBe(true)
+    for (const bad of ['', 'ab', '-ayu', 'ayu-', 'a--b', 'Ayu', 'ayu putri']) expect(isAddress(bad)).toBe(false)
+  })
+})
+
+describe('framing a photo', () => {
+  const size = { width: 1000, height: 1400 }
+  it('puts the eyes at the same place for everyone', () => {
+    const { x, y, side } = frameFor([[0.45, 0.4], [0.55, 0.4]], size)
+    expect(side).toBeCloseTo(500)
+    expect((500 - x) / side).toBeCloseTo(0.5)
+    expect((560 - y) / side).toBeCloseTo(0.4)
+  })
+  it('never leaves the photo at the sides or below', () => {
+    const f = fit({ x: 900, y: 1300, side: 600 }, size)
+    expect(f.x + f.side).toBeLessThanOrEqual(1000)
+    expect(f.y + f.side).toBeLessThanOrEqual(1400)
+    expect(fit({ x: -50, y: 0, side: 5000 }, size).side).toBe(1000)
+  })
+})
+
+describe('cutting someone out', () => {
+  const draw = (rows: string[]) => Uint8Array.from(rows.join(''), (c) => (c === '#' ? 1 : 0))
+  it('keeps the largest shape only', () => {
+    const mask = draw(['#.....', '...##.', '...##.', '...##.', '......', '#.....'])
+    const kept = onePerson(mask, 6)
+    expect(kept[0]).toBeFalsy()
+    expect(kept[30]).toBeFalsy()
+    expect(kept[2 * 6 + 3]).toBeTruthy()
+  })
+  it('measures how far a point is from the edge', () => {
+    const mask = draw(['.......', '.#####.', '.#####.', '.#####.', '.#####.', '.#####.', '.......'])
+    const far = distance(mask, 7, 7)
+    expect(far[3 * 7 + 3]!).toBeGreaterThan(far[1 * 7 + 1]!)
+  })
+})

@@ -9,18 +9,17 @@ if [ "$(ask -c 'select count(*) from public.profiles')" != 0 ]; then
   exit 1
 fi
 
-# The migrations also fill in a few things of their own. The backup brings those itself.
+# The migrations fill in the disciplines and settings themselves, but the backup knows them better.
 ask -q --single-transaction \
   -c "set session_replication_role = replica" \
-  -c "truncate public.disciplines, public.settings" \
-  -c "delete from storage.buckets where id = 'portraits'" \
+  -c "truncate public.disciplines, public.settings, public.events" \
   -f house/data.sql
 
 while IFS= read -r name; do
   # The first bytes of the file say which of the two kinds it is.
   kind=image/jpeg
   [ "$(head -c 4 "house/portraits/$name")" = RIFF ] && kind=image/webp
-  curl -sS --fail --retry 3 -o /dev/null -X POST -H "apikey: $SUPABASE_SECRET_KEY" -H 'x-upsert: true' \
+  curl -sS --fail --retry 3 -o /dev/null -X POST -H "apikey: $SUPABASE_SECRET_KEY" \
     -H "content-type: $kind" --data-binary "@house/portraits/$name" "$SUPABASE_URL/storage/v1/object/portraits/$name"
 done < house/portraits.txt
 

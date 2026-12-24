@@ -24,9 +24,15 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 
 | Action | Contributor | Reviewer | Admin |
 |---|---|---|---|
-| Edit own profile and posts | Yes | Yes | Yes |
+| Edit own page and posts | Yes | Yes | Yes |
+| Take own page offline, delete own account | No, they ask a reviewer or admin | Yes | Yes, but the last admin can't leave |
+| Approve new people and set their batch | No | Yes, never themselves | Yes |
+| Take someone else's page offline | No | Yes | Yes |
+| Make someone a reviewer, or stop that | No | Yes, never themselves | Yes, never themselves |
+| Make someone an admin, or stop that | No | No | Yes, never themselves |
 | Request verification | Yes | Yes | Yes |
 | Approve, reject or revoke a verification | No | Assigned disciplines, never their own | Yes, no exception |
 | Hide someone else's post | No | No | Yes |
-| Approve new people, assign roles | No | Yes, but not the admin role and not their own role | Yes |
 | Manage disciplines, tags, clients, settings | No | Yes | Yes |
+
+The first six rows are in the database since Phase 3. The rest arrives with its own phase.

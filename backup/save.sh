@@ -5,7 +5,9 @@ set -euo pipefail
 
 rm -rf house
 mkdir -p house/portraits
-npx --yes supabase@3 db dump --db-url "$SUPABASE_DB_URL" --data-only --use-copy -f house/data.sql
+# Only people and what they wrote. Nobody's open sessions, and nothing that Supabase looks after itself.
+docker run --rm --network host -e SUPABASE_DB_URL postgres:17-alpine sh -c \
+  'pg_dump "$SUPABASE_DB_URL" --data-only --no-owner -t auth.users -t auth.identities -t "public.*"' > house/data.sql
 
 ask() { psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "$1"; }
 ask "select name from storage.objects where bucket_id = 'portraits' order by name" > house/portraits.txt
