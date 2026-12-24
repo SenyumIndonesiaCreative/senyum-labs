@@ -11,12 +11,13 @@ const sql = readdirSync('supabase/migrations')
 
 describe('the site and the database', () => {
   it('know the same disciplines', () => {
-    const list = sql.match(/insert into public\.disciplines[^;]+;/)![0]
+    const list = sql.match(/insert into public\.disciplines[^;]+;/g)!.join('\n')
+    const byId = (a: { id?: string }, b: { id?: string }) => a.id!.localeCompare(b.id!)
     const known = [...list.matchAll(/\('([^']+)', '([^']+)', '([^']+)'\)/g)].map(([, id, en, local]) => ({
       id,
       name: { id: local, en },
     }))
-    expect(known).toEqual(disciplines.map(({ id, name }) => ({ id, name })))
+    expect(known.sort(byId)).toEqual(disciplines.map(({ id, name }) => ({ id, name })).sort(byId))
   })
 
   it('has no column that could rank or label people', () => {
