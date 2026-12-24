@@ -1803,7 +1803,7 @@ html.held {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: min(1180px, calc(100vw - 48px));
+  width: min(1180px + 420px * max(0, var(--stage) - 1), 100vw - 48px);
   height: min(640px, calc(100svh - 48px));
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1830,17 +1830,29 @@ html.held {
   transform: none;
 }
 .big-pic {
+  --corner: 32px;
   position: relative;
+  container-type: size;
   height: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: var(--stage);
   max-width: 58vw;
-  border-radius: 32px;
-  overflow: hidden;
-  background: #e6e6e2;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  transition: translate 0.7s var(--ease);
+  transition:
+    translate 0.7s var(--ease),
+    aspect-ratio 0.9s var(--ease);
+}
+/* Every picture is shown whole, in its own shape. */
+.shot {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  border-radius: var(--corner);
+  overflow: hidden;
+  background: #e6e6e2;
 }
 .big-pic img {
   display: block;
@@ -1853,11 +1865,112 @@ html.held {
   position: absolute;
   inset: 0;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.35s;
 }
 .big-pic.melt canvas {
   opacity: 1;
   transition: none;
+}
+.big-pic.melt .shot {
+  visibility: hidden;
+}
+.play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: 60px;
+  padding: 0 30px 0 24px;
+  animation: pop 0.8s 0.3s var(--spring) backwards;
+}
+.play svg,
+.moves-too svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+.big-pic iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--ink);
+  animation: comein 0.7s;
+}
+.big-pic.plays .shot {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+/* Which of the pictures this is. */
+.pips {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50cqh - min(50cqh, 50cqw / var(--ratio)) + 14px);
+  translate: -50% 0;
+  display: flex;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 99px;
+  background: rgb(20 20 18/0.55);
+  pointer-events: none;
+  transition: bottom 0.9s var(--ease);
+}
+.pips i {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: #fff;
+  opacity: 0.5;
+  transition:
+    width 0.7s var(--ease),
+    opacity 0.5s;
+}
+.pips i.on {
+  width: 18px;
+  opacity: 1;
+}
+/* On the wall, a small sign that this one moves or sounds. */
+.moves-too {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  background: var(--paper);
+  color: var(--ink);
+  transition:
+    opacity 0.6s,
+    background-color 0.4s,
+    scale 0.7s var(--spring);
+}
+.moves-too svg {
+  width: 13px;
+  height: 13px;
+}
+.live .tile:not(.done) .moves-too {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .tile:hover .moves-too {
+    background: var(--sun);
+    scale: 1.12;
+  }
 }
 .fly {
   position: fixed;
@@ -1867,9 +1980,13 @@ html.held {
   pointer-events: none;
 }
 .fly img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  /* While a picture fades on top, the frame alone doesn't round it. */
+  border-radius: inherit;
   object-fit: cover;
 }
 .tale {
@@ -1918,7 +2035,11 @@ html.held {
   justify-content: space-between;
   gap: 10px;
 }
+.tale .word {
+  margin-top: 18px;
+}
 .turns {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -2370,7 +2491,12 @@ html.held {
     width: 100%;
     max-width: none;
     max-height: 46svh;
-    border-radius: 27px;
+    --corner: 27px;
+  }
+  /* The way out stays free while a video plays. */
+  .big-pic iframe {
+    top: 60px;
+    height: calc(100% - 60px);
   }
   .tale {
     padding: 6px 12px 4px;

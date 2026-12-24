@@ -419,7 +419,7 @@ end $$;
 -- The author's own order. Posts that are not in the list, or not theirs, stay as they are.
 create function private.order_posts(which uuid[]) returns void
 language sql security definer set search_path = '' as $$
-  update public.posts p set place = l.at::int
+  update public.posts p set place = l.at::int, changed_at = now()
   from unnest(which) with ordinality as l (id, at)
   where p.id = l.id and p.author = (select auth.uid()) and p.place is distinct from l.at::int
 $$;
@@ -493,7 +493,8 @@ create trigger notice_profile after update or delete on public.profiles
 create function private.notice_file() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if (old.kind, old.width, old.height, old.resource_key) is distinct from (new.kind, new.width, new.height, new.resource_key)
+  if (old.kind, old.width, old.height, old.resource_key, old.pictured)
+      is distinct from (new.kind, new.width, new.height, new.resource_key, new.pictured)
     and exists (select from public.post_files f join public.posts p on p.id = f.post where f.file = new.id and p.status = 'published')
   then perform private.site_changed(); end if;
   return null;

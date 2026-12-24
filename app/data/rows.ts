@@ -1,0 +1,60 @@
+/**
+ * From rows in the database to what the pages show. Used by the site itself and,
+ * while it is being built, by scripts/house.ts. That script runs without Vite,
+ * so nothing but types may be imported here.
+ */
+import type { Database } from '../house/database'
+import type { MediaRef, MediaType } from '../lib/media/types'
+import type { Lang, Person, Post } from './types'
+
+type Row<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row']
+
+/** Everything there is to know about a post, in one question. */
+export const WHOLE_POST = '*, post_files(place, original_url, files(*))' as const
+export type PostRow = Row<'posts'> & {
+  post_files: { place: number; original_url: string; files: Row<'files'> | null }[]
+}
+export type ProfileRow = Row<'profiles'>
+
+export const batchFrom = (batch: string): Person['batch'] =>
+  batch === 'home' || batch === 'friend' ? batch : Number(batch)
+
+/** What is stored about a file, without the address of any picture. */
+export const mediaFrom = (file: Row<'files'>, originalUrl: string): MediaRef => ({
+  provider: 'google-drive',
+  fileId: file.id,
+  originalUrl,
+  type: (file.kind ?? 'photo') as MediaType,
+  ...(file.resource_key && { resourceKey: file.resource_key }),
+  ...(file.width && file.height && { width: file.width, height: file.height }),
+  ...(!file.pictured && file.state === 'ready' && { plain: true as const }),
+})
+
+export const filesOf = (row: PostRow) =>
+  row.post_files.toSorted((a, b) => a.place - b.place).flatMap((f) => (f.files ? [{ ...f, files: f.files }] : []))
+
+/** A published post as visitors see it. */
+export function postFrom(row: PostRow, author: string): Post | undefined {
+  const [first, ...rest] = filesOf(row).map((f) => mediaFrom(f.files, f.original_url))
+  if (row.status !== 'published' || !row.address || !row.discipline || !first) return undefined
+  return {
+    id: row.address,
+    author,
+    discipline: row.discipline,
+    status: 'published',
+    media: [first, ...rest],
+    caption: row.caption ?? '',
+    lang: row.lang as Lang,
+    ...(row.client && { client: row.client }),
+    gear: row.gear,
+    software: row.software,
+  }
+}
+
+/** What scripts/house.ts writes. The portraits are paths within the site. */
+export interface House {
+  /** When the database was read. */
+  at: string
+  people: (Person & Required<Pick<Person, 'portrait'>>)[]
+  posts: Post[]
+}

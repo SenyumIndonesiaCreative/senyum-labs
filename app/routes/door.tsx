@@ -5,11 +5,15 @@ import { Frame } from '~/components/frame'
 import { HereLink } from '~/components/here-link'
 import { Sign } from '~/components/icons'
 import { LineField } from '~/components/line-field'
+import { MediaImage } from '~/components/media-image'
 import { Portfolio } from '~/components/portfolio'
 import { Rise } from '~/components/rise'
 import { SmileRoom } from '~/components/smile-room'
+import { disciplineName } from '~/data/disciplines'
+import { isOpen } from '~/data/source'
 import type { Person } from '~/data/types'
 import { asPerson, ask, everyone, problemOf, type Member, type Problem, type Role } from '~/house'
+import { asPost, worksOf, type Work } from '~/house/posts'
 import { useMe, usePortrait } from '~/house/use-me'
 import { useLanguage } from '~/i18n'
 import { en } from '~/i18n/en'
@@ -25,7 +29,7 @@ export const meta = () => pageMeta({ title: en.door.title, description: en.door.
 function useAsk(done: () => Promise<void>) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Problem>()
-  const run = async (what: () => Promise<void>) => {
+  const run = async (what: () => Promise<unknown>) => {
     setBusy(true)
     setProblem(undefined)
     try {
@@ -88,6 +92,86 @@ function BatchChoice({ id, value, onChange }: { id: string; value: Batch; onChan
           />
         </div>
       </div>
+    </div>
+  )
+}
+
+/** What hangs on someone's wall, also what an admin took down. */
+function useWall(id: string) {
+  const [works, setWorks] = useState<Work[]>()
+  const load = useCallback(async () => setWorks((await worksOf(id)).filter((w) => w.published)), [id])
+  useEffect(() => void load().catch(() => {}), [load])
+  return [works, load] as const
+}
+
+/** For admins: taking down one post of someone else, with a word on why. */
+function TheirWork({ who }: { who: Member }) {
+  const { lang, t } = useLanguage()
+  const m = t.door
+  const [works, load] = useWall(who.id)
+  const [chosen, setChosen] = useState<string>()
+  const [why, setWhy] = useState('')
+  const { busy, problem, run } = useAsk(load)
+  const it = works?.find((w) => w.id === chosen)
+  if (!works?.length) return works ? <p className="help">{m.noWork}</p> : null
+  return (
+    <div className="theirs">
+      <p className="legend">{m.work}</p>
+      <ul>
+        {works.map((w) => {
+          const name = w.client || w.caption || disciplineName(w.discipline ?? '', lang)
+          return (
+            <li key={w.id}>
+              <button
+                type="button"
+                className={w.hidden ? 'cover away' : 'cover'}
+                aria-pressed={w.id === chosen}
+                aria-label={w.hidden ? `${name}, ${m.isHidden}` : name}
+                onClick={() => setChosen(w.id === chosen ? undefined : w.id)}
+              >
+                {w.files[0] && <MediaImage media={w.files[0].media} alt="" draggable={false} fallback={<span />} />}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <div className={it ? 'fold open' : 'fold'} inert={!it}>
+        <div>
+          {it?.hidden ? (
+            <>
+              <p className="help">
+                {m.isHidden}: {it.hidden}
+              </p>
+              <button
+                type="button"
+                className="pill"
+                disabled={busy}
+                onClick={() => void run(() => ask('show_post', { which: it.id }))}
+              >
+                {m.showWork}
+              </button>
+            </>
+          ) : (
+            <>
+              <LineField label={m.whyHide} hint={m.whyHideHint} value={why} max={500} long onChange={setWhy} />
+              <button
+                type="button"
+                className="pill"
+                disabled={busy || !it || !why.trim()}
+                onClick={() =>
+                  void run(async () => {
+                    await ask('hide_post', { which: it!.id, words: why })
+                    setWhy('')
+                  })
+                }
+              >
+                {m.hideWork}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+      <Trouble problem={problem} />
     </div>
   )
 }
@@ -159,6 +243,9 @@ function Someone({ who, me, onDone }: { who: Member; me: Member; onDone: () => P
   const { t } = useLanguage()
   const m = t.door
   const [open, setOpen] = useState(false)
+  // Their work is only fetched for whoever wants to see it.
+  const [opened, setOpened] = useState(false)
+  if (open && !opened) setOpened(true)
   const portrait = usePortrait(who)
   // Until someone picks another one here, it shows what is saved.
   const [picked, setPicked] = useState<Batch>()
@@ -208,6 +295,7 @@ function Someone({ who, me, onDone }: { who: Member; me: Member; onDone: () => P
               </div>
             </>
           )}
+          {opened && inside && me.role === 'admin' && who.id !== me.id && <TheirWork who={who} />}
           {mayRole ? (
             <div className="many">
               <p className="legend" aria-hidden="true">
@@ -237,13 +325,22 @@ function Preview({ who }: { who: Member }) {
   const m = useLanguage().t.door
   const navigate = useNavigate()
   const portrait = usePortrait(who)
+  const [params] = useSearchParams()
+  const works = useWall(who.id)[0]
   if (!portrait) return null
   const back = () => void navigate(-1)
+  const home = `?look=${who.id}`
+  const posts = (works ?? []).filter((w) => !w.hidden).flatMap((w) => asPost(w, who.username ?? '') ?? [])
+  const first = who.name?.split(' ')[0] ?? ''
   return (
     <>
-      <Portfolio person={asPerson(who, portrait)} onBack={back} />
+      <Portfolio
+        person={asPerson(who, portrait)}
+        open={posts.find((p) => p.id === params.get('open'))}
+        preview={{ posts, home, to: (p) => `${home}&open=${p.id}`, onBack: back }}
+      />
       <div className="notice">
-        <p>{m.previewNote(who.name?.split(' ')[0] ?? '')}</p>
+        <p>{isOpen && who.status === 'approved' ? m.previewOpen(first) : m.previewNote(first)}</p>
         <button type="button" className="pill" onClick={back}>
           {m.previewBack}
         </button>
@@ -259,6 +356,8 @@ function House({ me }: { me: Member }) {
   const [all, setAll] = useState<Member[]>()
   const [problem, setProblem] = useState<Problem>()
   const [query, setQuery] = useState('')
+  const [late, setLate] = useState(false)
+  useEffect(() => void ask('site_trouble').then(setLate, () => {}), [])
 
   const load = useCallback(async () => {
     // Stirred like everywhere else, also here: nobody is first because of when they came.
@@ -283,6 +382,11 @@ function House({ me }: { me: Member }) {
         {all && (
           <p className="lead up" ref={arrive} role="status">
             {waiting.length ? m.waiting(waiting.length) : m.nobody}
+          </p>
+        )}
+        {late && (
+          <p className="help wrong" role="alert">
+            {m.late}
           </p>
         )}
         <Trouble problem={problem} />

@@ -3,6 +3,7 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 're
 import './app.css'
 import { SiteFooter } from './components/site-footer'
 import { SiteHeader } from './components/site-header'
+import { isOpen } from '~/data/source'
 import { LANG_KEY, LanguageProvider } from './i18n'
 import { greet } from './garis/loader'
 import { calm, forgive, start } from './garis/stage'
@@ -24,8 +25,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        {/* Sample people must not reach search engines. Remove at launch. */}
-        <meta name="robots" content="noindex" />
+        {/* Sample people must not reach search engines. */}
+        {!isOpen && <meta name="robots" content="noindex" />}
         <meta name="theme-color" content="#f4f4f1" />
         <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
         <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />

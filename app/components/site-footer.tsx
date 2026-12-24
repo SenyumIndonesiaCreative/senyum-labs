@@ -1,4 +1,5 @@
 import { LogoInLetters, SenyumWordmark } from '~/brand/logo'
+import { isOpen } from '~/data/source'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
 import { travel } from '~/lib/motion'
@@ -29,9 +30,11 @@ export function SiteFooter({ slim }: { slim: boolean }) {
         <span className="sic up" ref={arrive}>
           {t.footer.partOf} <SenyumWordmark />
         </span>
-        <p className="up" ref={arrive}>
-          {t.footer.sample}
-        </p>
+        {!isOpen && (
+          <p className="up" ref={arrive}>
+            {t.footer.sample}
+          </p>
+        )}
         <button type="button" className="up" ref={arrive} onClick={toTop}>
           {t.nav.top}
         </button>

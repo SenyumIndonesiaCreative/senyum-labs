@@ -33,6 +33,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"files": {
+                  Row: {
+                    "checked_at": string,"editable": boolean,"height": number | null,"id": string,"kind": string | null,"missed": number,"pictured": boolean,"resource_key": string | null,"state": string,"width": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_at"?: string,"editable"?: boolean,"height"?: number | null,"id": string,"kind"?: string | null,"missed"?: number,"pictured"?: boolean,"resource_key"?: string | null,"state"?: string,"width"?: number | null
+                  }
+                  Update: {
+                    "checked_at"?: string,"editable"?: boolean,"height"?: number | null,"id"?: string,"kind"?: string | null,"missed"?: number,"pictured"?: boolean,"resource_key"?: string | null,"state"?: string,"width"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"members": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"id": string,"lang": string,"note": string | null,"role": string,"sent_at": string | null
@@ -49,6 +63,52 @@ export type Database = {
       foreignKeyName: "members_id_fkey"
       columns: ["id"]
 isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"post_files": {
+                  Row: {
+                    "file": string,"original_url": string,"place": number,"post": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "file": string,"original_url": string,"place": number,"post": string
+                  }
+                  Update: {
+                    "file"?: string,"original_url"?: string,"place"?: number,"post"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "post_files_file_fkey"
+      columns: ["file"]
+isOneToOne: false
+      referencedRelation: "files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "post_files_post_fkey"
+      columns: ["post"]
+isOneToOne: false
+      referencedRelation: "posts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"posts": {
+                  Row: {
+                    "address": string | null,"author": string,"caption": string | null,"changed_at": string,"client": string | null,"created_at": string,"discipline": string | null,"gear": (string)[],"hidden": string | null,"id": string,"lang": string,"place": number,"published_at": string | null,"software": (string)[],"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"author": string,"caption"?: string | null,"changed_at"?: string,"client"?: string | null,"created_at"?: string,"discipline"?: string | null,"gear"?: (string)[],"hidden"?: string | null,"id"?: string,"lang"?: string,"place"?: number,"published_at"?: string | null,"software"?: (string)[],"status"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"author"?: string,"caption"?: string | null,"changed_at"?: string,"client"?: string | null,"created_at"?: string,"discipline"?: string | null,"gear"?: (string)[],"hidden"?: string | null,"id"?: string,"lang"?: string,"place"?: number,"published_at"?: string | null,"software"?: (string)[],"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "posts_author_fkey"
+      columns: ["author"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -90,11 +150,50 @@ isOneToOne: true
             "approve_page":
 { Args: { "in_batch": string,"person": string }; Returns: undefined
                            },
+"check_file":
+{ Args: { "file": string,"resource_key"?: string }; Returns: {
+              "checked_at": string,
+"editable": boolean,
+"height": number | null,
+"id": string,
+"kind": string | null,
+"missed": number,
+"pictured": boolean,
+"resource_key": string | null,
+"state": string,
+"width": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "files"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"common_kit":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "kind": string,"name": string
+            }[]
+                           },
 "delete_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"delete_post":
+{ Args: { "which": string }; Returns: undefined
+                           },
+"hide_post":
+{ Args: { "which": string,"words": string }; Returns: undefined
+                           },
+"order_posts":
+{ Args: { "which": (string)[] }; Returns: undefined
+                           },
+"publish_post":
+{ Args: { "which": string }; Returns: string
+                           },
 "return_page":
 { Args: { "person": string,"words": string }; Returns: undefined
+                           },
+"save_post":
+{ Args: { "in_caption": string,"in_client": string,"in_discipline": string,"in_files": Json,"in_gear": (string)[],"in_lang": string,"in_software": (string)[],"which": string }; Returns: string
                            },
 "send_page":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -107,6 +206,15 @@ isOneToOne: true
                            },
 "set_role":
 { Args: { "new_role": string,"person": string }; Returns: undefined
+                           },
+"show_post":
+{ Args: { "which": string }; Returns: undefined
+                           },
+"site_trouble":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"withdraw_post":
+{ Args: { "which": string }; Returns: undefined
                            }
           }
           Enums: {

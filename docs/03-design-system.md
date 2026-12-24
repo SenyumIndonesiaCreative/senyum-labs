@@ -50,6 +50,13 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Every post fits on one desktop screen when there are up to about a dozen. After that the page grows.
 - No text on posts. Pointing shows only the client and what it was made with. On a touch screen, holding does the same.
 - Opening a post shows its story in a window with an address of its own.
+- The wall crops every picture to its frame. The window shows it whole, with its own rounded corners, and one picture melts into the next.
+- A video or a sound has a small play sign on the wall. In the window it waits behind a button, with a link to Google Drive in the words.
+
+## Making things
+
+- Everything on `/join` that is moved can be carried by its handle, with a mouse, a finger or the arrow keys, and the rest glides aside (`app/lib/use-order.ts`).
+- What can't go on yet says what is missing, next to the button, in one sentence. A yellow panel is only for something the person has to do elsewhere, such as sharing a file.
 
 ## Where it lives
 

@@ -7,7 +7,17 @@ import { Tile } from './tile'
 const guess = (count: number) => rowsFor(count, 900, 720, 170)
 
 /** Hangs every post so that all of them fit on one screen, or as close to it as there are posts. */
-export function Wall({ posts, label, late }: { posts: readonly Post[]; label: string; late: number }) {
+export function Wall({
+  posts,
+  to,
+  label,
+  late,
+}: {
+  posts: readonly Post[]
+  to: (post: Post) => string
+  label: string
+  late: number
+}) {
   const wall = useRef<HTMLDivElement>(null)
   const seen = useRef(new Set<string>())
   const [size, setSize] = useState<{ width: number; height: number; least: number; slim: boolean }>()
@@ -46,6 +56,7 @@ export function Wall({ posts, label, late }: { posts: readonly Post[]; label: st
             <Tile
               key={post.id}
               post={post}
+              to={to(post)}
               turn={posts.indexOf(post)}
               of={posts.length}
               seen={seen.current}

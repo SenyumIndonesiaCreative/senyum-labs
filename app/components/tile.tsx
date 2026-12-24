@@ -8,6 +8,7 @@ import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
 import { picture } from '~/lib/media'
+import { Sign } from './icons'
 import { MediaImage } from './media-image'
 
 /** Lets the person's page know that a post was opened from its own wall, so closing it can go back. */
@@ -19,6 +20,8 @@ const madeWith = (post: Post) => [...post.gear, ...post.software].join(', ')
 
 interface Props {
   post: Post
+  /** Where it opens. */
+  to: string
   /** Which one it is, of how many. */
   turn: number
   of: number
@@ -31,7 +34,7 @@ interface Props {
  * touch screen, shows the client and what it was made with. Opening it tells
  * the story.
  */
-export function Tile({ post, turn, of, seen, late }: Props) {
+export function Tile({ post, to, turn, of, seen, late }: Props) {
   const { lang, t } = useLanguage()
   const tile = useRef<HTMLAnchorElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -92,12 +95,13 @@ export function Tile({ post, turn, of, seen, late }: Props) {
     tile.current?.classList.remove('peek')
   }
   const kit = madeWith(post)
+  const first = post.media[0]
   return (
     <Link
       ref={tile}
       className={done ? 'tile done' : 'tile up'}
       data-late={late || undefined}
-      to={`/people/${post.author}/${post.id}`}
+      to={to}
       state={{ fromWall: true } satisfies FromWall}
       preventScrollReset
       draggable={false}
@@ -114,12 +118,17 @@ export function Tile({ post, turn, of, seen, late }: Props) {
       }}
     >
       <MediaImage
-        media={post.media[0]}
+        media={first}
         alt={[disciplineName(post.discipline, lang), post.client].filter(Boolean).join(', ')}
         draggable={false}
         decoding="sync"
         fallback={<span className="lost">{t.post.noPicture}</span>}
       />
+      {(first.type === 'video' || first.type === 'audio') && (
+        <span className="moves-too" aria-hidden="true">
+          <Sign of="play" />
+        </span>
+      )}
       {!bare && <canvas ref={canvas} aria-hidden="true" onTransitionEnd={() => setBare(true)} />}
       {(post.client || kit) && (
         <span className="tag" lang={post.lang}>

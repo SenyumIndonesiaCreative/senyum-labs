@@ -7,7 +7,9 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 ## Principles
 
 - People come first. There is no site-wide feed, no featured work and no ranking.
-- A post is light: a discipline, at least one Google Drive link and a caption. Case studies are optional.
+- A post is light: at least one Google Drive link, a discipline, and one gear or one software. A few sentences and a client are welcome, never required. Case studies are optional.
+- Gear and software are written freely. What published posts use most is offered while someone writes.
+- Nobody approves a post before it goes up. Authors choose the order of their own work, and a new post starts at the front.
 - A checkmark recognises one discipline after a review. It never follows from a job title or time served.
 - A Smile thanks one post. It is never totalled per person.
 - The interface is in English first, with Indonesian one tap away. What people write stays in their own language.
@@ -35,4 +37,4 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 | Hide someone else's post | No | No | Yes |
 | Manage disciplines, tags, clients, settings | No | Yes | Yes |
 
-The first six rows are in the database since Phase 3. The rest arrives with its own phase.
+The first six rows are in the database since Phase 3, and posts and hiding them since Phase 4. The rest arrives with its own phase. An admin who hides a post writes why, and its author reads that. Nobody but the author sees a draft, not even an admin.

@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "react-router dev",
-    "build": "react-router build && node scripts/postbuild.mjs",
+    "build": "node scripts/house.ts && react-router build && node scripts/postbuild.mjs",
     "preview": "node scripts/preview.mjs",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run"

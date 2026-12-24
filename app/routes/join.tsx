@@ -1,21 +1,26 @@
-import { useRef, useState, type DragEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Chips } from '~/components/chips'
 import { Choices } from '~/components/choices'
 import { Frame } from '~/components/frame'
 import { HereLink } from '~/components/here-link'
 import { LineField } from '~/components/line-field'
+import { MyWork } from '~/components/my-work'
 import { Portfolio } from '~/components/portfolio'
 import { Mover, PortraitTools } from '~/components/portrait-maker'
+import { PostDesk } from '~/components/post-desk'
 import { Rise } from '~/components/rise'
 import { SignIn } from '~/components/sign-in'
 import { SmileRoom } from '~/components/smile-room'
 import { disciplineName, disciplines } from '~/data/disciplines'
+import { isOpen } from '~/data/source'
 import type { Lang } from '~/data/types'
 import { asPerson, ask, deleteAccount, hang, member, problemOf, signOut } from '~/house'
 import type { Member, Problem } from '~/house'
+import { asPost } from '~/house/posts'
 import { useDarkroom } from '~/house/use-darkroom'
 import { useMe, usePortrait } from '~/house/use-me'
+import { useWorks } from '~/house/use-works'
 import { isAddress, toAddress, usePage, type PageDraft } from '~/house/use-page'
 import { useLanguage } from '~/i18n'
 import { en } from '~/i18n/en'
@@ -172,12 +177,17 @@ function Leaving({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
   )
 }
 
+/** What just happened at the desk, for the words above the wall. Empty when someone only came back. */
+type Done = '' | keyof ReturnType<typeof useLanguage>['t']['work']['done']
+
 /** Someone's own page, from the first letter to the day it is approved. */
 function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
   const { lang, t } = useLanguage()
   const m = t.join
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const { state: from } = useLocation() as { state: { done?: Done } | null }
+  const my = useWorks(me.id)
   const page = usePage(me, setMe)
   const dark = useDarkroom()
   const stored = usePortrait(me)
@@ -250,12 +260,60 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
     setSending(false)
   }
 
-  if (params.has('look') && portrait) {
+  // A new draft gets its id when it is saved first. It stays the same desk, so nobody is interrupted.
+  const begun = useRef<string>(undefined)
+  const desk = params.get('post')
+  const seen = me.status === 'approved' && isOpen
+  const works = my.works ?? []
+  const person = portrait && asPerson({ ...wished, name: words.name?.trim() || me.name }, portrait)
+  const hung = works.filter((w) => w.published && !w.hidden)
+  const shown = (list: typeof works) => list.flatMap((w) => asPost(w, me.username ?? '') ?? [])
+
+  // Back from the desk, the page is where the work is.
+  const done = !desk && !params.has('look') ? from?.done : undefined
+  useEffect(() => {
+    if (done !== undefined) document.getElementById('work')?.scrollIntoView()
+  }, [done])
+
+  if (desk && !writing && person) {
+    if (desk !== 'new' && !my.works) return <Wait />
+    const at = hung.findIndex((w) => w.id === desk)
+    return (
+      <PostDesk
+        key={desk === begun.current ? 'new' : desk}
+        me={me}
+        person={person}
+        work={works.find((w) => w.id === desk)}
+        before={shown(hung.slice(0, Math.max(0, at)))}
+        after={shown(hung.slice(at + 1))}
+        onSaved={(id) => {
+          if (desk === 'new' && begun.current !== id) {
+            begun.current = id
+            const { search } = window.location
+            void navigate(search.replace('post=new', `post=${id}`), { replace: true, preventScrollReset: true })
+          }
+          void my.load()
+        }}
+        onDone={async (what) => {
+          await my.load()
+          begun.current = undefined
+          void navigate('/join', { replace: true, viewTransition: true, state: { done: what } })
+        }}
+      />
+    )
+  }
+
+  if (params.has('look') && person) {
+    const posts = shown(hung)
     return (
       <>
-        <Portfolio person={asPerson({ ...wished, name: words.name?.trim() || me.name }, portrait)} onBack={lookAway} />
+        <Portfolio
+          person={person}
+          open={posts.find((p) => p.id === params.get('open'))}
+          preview={{ posts, home: '?look', to: (p) => `?look&open=${p.id}`, onBack: lookAway }}
+        />
         <div className="notice">
-          <p>{m.previewNote}</p>
+          <p>{seen ? m.previewOpen : m.previewNote}</p>
           <button type="button" className={writing ? 'pill line' : 'pill'} onClick={lookAway}>
             {m.previewBack}
           </button>
@@ -290,13 +348,14 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
       ? // The heading doesn't change while the name is being written.
         { title: m.hello(firstName(me.name)), body: m.helloBody }
       : me.status === 'approved'
-        ? { title: m.approved.title(first), body: m.approved.body }
+        ? { title: m.approved.title(first), body: isOpen ? m.approved.open : m.approved.body }
         : me.status === 'returned'
           ? { title: m.returned.title, body: '' }
           : m[me.status]
 
   return (
-    <section className="room">
+    <>
+    <section className={open ? 'room' : 'room at-rest'}>
       <header>
         <Rise as="h1" key={`${me.status}${lang}`}>
           {state.title}
@@ -407,6 +466,18 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
         <Leaving me={me} setMe={setMe} />
       </div>
     </section>
+    {!writing && <MyWork me={me} my={my} done={done && [t.work.done[done], isOpen && (done === 'withdrawn' || done === 'deleted') && t.work.done.leaves].filter(Boolean).join(' ')} />}
+    </>
+  )
+}
+
+function Wait() {
+  return (
+    <section className="nobody">
+      <p className="wait" role="status">
+        {useLanguage().t.join.looking}
+      </p>
+    </section>
   )
 }
 
@@ -422,13 +493,6 @@ export default function Join() {
         </button>
       </SmileRoom>
     )
-  if (visit.state === 'looking')
-    return (
-      <section className="nobody">
-        <p className="wait" role="status">
-          {m.looking}
-        </p>
-      </section>
-    )
+  if (visit.state === 'looking') return <Wait />
   return <Room key={visit.me.id} me={visit.me} setMe={setMe} />
 }

@@ -13,7 +13,7 @@ export const meta = ({ params }: Route.MetaArgs) => {
   return post
     ? pageMeta({
         title: [person.name, post.client].filter(Boolean).join(', '),
-        description: post.caption,
+        description: post.caption || person.intro,
         path: `${home}/${post.id}`,
       })
     : pageMeta({ title: person.name, description: person.intro, path: home })

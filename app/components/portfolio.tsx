@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { disciplineName } from '~/data/disciplines'
 import type { PageOwner, Post } from '~/data/types'
@@ -16,16 +16,27 @@ import { Rise } from './rise'
 import type { FromWall } from './tile'
 import { Wall } from './wall'
 
+/** A page that visitors can't open yet, or not like this. */
+export interface Preview {
+  posts: readonly Post[]
+  /** The address of the preview itself, and of a post in it. */
+  home: string
+  to: (post: Post) => string
+  /** The way back leads to the form. */
+  onBack: () => void
+  /** What can be done with the open post. */
+  action?: ReactNode
+}
+
 /** One person: the portrait stays on the left, all of their work hangs on the right. */
 export function Portfolio({
   person,
   open,
-  onBack,
+  preview,
 }: {
   person: PageOwner
   open?: Post
-  /** In a preview, the way back leads to the form. */
-  onBack?: () => void
+  preview?: Preview
 }) {
   const { lang, t } = useLanguage()
   const navigate = useNavigate()
@@ -34,7 +45,7 @@ export function Portfolio({
   const [tab, setTab] = useState('')
   const [lift] = useState(takeLift)
 
-  const posts = publishedPosts(person.username)
+  const posts = preview?.posts ?? publishedPosts(person.username)
   const tabs = portfolioTabs(posts)
   const shown = tab ? posts.filter((p) => p.discipline === tab) : posts
   const [firstName = person.name, ...restOfName] = person.name.split(' ')
@@ -52,16 +63,17 @@ export function Portfolio({
     }
   }, [])
 
-  const home = `/people/${person.username}`
+  const home = preview?.home ?? `/people/${person.username}`
+  const to = preview?.to ?? ((post: Post) => `${home}/${post.id}`)
   const close = () => {
     if ((location.state as FromWall | null)?.fromWall) void navigate(-1)
     else void navigate(home, { replace: true, preventScrollReset: true })
   }
   // Back to the same spot in the crowd, with the same filter, if that is where the visitor came from.
   const back = (e: MouseEvent) => {
-    if (onBack) {
+    if (preview) {
       e.preventDefault()
-      return onBack()
+      return preview.onBack()
     }
     if (!(location.state as { fromCrowd?: true } | null)?.fromCrowd) return
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -122,7 +134,7 @@ export function Portfolio({
         </div>
       </div>
       {posts.length ? (
-        <Wall posts={shown} label={t.person.wall(firstName)} late={lift ? 420 : 0} />
+        <Wall posts={shown} to={to} label={t.person.wall(firstName)} late={lift ? 420 : 0} />
       ) : (
         <div className="wall bare">
           <h2>{t.person.nothing}</h2>
@@ -136,9 +148,10 @@ export function Portfolio({
           posts={shown}
           closing={!open}
           onTurn={(next) =>
-            void navigate(`${home}/${next.id}`, { replace: true, preventScrollReset: true, state: location.state })
+            void navigate(to(next), { replace: true, preventScrollReset: true, state: location.state })
           }
           onClose={close}
+          action={preview?.action}
           onGone={() => setLast(undefined)}
         />
       )}

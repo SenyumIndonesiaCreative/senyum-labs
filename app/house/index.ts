@@ -4,14 +4,15 @@
  * anything, so a mistake in this file can hide a button but never open a door.
  */
 import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js'
+import { batchFrom } from '~/data/rows'
 import type { Lang, PageOwner, Person } from '~/data/types'
 import type { Portrait } from '~/lib/media'
 import type { Finished } from '~/portrait'
+import { PROJECT, PUBLIC_KEY } from './address'
 import type { Database } from './database'
 
-// Both are public by design. The key only says which project this is; the rules in the database do the rest.
-const URL = import.meta.env.VITE_SUPABASE_URL ?? 'https://iqitgaszkvdjqyjymiga.supabase.co'
-const KEY = import.meta.env.VITE_SUPABASE_KEY ?? 'sb_publishable_OFxEAE1qBG910riI85RkQA_gbXIhiJx'
+const URL = import.meta.env.VITE_SUPABASE_URL ?? PROJECT
+const KEY = import.meta.env.VITE_SUPABASE_KEY ?? PUBLIC_KEY
 
 export type Status = 'draft' | 'waiting' | 'returned' | 'approved' | 'offline'
 export type Role = 'contributor' | 'reviewer' | 'admin'
@@ -45,6 +46,18 @@ export type Problem =
   | 'admins_only'
   | 'last_admin'
   | 'portraits_first'
+  | 'unfit'
+  | 'slow_down'
+  | 'google_busy'
+  | 'google_not_ready'
+  | 'files_missing'
+  | 'file_closed'
+  | 'picture_missing'
+  | 'discipline_missing'
+  | 'kit_missing'
+  | 'too_long'
+  | 'too_many'
+  | 'not_approved'
   | 'away'
   | 'unknown'
 
@@ -63,9 +76,21 @@ const named = new Set<string>([
   'admins_only',
   'last_admin',
   'portraits_first',
+  'unfit',
+  'slow_down',
+  'google_busy',
+  'google_not_ready',
+  'files_missing',
+  'file_closed',
+  'picture_missing',
+  'discipline_missing',
+  'kit_missing',
+  'too_long',
+  'too_many',
+  'not_approved',
 ] satisfies Problem[])
 
-function check(error: PostgrestError | { message: string } | null) {
+export function check(error: PostgrestError | { message: string } | null) {
   if (!error) return
   if (named.has(error.message)) throw new HouseError(error.message as Problem)
   if ('code' in error && error.code === '23505') throw new HouseError('taken')
@@ -93,7 +118,7 @@ const read = ({ members: m, ...p }: Row): Member => ({
   introLang: p.intro_lang as Lang,
   disciplines: p.disciplines,
   portrait: p.portrait,
-  batch: p.batch === null || p.batch === 'home' || p.batch === 'friend' ? p.batch : Number(p.batch),
+  batch: p.batch === null ? null : batchFrom(p.batch),
   status: p.status as Status,
   role: (m?.role ?? 'contributor') as Role,
   lang: (m?.lang ?? 'en') as Lang,
@@ -134,8 +159,9 @@ export async function ask<K extends keyof Calls>(
   what: K,
   ...[args]: Calls[K]['Args'] extends Record<PropertyKey, never> ? [] : [Calls[K]['Args']]
 ) {
-  const { error } = await house().rpc(what as string as never, args as never)
+  const { data, error } = await house().rpc(what as string as never, args as never)
   check(error)
+  return data as unknown as Calls[K]['Returns']
 }
 
 export const signOut = () => house().auth.signOut({ scope: 'local' })
