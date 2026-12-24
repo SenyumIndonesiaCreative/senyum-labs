@@ -7,6 +7,7 @@ import { calm } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
 import { emptyFilter, filterPeople, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
 import { arrive, isAwake } from '~/lib/arrive'
+import { makeRoom } from '~/lib/crowd'
 import { EASE } from '~/lib/motion'
 import { randomSeed, shuffle } from '~/lib/order'
 import { setVisitOrder, useVisitOrder } from '~/lib/use-visit-order'
@@ -50,6 +51,7 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
   const grid = useRef<HTMLDivElement>(null)
   const before = useRef<Before | null>(null)
   const update = (change: Partial<DirectoryFilter>) => {
+    makeRoom(null)
     const next = { ...filter, ...change }
     const box = grid.current!
     box.querySelectorAll('.going').forEach((el) => el.remove())
@@ -123,23 +125,21 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
           <Rise as={heading} id="people-title">
             {m.title}
           </Rise>
-          <p className="for-pointer up" ref={arrive}>
-            {m.pointer}
-          </p>
-          <p className="for-touch up" ref={arrive}>
-            {m.touch}
+          <p className="up" ref={arrive}>
+            <span className="tally" role="status">
+              <Roll text={shown.size ? m.count(shown.size) : ''} />
+            </span>{' '}
+            <span className="for-pointer">{m.pointer}</span>
+            <span className="for-touch">{m.touch}</span>
           </p>
         </div>
-        <button type="button" className="pill up" ref={arrive} onClick={stir}>
+        <button type="button" className="pill stir up" ref={arrive} onClick={stir}>
           <Rows stirred={stirred} />
-          {m.stir}
+          <span className="word">{m.stir}</span>
         </button>
       </div>
       <form className="tools" role="search" onSubmit={(e) => e.preventDefault()}>
         <div className="up" ref={arrive}>
-          <p className="legend" aria-hidden="true">
-            {m.filter}
-          </p>
           <Chips
             name="discipline"
             label={m.filter}
@@ -148,20 +148,19 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
             onChange={(discipline) => update({ discipline })}
           />
         </div>
-        <label className="only up" ref={arrive}>
-          <input
-            type="checkbox"
-            checked={filter.verifiedOnly}
-            onChange={(e) => update({ verifiedOnly: e.target.checked })}
-          />
-          <i />
-          {m.verifiedOnly}
-        </label>
-        <SearchLine value={filter.query} onChange={(query) => update({ query })} />
+        <div className="also">
+          <label className="only up" ref={arrive}>
+            <input
+              type="checkbox"
+              checked={filter.verifiedOnly}
+              onChange={(e) => update({ verifiedOnly: e.target.checked })}
+            />
+            <i />
+            {m.verifiedOnly}
+          </label>
+          <SearchLine value={filter.query} onChange={(query) => update({ query })} />
+        </div>
       </form>
-      <p className="tally up" ref={arrive} role="status">
-        <Roll text={shown.size ? m.count(shown.size) : ''} />
-      </p>
       <div className="grid" ref={grid} data-visit-order>
         {order.map(
           (person: Person, frame) => shown.has(person) && <PersonCard key={frame} person={person} turn={frame} />,

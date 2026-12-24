@@ -2,7 +2,7 @@
  * One drawing loop for the whole site. Canvases join when their component
  * appears, and only those on screen are drawn.
  */
-import { draw, prepare, type Drawing } from './engine'
+import { awaitsFace, draw, prepare, type Drawing } from './engine'
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export const lerp = (a: number, b: number, m: number) => a + (b - a) * m
@@ -29,6 +29,8 @@ export interface View {
   readonly canvas: HTMLCanvasElement
   w: number
   h: number
+  /** How much larger the frame is shown than it is laid out, so it can stay sharp. */
+  zoomed: number
   /** Asks for one more drawing, for example after the size changed. */
   refresh(): void
   draw(o: Drawing): void
@@ -57,6 +59,8 @@ let slow = 0
 let quick = 0
 let drops = 0
 let quality = 1
+/** A resting drawing is redrawn every so many frames. */
+let rest = 3
 let forgiveUntil = Infinity
 /** Things other than drawings that move along with the page, such as the curved edges. */
 const followers = new Set<(dt: number) => void>()
@@ -109,7 +113,7 @@ function trail(dt: number) {
 function fit(e: Entry) {
   const w = e.canvas.clientWidth
   const h = e.canvas.clientHeight
-  const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(e.most / Math.max(1, w * h))) * quality
+  const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(e.most / Math.max(1, w * h))) * quality * e.zoomed
   const W = Math.round(w * k)
   const H = Math.round(h * k)
   if (e.canvas.width !== W || e.canvas.height !== H) {
@@ -121,8 +125,22 @@ function fit(e: Entry) {
   e.h = h
 }
 
+/** With a crowd on the page, resting drawings take longer turns, and the ones far away give their memory back. */
+function spare() {
+  let near = 0
+  for (const e of entries) {
+    if (e.near) near++
+    else if (e.canvas.width > 1) {
+      const r = e.canvas.getBoundingClientRect()
+      if (r.bottom < -innerHeight || r.top > innerHeight * 2) e.canvas.width = e.canvas.height = 1
+    }
+  }
+  rest = Math.max(3, Math.ceil(near / 7))
+}
+
 function step(dt: number) {
   beat++
+  if (beat % 30 === 0) spare()
   trail(dt)
   // Nothing shows through the greeting yet, so the device can keep its strength for that.
   const covered = document.documentElement.classList.contains('arriving')
@@ -133,7 +151,7 @@ function step(dt: number) {
     const busy = e.scene.step(dt, e)
     // Resting drawings take turns; anything moving is drawn every frame.
     if (covered) e.stale = true
-    else if (busy || e.stale || (!calm.matches && (beat + e.turn) % 3 === 0)) {
+    else if (busy || e.stale || (!calm.matches && (beat + e.turn) % rest === 0)) {
       e.stale = false
       e.scene.paint(e)
     }
@@ -189,8 +207,17 @@ export function start(): Promise<void> {
   return (started ??= isLive() ? begin() : Promise.resolve())
 }
 
+/** Waits a moment for the first portrait, so the page doesn't open on empty lines. */
+async function firstFace() {
+  const until = performance.now() + 3000
+  const pause = () => new Promise((done) => setTimeout(done, 40))
+  // The drawings ask for their portraits in their first frames.
+  await pause()
+  await pause()
+  while (ready && awaitsFace() && performance.now() < until) await pause()
+}
+
 function begin(): Promise<void> {
-  const base = import.meta.env.BASE_URL
   const giveUp = () => {
     ready = false
     cancelAnimationFrame(frame)
@@ -212,10 +239,15 @@ function begin(): Promise<void> {
   )
   addEventListener('pointermove', follow, { passive: true })
   addEventListener('resize', () => entries.forEach((e) => e.refresh()))
-  return prepare({ faces: `${base}samples/faces.webp`, relief: `${base}samples/relief.webp` }, giveUp).then(() => {
-    ready = true
-    run()
-  }, giveUp)
+  try {
+    prepare(giveUp)
+  } catch {
+    giveUp()
+    return Promise.resolve()
+  }
+  ready = true
+  run()
+  return firstFace()
 }
 
 /** Can this page draw at all? False once drawing failed, so components can use plain pictures. */
@@ -235,6 +267,7 @@ export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () 
     turn: turns++,
     w: 0,
     h: 0,
+    zoomed: 1,
     refresh() {
       entry.stale = true
     },

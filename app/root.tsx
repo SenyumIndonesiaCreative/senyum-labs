@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
 import './app.css'
 import { SiteFooter } from './components/site-footer'
@@ -34,7 +34,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
         <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
       </head>
-      <body style={{ '--faces': `url("${base}samples/faces.webp")` } as CSSProperties}>
+      <body>
         {children}
         <ScrollRestoration />
         <Scripts />

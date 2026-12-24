@@ -25,7 +25,7 @@ export const id: Messages = {
   people: {
     title: 'Semuanya, tanpa urutan',
     pointer: 'Arahkan ke seseorang untuk melihat karyanya.',
-    touch: 'Gulir pelan-pelan. Setiap orang berubah menjadi karyanya.',
+    touch: 'Gulir pelan-pelan, mereka berubah menjadi karyanya.',
     stir: 'Aduk urutannya',
     filter: 'Tampilkan yang mengerjakan',
     all: 'Semua',
@@ -33,7 +33,7 @@ export const id: Messages = {
     verified: 'terverifikasi',
     search: 'Cari nama',
     clear: 'Hapus nama',
-    count: (n) => `${n} orang`,
+    count: (n) => `${n} orang.`,
     none: 'Belum ada yang bernama itu',
     noneFilter: 'Belum ada yang mengerjakan itu',
     noneBody: 'Coba yang lain, atau tampilkan semua orang lagi.',

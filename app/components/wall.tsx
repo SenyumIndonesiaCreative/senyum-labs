@@ -43,7 +43,14 @@ export function Wall({ posts, label, late }: { posts: Post[]; label: string; lat
       {inRows(posts, rows).map((row, i) => (
         <div className="row" key={i}>
           {row.map((post) => (
-            <Tile key={post.id} post={post} turn={posts.indexOf(post)} seen={seen.current} late={late} />
+            <Tile
+              key={post.id}
+              post={post}
+              turn={posts.indexOf(post)}
+              of={posts.length}
+              seen={seen.current}
+              late={late}
+            />
           ))}
         </div>
       ))}

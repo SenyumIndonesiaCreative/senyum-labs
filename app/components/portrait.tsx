@@ -1,11 +1,11 @@
-import type { CSSProperties } from 'react'
 import type { Person } from '~/data/types'
 import { clamp } from '~/garis/stage'
+import { portraitOf } from '~/lib/media'
 
-/** A person's plain portrait, shown where the lines can't be drawn. Four portraits per row, three rows. */
-export const faceStill = ({ face }: Person): CSSProperties => ({
-  backgroundPosition: `${((face % 4) / 3) * 100}% ${(Math.floor(face / 4) / 2) * 100}%`,
-})
+/** A person's plain portrait, shown where the lines can't be drawn. The name always stands beside it. */
+export const PlainPortrait = ({ person }: { person: Person }) => (
+  <img src={portraitOf(person).photo} alt="" loading="lazy" decoding="async" draggable={false} />
+)
 
 type Rect = [number, number, number, number]
 
@@ -14,7 +14,8 @@ export const standing = (w: number, h: number, x = 0, y = 0): Rect => {
   const side = Math.max(w, h)
   return [x + w / 2, y + h - side / 2, side, side]
 }
-export const cardPitch = (w: number) => clamp(w / 138, 3.6, 5.2)
+/** How far apart the lines are in a frame. */
+export const cardPitch = (w: number) => clamp(w / 72, 2.7, 5.2)
 
 /** Where a portrait stood in the crowd when it was chosen, so it can walk from there to its own page. */
 export interface Lift {

@@ -33,10 +33,13 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Movement eases out with `--ease`. Colour enters a button from where the pointer came in.
 - The first page of a visit opens with one line that bends into the Senyum smile, blinks and becomes the page. Later pages in the same visit only get the line.
 - Everything that comes on screen for the first time arrives: headings climb out of their own line, the rest rises gently, strings are drawn across. Numbers and labels roll over to their next value.
+- The directory is a crowd: as many people as fit, from two in a row on a phone to nine on a wide screen, all in frames of one size. Whoever is pointed at steps forward, and the others lean aside.
 - Pointing at a frame turns the portrait into the person's newest work, shows their batch, and opens the button from a thin line. Their words are on their own page.
 - The check is a small seal with one eye and a Senyum mouth. It turns by one wave, signs itself again and blinks.
 - Going from a frame to a person carries the portrait along. Going back returns to the same spot with the same filter.
 - On a touch screen, a post turns with a swipe and closes when pulled down.
+- Every scene in the opening holds still for about a screen and a half of scrolling, and a hard flick still plays each change at a speed one can follow.
+- Text can't be selected, so nothing gets highlighted while playing with the page. Only the story of a post can, to copy it.
 - With reduced motion, everything changes without movement.
 
 ## The portfolio
@@ -53,11 +56,16 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 | `app/garis/engine.ts` | The drawing itself |
 | `app/garis/stage.ts` | The one loop that decides which canvases to draw, and when |
 | `app/garis/loader.ts` | The greeting |
+| `app/lib/crowd.ts` | How the crowd makes room |
 | `app/lib/arrive.ts` | How things arrive. Use `<Rise>` for headings, and `className="up" ref={arrive}` for the rest |
 | `app/lib/motion.ts` | Page changes, long scrolls, and the movement all buttons share |
 | `app/garis.css` | All styles. Class names match the concept, so design changes can be compared and carried over |
 
 Nothing may stay hidden when a script fails: `root.tsx` shows the whole page after five seconds if the app has not started, and without scripts at once.
+
+## Many people
+
+Expect about forty new people a year. Every person has a portrait and a relief of their own, fetched when their frame comes near. The graphics card keeps at most 72 of them, frames far away give their memory back, and resting frames are redrawn less often when many are on screen. Styles that change on every frame, such as `--lag`, are set on the cards themselves and never inherited.
 
 Without WebGL the site shows plain portraits and pictures, and the opening becomes a normal page. When a picture can't be read by the lines, it appears as a plain picture. When it can't load at all, the frame says so and the window links to the file.
 

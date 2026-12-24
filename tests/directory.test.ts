@@ -14,7 +14,7 @@ describe('equal visibility', () => {
   })
 
   it('gives everyone a fair chance at the first place', () => {
-    const runs = 12_000
+    const runs = 72_000
     const first = new Map<string, number>()
     for (let seed = 0; seed < runs; seed++) {
       const u = shuffle(people, seed)[0]!.username
@@ -22,13 +22,13 @@ describe('equal visibility', () => {
     }
     const fair = runs / people.length
     for (const p of people) {
-      expect(first.get(p.username)).toBeGreaterThan(fair * 0.85)
-      expect(first.get(p.username)).toBeLessThan(fair * 1.15)
+      expect(first.get(p.username)).toBeGreaterThan(fair * 0.9)
+      expect(first.get(p.username)).toBeLessThan(fair * 1.1)
     }
   })
 
   it('has no field that could rank people', () => {
-    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'batch', 'face']
+    const allowed = ['username', 'name', 'intro', 'introLang', 'disciplines', 'batch']
     for (const p of people) expect(allowed).toEqual(expect.arrayContaining(Object.keys(p)))
   })
 

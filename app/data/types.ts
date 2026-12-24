@@ -5,6 +5,8 @@ export type Lang = 'id' | 'en'
 export interface Discipline {
   id: string
   name: Record<Lang, string>
+  /** For the frames in the directory, where every line has to fit. */
+  short?: Record<Lang, string>
 }
 
 export interface PersonDiscipline {
@@ -28,8 +30,6 @@ export interface Person {
    * One line on their frame. Never sort, filter or group people by it.
    */
   batch: number | 'home'
-  /** The person's place in the two portrait sheets that the lines are drawn from. */
-  face: number
 }
 
 /**

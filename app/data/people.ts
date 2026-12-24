@@ -12,9 +12,9 @@ export const people: Person[] = [
     introLang: 'en',
     disciplines: [
       { id: 'photography', verified: true },
+      { id: 'video', verified: false },
     ],
     batch: 7,
-    face: 0,
   },
   {
     username: 'bagas-wirayudha',
@@ -26,7 +26,6 @@ export const people: Person[] = [
       { id: 'motion-graphics', verified: false },
     ],
     batch: 5,
-    face: 1,
   },
   {
     username: 'citra-maharani',
@@ -37,7 +36,6 @@ export const people: Person[] = [
       { id: 'graphic-design', verified: true },
     ],
     batch: 8,
-    face: 2,
   },
   {
     username: 'dimas-anggoro',
@@ -49,7 +47,6 @@ export const people: Person[] = [
       { id: 'graphic-design', verified: false },
     ],
     batch: 9,
-    face: 3,
   },
   {
     username: 'eka-lestari',
@@ -61,7 +58,6 @@ export const people: Person[] = [
       { id: 'photography', verified: true },
     ],
     batch: 'home',
-    face: 4,
   },
   {
     username: 'fajar-nugroho',
@@ -73,7 +69,6 @@ export const people: Person[] = [
       { id: 'video', verified: false },
     ],
     batch: 7,
-    face: 5,
   },
   {
     username: 'gita-ayuningtyas',
@@ -85,7 +80,6 @@ export const people: Person[] = [
       { id: 'graphic-design', verified: true },
     ],
     batch: 6,
-    face: 6,
   },
   {
     username: 'intan-permatasari',
@@ -96,7 +90,6 @@ export const people: Person[] = [
       { id: 'graphic-design', verified: false },
     ],
     batch: 9,
-    face: 7,
   },
   {
     username: 'kirana-dewi',
@@ -107,7 +100,6 @@ export const people: Person[] = [
       { id: 'motion-graphics', verified: true },
     ],
     batch: 5,
-    face: 8,
   },
   {
     username: 'made-suarjana',
@@ -119,7 +111,6 @@ export const people: Person[] = [
       { id: 'video', verified: false },
     ],
     batch: 'home',
-    face: 9,
   },
   {
     username: 'raka-mahendra',
@@ -130,7 +121,6 @@ export const people: Person[] = [
       { id: 'video', verified: false },
     ],
     batch: 8,
-    face: 10,
   },
   {
     username: 'salma-nuraini',
@@ -142,7 +132,260 @@ export const people: Person[] = [
       { id: 'motion-graphics', verified: false },
     ],
     batch: 'home',
-    face: 11,
+  },
+  {
+    username: 'rizky-ramadhan',
+    name: 'Rizky Ramadhan',
+    intro: 'I look for the quiet minute before everyone arrives.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'photography', verified: true },
+    ],
+    batch: 1,
+  },
+  {
+    username: 'nabila-zahra',
+    name: 'Nabila Zahra',
+    intro: 'Memotret orang yang sedang sibuk dengan dunianya sendiri.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'photography', verified: false },
+      { id: 'video', verified: true },
+    ],
+    batch: 5,
+  },
+  {
+    username: 'bayu-segara',
+    name: 'Bayu Segara',
+    intro: 'One lens, one jacket, and far too many snacks in my bag.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'photography', verified: true },
+      { id: 'graphic-design', verified: true },
+    ],
+    batch: 9,
+  },
+  {
+    username: 'mei-lestari',
+    name: 'Mei Lestari',
+    intro: 'Handheld, but only when the story is out of breath.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'video', verified: true },
+    ],
+    batch: 2,
+  },
+  {
+    username: 'dodi-kurniawan',
+    name: 'Dodi Kurniawan',
+    intro: 'Merekam hal kecil sampai terasa seperti film panjang.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'video', verified: false },
+    ],
+    batch: 6,
+  },
+  {
+    username: 'ayu-wulandari',
+    name: 'Ayu Wulandari',
+    intro: 'I film slowly and design quickly. It evens out in the end.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'video', verified: true },
+      { id: 'graphic-design', verified: true },
+    ],
+    batch: 10,
+  },
+  {
+    username: 'yosef-wenda',
+    name: 'Yosef Wenda',
+    intro: 'Letters first, colours later, and coffee in between.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'graphic-design', verified: true },
+      { id: 'photography', verified: false },
+    ],
+    batch: 3,
+  },
+  {
+    username: 'vania-halim',
+    name: 'Vania Halim',
+    intro: 'Mengumpulkan suara yang biasanya tidak didengar siapa pun.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'sound', verified: false },
+      { id: 'video', verified: true },
+    ],
+    batch: 7,
+  },
+  {
+    username: 'arya-wibisono',
+    name: 'Arya Wibisono',
+    intro: 'I make still things change their minds, one frame at a time.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'motion-graphics', verified: true },
+      { id: 'graphic-design', verified: true },
+    ],
+    batch: 11,
+  },
+  {
+    username: 'hana-safitri',
+    name: 'Hana Safitri',
+    intro: 'Suka kertas, tinta, dan warna yang tidak sengaja bertabrakan.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'graphic-design', verified: true },
+      { id: 'motion-graphics', verified: false },
+    ],
+    batch: 'home',
+  },
+  {
+    username: 'andi-baso',
+    name: 'Andi Baso',
+    intro: 'Small brands, big shapes, and some very patient clients.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'graphic-design', verified: false },
+    ],
+    batch: 8,
+  },
+  {
+    username: 'maria-wanggai',
+    name: 'Maria Wanggai',
+    intro: 'Membuat bentuk sederhana berjalan, jatuh, lalu tertawa.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'motion-graphics', verified: true },
+    ],
+    batch: 1,
+  },
+  {
+    username: 'cindy-paramitha',
+    name: 'Cindy Paramitha',
+    intro: 'I photograph hands, because faces already get enough love.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'photography', verified: true },
+    ],
+    batch: 5,
+  },
+  {
+    username: 'kevin-adiputra',
+    name: 'Kevin Adiputra',
+    intro: 'Belajar sabar dari cahaya yang selalu datang terlambat.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'photography', verified: false },
+      { id: 'video', verified: true },
+    ],
+    batch: 9,
+  },
+  {
+    username: 'aisyah-nur',
+    name: 'Aisyah Nur',
+    intro: 'Cats, corners and signs. I walk a lot and look up often.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'photography', verified: true },
+      { id: 'graphic-design', verified: true },
+    ],
+    batch: 2,
+  },
+  {
+    username: 'adrian-tanuwijaya',
+    name: 'Adrian Tanuwijaya',
+    intro: 'I film people who are very good at something ordinary.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'video', verified: true },
+    ],
+    batch: 6,
+  },
+  {
+    username: 'sekar-ayuningrum',
+    name: 'Sekar Ayuningrum',
+    intro: 'Selalu datang paling pagi, demi cahaya dan gorengan hangat.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'video', verified: false },
+    ],
+    batch: 10,
+  },
+  {
+    username: 'damar-jati',
+    name: 'Damar Jati',
+    intro: 'I like long shots, short sentences and loud posters.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'video', verified: true },
+      { id: 'graphic-design', verified: true },
+    ],
+    batch: 3,
+  },
+  {
+    username: 'jessica-tanoto',
+    name: 'Jessica Tanoto',
+    intro: 'I make posters that still look nice after the event is over.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'graphic-design', verified: true },
+      { id: 'photography', verified: false },
+    ],
+    batch: 7,
+  },
+  {
+    username: 'steven-gunadi',
+    name: 'Steven Gunadi',
+    intro: 'Hujan, pasar, kereta. Buat saya semuanya punya irama.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'sound', verified: false },
+      { id: 'video', verified: true },
+    ],
+    batch: 11,
+  },
+  {
+    username: 'nurul-hidayah',
+    name: 'Nurul Hidayah',
+    intro: 'Loops you can look at for just a little too long.',
+    introLang: 'en',
+    disciplines: [
+      { id: 'motion-graphics', verified: true },
+      { id: 'graphic-design', verified: true },
+    ],
+    batch: 4,
+  },
+  {
+    username: 'agus-darmawan',
+    name: 'Agus Darmawan',
+    intro: 'Merapikan hal yang ramai tanpa menghilangkan rasanya.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'graphic-design', verified: true },
+      { id: 'motion-graphics', verified: false },
+    ],
+    batch: 8,
+  },
+  {
+    username: 'kadek-sasmita',
+    name: 'Kadek Sasmita',
+    intro: 'Menyusun huruf sampai terasa seperti suara orang rumah.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'graphic-design', verified: false },
+    ],
+    batch: 1,
+  },
+  {
+    username: 'yohanes-tukan',
+    name: 'Yohanes Tukan',
+    intro: 'Dua belas gambar dalam sedetik, sisanya hanya kesabaran.',
+    introLang: 'id',
+    disciplines: [
+      { id: 'motion-graphics', verified: true },
+    ],
+    batch: 5,
   },
 ]
 

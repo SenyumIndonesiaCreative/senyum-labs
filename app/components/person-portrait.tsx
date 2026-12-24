@@ -1,9 +1,11 @@
 import { useRef, type RefObject } from 'react'
 import type { Person } from '~/data/types'
+import { faceState } from '~/garis/engine'
 import { calm, clamp, lerp, pointerMoving, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { isAwake } from '~/lib/arrive'
-import { faceStill, type Lift } from './portrait'
+import { portraitOf } from '~/lib/media'
+import { PlainPortrait, type Lift } from './portrait'
 
 interface Props {
   person: Person
@@ -20,9 +22,13 @@ export function PersonPortrait({ person, side, from }: Props) {
     (): Scene => {
       let loose = calm.matches ? 0 : from ? 0.45 : 0.95
       let way = from && !calm.matches ? 1 : 0
+      let seen = false
+      const face = portraitOf(person)
       return {
-        step(dt) {
-          if (!isAwake()) return true
+        step(dt, view) {
+          if (faceState(face) !== 'ready' || !isAwake()) return true
+          if (!seen) view.refresh()
+          seen = true
           const before = loose + way
           loose = Math.max(0, loose - dt / 1.9)
           way = Math.max(0, way - dt / 1.35)
@@ -52,7 +58,7 @@ export function PersonPortrait({ person, side, from }: Props) {
             stir: tall ? 70 : 120,
             loose: span(loose, 0, 1),
             a: {
-              face: person.face,
+              face,
               rect: place.map((v, i) => lerp(v, from?.rect[i] ?? v, k)) as [number, number, number, number],
             },
           })
@@ -63,7 +69,9 @@ export function PersonPortrait({ person, side, from }: Props) {
   )
   return (
     <div className="air">
-      <div className="sheet" style={faceStill(person)} />
+      <div className="sheet">
+        <PlainPortrait person={person} />
+      </div>
       <canvas ref={canvas} aria-hidden="true" />
     </div>
   )

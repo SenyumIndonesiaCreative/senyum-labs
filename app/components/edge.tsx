@@ -22,7 +22,8 @@ function flow(dt: number) {
   const drift = `${(pace * 13).toFixed(1)}px`
   if (drift !== lag) {
     lag = drift
-    document.querySelector<HTMLElement>('.grid')?.style.setProperty('--lag', drift)
+    // On each card rather than on the grid, or the browser would look at every element in every card again.
+    document.querySelectorAll<HTMLElement>('.card').forEach((card) => card.style.setProperty('--lag', drift))
   }
   edges.forEach((put) => put(bend))
 }

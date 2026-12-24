@@ -23,9 +23,18 @@
   min-width: 0;
   -webkit-tap-highlight-color: transparent;
 }
+/* No text highlight while playing with the page. Only the story of a post can be selected, to copy it. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.words,
+input {
+  -webkit-user-select: text;
+  user-select: text;
+}
 ::selection {
-  background: var(--sun);
-  color: var(--ink);
+  background: rgb(20 20 18/0.12);
 }
 html {
   background: var(--paper);
@@ -439,7 +448,7 @@ button:focus-visible {
 
 /* the opening: one tall scroll, one drawing that keeps changing */
 .story {
-  height: 520vh;
+  height: 950vh;
   position: relative;
 }
 .stage {
@@ -472,6 +481,7 @@ button:focus-visible {
   font-size: clamp(40px, 5.6vw, 88px);
 }
 .say p {
+  text-wrap: pretty;
   margin-top: 22px;
   max-width: 44ch;
   font-size: clamp(17px, 1.35vw, 20px);
@@ -537,6 +547,10 @@ html:not(.live) canvas:not(.loader) {
 .people {
   padding: clamp(80px, 11vw, 170px) var(--pad) clamp(80px, 10vw, 150px);
 }
+/* On its own page the crowd starts right under the menu. */
+main > .people:first-child {
+  padding-top: clamp(80px, 8vw, 124px);
+}
 .people > .top {
   display: flex;
   flex-wrap: wrap;
@@ -544,14 +558,16 @@ html:not(.live) canvas:not(.loader) {
   justify-content: space-between;
   gap: 28px;
 }
-.people h1,
-.people h2,
 .rules h2 {
   font-size: clamp(40px, 6.2vw, 100px);
   max-width: 11ch;
 }
+.people h1,
+.people h2 {
+  font-size: clamp(34px, 4.3vw, 74px);
+}
 .people .top p {
-  margin-top: 18px;
+  margin-top: 12px;
   color: var(--soft);
   font-size: 18px;
 }
@@ -559,10 +575,25 @@ html:not(.live) canvas:not(.loader) {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 18px 34px;
-  margin: clamp(34px, 4vw, 60px) 0 clamp(26px, 2.4vw, 40px);
+  gap: 0 34px;
+  margin: 4px 0 clamp(16px, 1.6vw, 26px);
 }
-.tools .legend,
+@media (max-width: 1180px) {
+  .tools {
+    margin-top: 14px;
+  }
+}
+.find label,
+.only {
+  white-space: nowrap;
+}
+.also {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 34px;
+}
 .tools .find label {
   font-size: 15px;
   color: var(--soft);
@@ -806,37 +837,116 @@ html:not(.live) canvas:not(.loader) {
   }
 }
 .tally {
-  color: var(--soft);
-  font-size: 15px;
-  margin-bottom: 16px;
-  min-height: 1.5em;
+  color: var(--ink);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+@property --lag {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+/* a crowd: as many people as fit, all in frames of the same size, and every other column hangs a little lower */
 .grid {
+  --n: 6;
+  --step: clamp(16px, 2.3vw, 40px);
+  --round: clamp(20px, 1.75vw, 28px);
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(16px, 3.6vw, 60px);
-  padding-bottom: clamp(0px, 6vw, 96px);
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: clamp(10px, 1.05vw, 18px);
+  padding-bottom: var(--step);
 }
 .card {
+  --odd: 0;
+  container-type: inline-size;
   position: relative;
   display: block;
-  aspect-ratio: 1/1.02;
+  aspect-ratio: 1/1.04;
   border-radius: var(--round);
-  transform: translateY(calc(var(--lag, 0px) * -0.35));
+  transform: translateY(calc(var(--odd) * var(--step) + var(--lag, 0px) * (var(--odd) * 1.35 - 0.35)));
   transition:
     border-radius 0.8s var(--ease),
-    scale 0.7s var(--ease),
+    scale 0.8s var(--ease),
+    translate 0.8s var(--ease),
+    z-index 0.5s,
     var(--ring);
   overflow: hidden;
   color: #fff;
   text-decoration: none;
   background: var(--hair);
   isolation: isolate;
+  z-index: 0;
 }
-.card:nth-child(even) {
-  transform: translateY(calc(clamp(0px, 6vw, 96px) + var(--lag, 0px)));
+@media (min-width: 1800px) {
+  .grid {
+    --n: 9;
+  }
+  .card:nth-child(9n + 2),
+  .card:nth-child(9n + 4),
+  .card:nth-child(9n + 6),
+  .card:nth-child(9n + 8) {
+    --odd: 1;
+  }
+}
+@media (min-width: 1560px) and (max-width: 1799.98px) {
+  .grid {
+    --n: 8;
+  }
+  .card:nth-child(2n) {
+    --odd: 1;
+  }
+}
+@media (min-width: 1300px) and (max-width: 1559.98px) {
+  .grid {
+    --n: 7;
+  }
+  .card:nth-child(7n + 2),
+  .card:nth-child(7n + 4),
+  .card:nth-child(7n + 6) {
+    --odd: 1;
+  }
+}
+@media (min-width: 1060px) and (max-width: 1299.98px) {
+  .grid {
+    --n: 6;
+  }
+  .card:nth-child(2n) {
+    --odd: 1;
+  }
+}
+@media (min-width: 860px) and (max-width: 1059.98px) {
+  .grid {
+    --n: 5;
+  }
+  .card:nth-child(5n + 2),
+  .card:nth-child(5n + 4) {
+    --odd: 1;
+  }
+}
+@media (min-width: 620px) and (max-width: 859.98px) {
+  .grid {
+    --n: 4;
+  }
+  .card:nth-child(2n) {
+    --odd: 1;
+  }
+}
+@media (min-width: 460px) and (max-width: 619.98px) {
+  .grid {
+    --n: 3;
+  }
+  .card:nth-child(3n + 2) {
+    --odd: 1;
+  }
+}
+@media (max-width: 459.98px) {
+  .grid {
+    --n: 2;
+  }
+  .card:nth-child(2n) {
+    --odd: 1;
+  }
 }
 .card.going {
   position: absolute;
@@ -845,11 +955,27 @@ html:not(.live) canvas:not(.loader) {
   pointer-events: none;
 }
 .card:active {
-  scale: 0.982;
+  scale: 0.97;
 }
 .card.on,
 .card:focus-visible {
-  border-radius: calc(var(--round) * 1.9);
+  border-radius: calc(var(--round) * 1.35);
+}
+/* the one you point at steps forward, and the others make room (crowd.ts) */
+@media (hover: hover) and (pointer: fine) {
+  .card.on {
+    scale: var(--big, 1.28);
+    z-index: 5;
+    transition:
+      border-radius 0.8s var(--ease),
+      scale 0.8s var(--ease),
+      translate 0.8s var(--ease),
+      z-index 0s,
+      var(--ring);
+  }
+  .card.on:active {
+    scale: calc(var(--big, 1.28) - 0.05);
+  }
 }
 .card:focus-visible {
   outline-color: var(--ink);
@@ -858,7 +984,6 @@ html:not(.live) canvas:not(.loader) {
 .sheet {
   position: absolute;
   inset: 0;
-  background: var(--faces) 0 0/400% 300%;
 }
 .card .sheet::after {
   content: "";
@@ -875,13 +1000,23 @@ html:not(.live) canvas:not(.loader) {
 .live .card .sheet::after {
   display: none;
 }
-.live .sheet {
-  background: none;
+.sheet img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.live .sheet:not(.plain) img {
+  display: none;
+}
+.live .sheet.plain ~ canvas,
+.live .sheet.plain canvas {
+  visibility: hidden;
 }
 .meta {
   position: absolute;
   inset: auto 0 0;
-  padding: clamp(16px, 2vw, 32px);
+  padding: clamp(11px, 6.4cqi, 28px);
   z-index: 1;
 }
 .meta > * {
@@ -902,20 +1037,25 @@ html:not(.live) canvas:not(.loader) {
   transition: none;
 }
 .meta h3 {
-  font-size: clamp(24px, 2.7vw, 42px);
+  font-size: clamp(16.5px, 8.9cqi, 38px);
 }
 .does {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
-  font-size: 15px;
+  gap: 1px clamp(8px, 4cqi, 16px);
+  font-size: clamp(12px, 5.7cqi, 15px);
+  line-height: 1.45;
   font-weight: 500;
-  margin-bottom: 8px;
+  margin-bottom: clamp(3px, 2cqi, 8px);
 }
 .does li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+}
+.does .tick {
+  width: clamp(15px, 7.4cqi, 20px);
+  height: clamp(15px, 7.4cqi, 20px);
 }
 .tick {
   width: 20px;
@@ -981,8 +1121,8 @@ html:not(.live) canvas:not(.loader) {
 /* The batch comes into focus where it stands, and the button opens up from a thin line. */
 .batch {
   height: 0;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: clamp(12.5px, 6cqi, 16px);
+  line-height: 20px;
   opacity: 0;
   filter: blur(7px);
   visibility: hidden;
@@ -999,8 +1139,9 @@ html:not(.live) canvas:not(.loader) {
   max-width: 100%;
   min-height: 0;
   height: 0;
-  padding: 0 22px 0 24px;
-  gap: 16px;
+  padding: 0 clamp(13px, 7cqi, 22px) 0 clamp(15px, 8cqi, 24px);
+  gap: clamp(8px, 5cqi, 16px);
+  font-size: clamp(13px, 6.3cqi, 17px);
   background: var(--sun);
   color: var(--ink);
   opacity: 0;
@@ -1040,8 +1181,8 @@ html:not(.live) canvas:not(.loader) {
 }
 .card.on .batch,
 .card:focus-visible .batch {
-  height: 24px;
-  margin-top: 8px;
+  height: 20px;
+  margin-top: clamp(2px, 1.6cqi, 8px);
   opacity: 1;
   filter: none;
   transform: none;
@@ -1050,8 +1191,8 @@ html:not(.live) canvas:not(.loader) {
 }
 .card.on .go,
 .card:focus-visible .go {
-  height: 48px;
-  margin-top: 16px;
+  height: clamp(34px, 17cqi, 48px);
+  margin-top: clamp(7px, 4.4cqi, 16px);
   opacity: 1;
   visibility: visible;
 }
@@ -1582,6 +1723,32 @@ html.held {
   height: 4px;
   opacity: 1;
 }
+.at.many {
+  position: relative;
+  width: clamp(76px, 9vw, 128px);
+  height: 4px;
+  margin: 0 8px;
+  padding: 0;
+}
+.at.many::before {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  border-radius: 9px;
+  background: var(--ink);
+  opacity: 0.22;
+}
+.at b {
+  --long: max(16px, 100%/var(--of));
+  position: absolute;
+  top: 0;
+  left: calc((100% - var(--long)) * var(--at));
+  width: var(--long);
+  height: 4px;
+  border-radius: 9px;
+  background: var(--ink);
+  transition: left 0.8s var(--ease);
+}
 .post.in .foothold {
   animation: rise 0.9s 0.42s var(--ease) backwards;
 }
@@ -1629,6 +1796,7 @@ html.held {
   }
 }
 .give {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -1849,9 +2017,20 @@ html.held {
     right: auto;
     left: var(--pad);
   }
+  .also {
+    flex-direction: row-reverse;
+  }
   .find {
+    flex: 1 1 130px;
+    width: auto;
     margin-left: 0;
-    width: 100%;
+  }
+  .only {
+    flex: none;
+  }
+  .tools .find label,
+  .find input {
+    font-size: 21px;
   }
   .tools > :first-child {
     width: 100%;
@@ -1965,18 +2144,34 @@ html.held {
   .foot.slim {
     padding: 14px 18px 22px;
   }
-}
-/* One column of people, but only where two would be too narrow. */
-@media (max-width: 599px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .card,
-  .card:nth-child(even) {
-    transform: none;
-  }
   .card {
-    aspect-ratio: 1/1.12;
+    aspect-ratio: 1/1.1;
+  }
+  .people > .top {
+    flex-wrap: nowrap;
+    align-items: start;
+    gap: 16px;
+  }
+  .stir {
+    flex: none;
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    margin-top: 4px;
+  }
+  .stir .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tools {
+    margin-top: 10px;
+    gap: 6px 24px;
+  }
+  .also {
+    gap: 12px 24px;
   }
 }
 ::view-transition {
@@ -2058,7 +2253,7 @@ html:not([data-go])::view-transition-new(root) {
     display: none;
   }
   .for-touch {
-    display: block;
+    display: inline;
   }
 }
 

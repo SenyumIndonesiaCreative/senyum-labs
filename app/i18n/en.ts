@@ -25,7 +25,7 @@ export const en = {
   people: {
     title: 'Everyone, in no particular order',
     pointer: 'Point at someone to see what they have been making.',
-    touch: 'Scroll slowly. Each person turns into something they made.',
+    touch: 'Scroll slowly, and they turn into their work.',
     stir: 'Stir the order',
     filter: 'Show people who do',
     all: 'Everything',
@@ -33,7 +33,7 @@ export const en = {
     verified: 'verified',
     search: 'Find by name',
     clear: 'Clear the name',
-    count: (n: number) => (n === 1 ? '1 person' : `${n} people`),
+    count: (n: number) => (n === 1 ? '1 person.' : `${n} people.`),
     none: 'Nobody by that name yet',
     noneFilter: 'Nobody here does that yet',
     noneBody: 'Try something else, or show everyone again.',

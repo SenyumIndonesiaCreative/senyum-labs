@@ -25,7 +25,10 @@ function watch(el: Element) {
         if (!isIntersecting) continue
         const n = row.get(target.parentElement) ?? 0
         row.set(target.parentElement, n + 1)
-        enter(target as HTMLElement, n * 80 + Number((target as HTMLElement).dataset?.late ?? 0))
+        enter(
+          target as HTMLElement,
+          n * (changes.length > 10 ? 36 : 80) + Number((target as HTMLElement).dataset?.late ?? 0),
+        )
       }
     },
     { rootMargin: '0px 0px -4% 0px' },

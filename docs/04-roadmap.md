@@ -31,6 +31,6 @@ DPT chose the Satu Garis concept and asked to move on (2026-12-23), so this phas
 Left for later on purpose:
 
 - Smiles on a post count for the open page only. Saving them is Phase 5.
-- Phase 3: each real person needs a front-facing photo on a plain light background, and the build must turn those into the two portrait sheets.
+- Phase 3: each real person needs a front-facing photo on a plain light background, and the build must turn each into a portrait and a relief (see `app/lib/media/sample.ts`).
 - Phase 4: several pictures in one post, video playback in the window, and pictures that aren't square shown whole.
 - Phase 4: Google may refuse to let the lines read a Drive picture. `/drive-test` now checks this too. If it refuses, posts appear as plain pictures, which already works.

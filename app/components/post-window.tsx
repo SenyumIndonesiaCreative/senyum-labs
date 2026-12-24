@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react'
 import { disciplineName } from '~/data/disciplines'
 import type { Person, Post } from '~/data/types'
 import { cover, pictureState } from '~/garis/engine'
@@ -148,6 +156,24 @@ interface Props {
   onTurn: (post: Post) => void
   onClose: () => void
   onGone: () => void
+}
+
+/** Where the open post is among the others: a short line for each, or one thin line with a piece that slides along it. */
+function Place({ at, of }: { at: number; of: number }) {
+  if (of > 8) {
+    return (
+      <div className="at many" aria-hidden="true" style={{ '--at': at / (of - 1), '--of': of } as CSSProperties}>
+        <b />
+      </div>
+    )
+  }
+  return (
+    <div className="at" aria-hidden="true">
+      {Array.from({ length: of }, (_, i) => (
+        <i key={i} className={i === at ? 'on' : undefined} />
+      ))}
+    </div>
+  )
 }
 
 /** One post, opened over the page: its picture, its story, and what it was made with. */
@@ -378,12 +404,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
                 <button type="button" className="orb" aria-label={t.post.previous} onClick={() => turn(-1)}>
                   <Sign of="back" />
                 </button>
-                {/* One short line per post. The thick one is the post on screen. */}
-                <div className="at" aria-hidden="true">
-                  {posts.map((p) => (
-                    <i key={p.id} className={p === post ? 'on' : undefined} />
-                  ))}
-                </div>
+                <Place at={posts.indexOf(post)} of={posts.length} />
                 <button type="button" className="orb" aria-label={t.post.next} onClick={() => turn(1)}>
                   <Sign of="on" />
                 </button>

@@ -1,5 +1,5 @@
 import { drive } from './drive'
-import { sample, samples } from './sample'
+import { portraitOf, sample, samples } from './sample'
 import type { MediaProvider, MediaRef } from './types'
 
 const providers: Record<string, MediaProvider> = { [drive.id]: drive, [samples.id]: samples }
@@ -19,5 +19,6 @@ export function picture(ref: MediaRef): readonly string[] {
   return urls
 }
 
-export { drive, sample }
+export { drive, portraitOf, sample }
+export type { Portrait } from './sample'
 export type * from './types'

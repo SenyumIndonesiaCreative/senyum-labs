@@ -17,12 +17,21 @@ export interface FromWall {
 
 const madeWith = (post: Post) => [...post.gear, ...post.software].join(', ')
 
+interface Props {
+  post: Post
+  /** Which one it is, of how many. */
+  turn: number
+  of: number
+  seen: Set<string>
+  late: number
+}
+
 /**
  * One post on the wall: only the picture. Pointing at it, or holding it on a
  * touch screen, shows the client and what it was made with. Opening it tells
  * the story.
  */
-export function Tile({ post, turn, seen, late }: { post: Post; turn: number; seen: Set<string>; late: number }) {
+export function Tile({ post, turn, of, seen, late }: Props) {
   const { lang, t } = useLanguage()
   const tile = useRef<HTMLAnchorElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -36,7 +45,7 @@ export function Tile({ post, turn, seen, late }: { post: Post; turn: number; see
   useScene(
     canvas,
     (): Scene => {
-      let f = -turn * 0.1 - (late ? 0.3 : 0)
+      let f = -turn * Math.min(0.1, 0.8 / of) - (late ? 0.3 : 0)
       let over = seen.has(post.id)
       const work = picture(post.media[0])
       const finish = () => {

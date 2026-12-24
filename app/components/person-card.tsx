@@ -1,20 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router'
-import { disciplineName } from '~/data/disciplines'
+import { shortName } from '~/data/disciplines'
 import type { Person } from '~/data/types'
-import { cover, pictureState } from '~/garis/engine'
-import { calm, clamp, hovers, lerp, pointerMoving, span, type Scene } from '~/garis/stage'
+import { cover, faceState, pictureState } from '~/garis/engine'
+import { calm, clamp, hovers, pointerMoving, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
-import { picture } from '~/lib/media'
+import { GROW, leaveCrowd, makeRoom } from '~/lib/crowd'
+import { picture, portraitOf } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { Sign, Tick } from './icons'
-import { cardPitch, faceStill, liftFrom, standing } from './portrait'
+import { cardPitch, liftFrom, PlainPortrait, standing } from './portrait'
 
 const newestPicture = (p: Person) => {
   const post = publishedPosts(p.username)[0]
   return post && picture(post.media[0])
+}
+
+/** How long a pointer has to stay before its frame opens. Passing over is not pointing. */
+const PAUSE = 50
+
+/** Is it on screen, or nearly? */
+const inSight = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect()
+  return r.bottom > -innerHeight * 0.1 && r.top < innerHeight * 1.1
 }
 
 /**
@@ -32,12 +42,35 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
   const [named, setNamed] = useState(person)
   const now = useRef({ from: person, to: person, flow: 0 })
 
+  const asked = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const open = (on: boolean) => {
+    clearTimeout(asked.current)
+    const el = card.current!
+    el.classList.toggle('on', on)
+    if (!hovers.matches || calm.matches) return
+    if (on) makeRoom(el)
+    else leaveCrowd(el)
+  }
+  useEffect(() => {
+    const el = card.current!
+    return () => {
+      clearTimeout(asked.current)
+      leaveCrowd(el)
+    }
+  }, [])
+
   useEffect(() => {
     if (now.current.to === person) return
+    open(false)
+    // Nobody sees the change in a frame that is far away, or without movement.
+    if (calm.matches || !inSight(card.current!)) {
+      now.current = { from: person, to: person, flow: 0 }
+      setNamed(person)
+      return
+    }
     now.current = { from: now.current.to, to: person, flow: 0 }
-    card.current?.classList.remove('on')
-    const flow = setTimeout(() => (now.current.flow = 0.0001), calm.matches ? 0 : (turn % 6) * 70)
-    const swap = setTimeout(() => setNamed(person), calm.matches ? 0 : 520 + (turn % 6) * 70)
+    const flow = setTimeout(() => (now.current.flow = 0.0001), (turn % 7) * 60)
+    const swap = setTimeout(() => setNamed(person), 520 + (turn % 7) * 60)
     return () => {
       clearTimeout(flow)
       clearTimeout(swap)
@@ -59,67 +92,91 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
   useScene(
     canvas,
     (): Scene => {
-      let shown = 0
-      // The lines settle into the face when it is first seen.
-      let born = calm.matches ? 0 : 1
       const el = card.current!
+      const sheet = el.querySelector('.sheet')!
+      let shown = 0
+      // The lines settle into the face when it is first seen, or when it comes back after a while.
+      let born = 1
+      let drawn: Person | undefined
+      let tall = 0
       return {
         step(dt, view) {
-          if (!el.classList.contains('in')) return false
-          const fresh = born > 0
-          born = Math.max(0, born - dt / 1.5)
-          if (!hovers.matches) {
-            const r = el.getBoundingClientRect()
-            const y = (r.top + r.height / 2) / innerHeight
-            el.classList.toggle('on', y < 0.47 && y > -0.6)
-          }
           const s = now.current
+          // While someone new is on their way, the one before stays.
+          const come = faceState(portraitOf(s.to))
+          const here = faceState(portraitOf(s.from))
+          sheet.classList.toggle('plain', here === 'failed')
+          if (here !== 'ready') {
+            born = 1
+            return false
+          }
+          if (!el.classList.contains('in')) return false
+          // Someone else may have moved in without any movement. That needs a new drawing too.
+          const changed = drawn !== s.from
+          drawn = s.from
+          const fresh = born > 0
+          born = calm.matches ? 0 : Math.max(0, born - dt / 1.5)
+          // On a touch screen, the row being read turns into work, one row at a time.
+          if (!hovers.matches) {
+            const middle = el.parentElement!.getBoundingClientRect().top + el.offsetTop + el.offsetHeight / 2
+            el.classList.toggle('on', Math.abs(middle - innerHeight * 0.44) <= el.offsetHeight / 2 + 6)
+          }
           const work = newestPicture(s.to)
           const moving = s.from !== s.to
-          const wanted =
-            !moving && born < 0.4 && !!work && (el.classList.contains('on') || el.matches(':focus-visible'))
-          if (wanted && pictureState(work) !== 'ready') return fresh
+          const wanted = !moving && born < 0.4 && !!work && el.classList.contains('on')
+          if (wanted && pictureState(work, 512) !== 'ready') return fresh || changed
           const before = shown
-          shown = calm.matches ? Number(wanted) : clamp(shown + (wanted ? dt / 1.15 : -dt / 0.8))
-          if (s.flow && !shown) {
+          shown = calm.matches ? Number(wanted) : clamp(shown + (wanted ? dt : -dt / 0.7))
+          // The one in front is shown larger, so it is drawn larger too.
+          view.zoomed = hovers.matches && !calm.matches && (shown || wanted) ? 1 + GROW / view.w : 1
+          if (s.flow && !shown && come !== 'loading') {
             s.flow += dt / 1.7
-            if (s.flow >= 1 || calm.matches) {
+            if (s.flow >= 1) {
               s.flow = 0
               s.from = s.to
               view.refresh()
             }
           }
-          return fresh || shown !== before || s.flow > 0 || (shown < 1 && pointerMoving() && el.matches(':hover'))
+          const grew = tall !== (tall = words.current!.offsetHeight)
+          return (
+            fresh ||
+            changed ||
+            grew ||
+            shown !== before ||
+            s.flow > 0 ||
+            (shown < 1 && pointerMoving() && el.classList.contains('on'))
+          )
         },
         paint(view) {
           const { w, h } = view
           const { from, to, flow } = now.current
           const rect = standing(w, h)
-          const pitch = cardPitch(w)
+          const base = {
+            pitch: cardPitch(w),
+            foot: 1,
+            // The shade follows the height of the words.
+            footAt: clamp(0.73 - tall / h, 0.04, 0.47),
+          }
+          const face = portraitOf(from)
           const work = newestPicture(from)
           if (from !== to && !shown) {
             view.draw({
-              pitch,
-              foot: 1,
-              footAt: 0.45,
+              ...base,
               mix: span(flow, 0, 1),
-              a: { face: from.face, rect },
-              b: { face: to.face, rect },
+              a: { face, rect },
+              b: { face: portraitOf(to), rect },
             })
           } else {
             view.draw({
-              pitch,
+              ...base,
               loose: span(born, 0, 1),
-              foot: 1,
-              // The words take the same room on every frame, so on a small one the shade starts higher.
-              footAt: lerp(0.45, clamp(1 - 250 / h, 0.05, 0.32), span(shown, 0, 0.5)),
               pointer: view.pointer(),
-              stir: 80,
+              stir: clamp(w * 0.3, 44, 80),
               mix: clamp(shown * 1.25),
-              a: { face: from.face, rect },
+              a: { face, rect },
               b:
                 work && shown
-                  ? { picture: work, fill: span(shown, 0.42, 1), rect: cover(work, w, h, 1.02) }
+                  ? { picture: work, size: 512, fill: span(shown, 0.42, 1), rect: cover(work, w, h, 1.02) }
                   : undefined,
             })
           }
@@ -130,7 +187,10 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
   )
 
   const point = (on: boolean) => (e: PointerEvent) => {
-    if (e.pointerType !== 'touch') card.current?.classList.toggle('on', on)
+    if (e.pointerType === 'touch') return
+    clearTimeout(asked.current)
+    if (on) asked.current = setTimeout(open, PAUSE, true)
+    else if (!card.current!.matches(':focus-visible')) open(false)
   }
   return (
     <Link
@@ -143,15 +203,18 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
       onClick={() => liftFrom(card.current!)}
       onPointerEnter={point(true)}
       onPointerLeave={point(false)}
+      onFocus={() => card.current!.matches(':focus-visible') && open(true)}
+      onBlur={() => !card.current!.matches(':hover') && open(false)}
     >
-      <div className="sheet" style={faceStill(person)}>
+      <div className="sheet">
+        <PlainPortrait person={named} />
         <canvas ref={canvas} aria-hidden="true" />
       </div>
       <div className={named === person ? 'meta' : 'meta swap'} ref={words}>
         <ul className="does">
           {named.disciplines.map((d) => (
             <li key={d.id}>
-              {disciplineName(d.id, lang)}
+              {shortName(d.id, lang)}
               {d.verified && <Tick />}
             </li>
           ))}

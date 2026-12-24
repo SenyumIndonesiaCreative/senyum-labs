@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Person } from '~/data/types'
-import { cover, isDarkOnTop, mixColour, pictureState } from '~/garis/engine'
+import { cover, faceState, isDarkOnTop, mixColour, pictureState } from '~/garis/engine'
 import { calm, clamp, lerp, show, span, type Scene } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
-import { picture } from '~/lib/media'
+import { picture, portraitOf, type Portrait } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { useVisitOrder, visitOrder } from '~/lib/use-visit-order'
 import { HereLink } from './here-link'
@@ -20,8 +20,39 @@ const TIMES = [
   [0.87, 0.93, 2, 3],
 ] as const
 
+/**
+ * How the opening spends its scroll. Every scene holds still for well over a
+ * screen, and only the parts in between move the drawing. Each entry says how
+ * many screens it lasts, and how far the drawing has come at the end of it.
+ */
+const ACTS = [
+  [0.7, 0.035],
+  [0.9, 0.24],
+  [1.6, 0.36],
+  [1.1, 0.61],
+  [1.6, 0.7],
+  [1, 0.93],
+  [1.6, 1],
+] as const
+const SCREENS = ACTS.reduce((sum, [screens]) => sum + screens, 0)
+
+/** From how far the page has scrolled to how far the drawing has come, both 0 to 1. */
+function act(scrolled: number): number {
+  let left = scrolled * SCREENS
+  let from = 0
+  for (const [screens, to] of ACTS) {
+    if (left <= screens) return lerp(from, to, left / screens)
+    left -= screens
+    from = to
+  }
+  return 1
+}
+/** The most the drawing moves in a second, so even a hard flick plays each change at a speed one can follow. */
+const PACE = 0.42
+
 interface Guest {
   person: Person
+  face: Portrait
   /** Their newest picture. */
   work: readonly string[]
 }
@@ -55,14 +86,18 @@ function openingScene(
   let goHome = false
   let named = 0
   const next = () => (goHome ? lead : (at + 1) % guests.length)
-  const progress = (h: number) => clamp((scrollY - story.offsetTop) / (story.offsetHeight - h))
+  const progress = (h: number) => act(clamp((scrollY - story.offsetTop) / (story.offsetHeight - h)))
 
   return {
     step(dt, { h }) {
       // The drawing follows the scroll with a little weight, so a mouse wheel never makes it jump.
       const real = progress(h)
-      q = calm.matches || q < 0 || Math.abs(real - q) < 0.0002 ? real : q + (real - q) * (1 - Math.exp(-dt * 8.5))
-      if (isAwake()) loose = Math.max(0, loose - dt / 2.2)
+      q =
+        calm.matches || q < 0 || Math.abs(real - q) < 0.0002
+          ? real
+          : q + clamp((real - q) * (1 - Math.exp(-dt * 8.5)), -PACE * dt, PACE * dt)
+      // The lines can only gather into a portrait that has come in.
+      if (isAwake() && faceState(guests[at]!.face) !== 'loading') loose = Math.max(0, loose - dt / 2.2)
       // The story needs the first guest's picture. If it can't be read, someone else opens the page.
       if (q < 0.02 && pictureState(guests[lead]!.work) === 'failed' && lead + 1 < guests.length) {
         lead++
@@ -83,7 +118,8 @@ function openingScene(
         }
       } else if (q < 0.03 && !calm.matches && guests.length > 1) {
         wait += dt
-        if (wait > 3.4) mix = 0.001
+        const come = faceState(guests[next()]!.face) !== 'loading'
+        if (wait > 3.4 && come) mix = 0.001
       }
       const facing = mix > 0.5 ? next() : at
       if (facing !== named) {
@@ -135,15 +171,15 @@ function openingScene(
           ...near,
           loose: span(loose, 0, 1),
           mix,
-          a: { face: guests[at]!.person.face, rect },
-          b: { face: guests[next()]!.person.face, rect },
+          a: { face: guests[at]!.face, rect },
+          b: { face: guests[next()]!.face, rect },
         })
       } else if (q < 0.76) {
         view.draw({
           ...near,
           mix: span(q, 0.42, 0.58),
           foot: span(q, 0.52, 0.62) * 0.95 * (1 - span(q, 0.72, 0.76)),
-          a: { face: first.person.face, rect },
+          a: { face: first.face, rect },
           b: { picture: first.work, fill: span(q, 0.5, 0.63), rect: full },
         })
       } else {
@@ -176,7 +212,7 @@ export function Opening() {
   useEffect(() => {
     const guests = visitOrder().flatMap((person) => {
       const newest = publishedPosts(person.username)[0]
-      return newest ? [{ person, work: picture(newest.media[0]) }] : []
+      return newest ? [{ person, face: portraitOf(person), work: picture(newest.media[0]) }] : []
     })
     if (!guests.length) return
     const bar = document.querySelector<HTMLElement>('.bar')
