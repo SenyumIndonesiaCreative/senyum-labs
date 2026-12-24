@@ -1,12 +1,13 @@
 import { useRef, type ReactNode } from 'react'
-import { clamp, type Scene } from '~/garis/stage'
+import { calm, clamp, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { arrive } from '~/lib/arrive'
 import { Rise } from './rise'
 
 /** The lines make a smile, also when there is little else to see. */
 const smileScene = (): Scene => ({
-  step: () => false,
+  // It fills the page, so it may not take turns like the small drawings do: that would visibly stutter.
+  step: () => !calm.matches,
   paint(view) {
     const { w, h } = view
     const tall = w <= 820

@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import { shortName } from '~/data/disciplines'
 import type { Person } from '~/data/types'
 import { faceState, type Shape } from '~/garis/engine'
-import { calm, pointerMoving, span, type Scene } from '~/garis/stage'
+import { calm, span, type Scene } from '~/garis/stage'
 import { useLive } from '~/garis/use-live'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
@@ -46,12 +46,11 @@ export function Frame({
         step(dt, view) {
           if (!isAwake()) return true
           const next = want.current
-          let changed = false
+          const before = tall
           if (!flow && next !== to && (!next || faceState(next) === 'ready')) {
             from = to
             to = next
             flow = 0.0001
-            changed = true
           }
           if (flow) {
             flow += calm.matches ? 1 : dt / 1.5
@@ -60,9 +59,10 @@ export function Frame({
               flow = 0
               view.refresh()
             }
-            changed = true
           }
-          return tall !== (tall = words.current!.offsetHeight) || changed || pointerMoving()
+          tall = words.current!.offsetHeight
+          // Small drawings may take turns while they rest. One this large would visibly stutter.
+          return !calm.matches || flow > 0 || tall !== before
         },
         paint(view) {
           const { w, h } = view

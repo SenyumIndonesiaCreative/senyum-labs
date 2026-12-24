@@ -1,7 +1,7 @@
 import { useRef, type RefObject } from 'react'
 import type { PageOwner } from '~/data/types'
 import { faceState } from '~/garis/engine'
-import { calm, clamp, lerp, pointerMoving, span, type Scene } from '~/garis/stage'
+import { calm, clamp, lerp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { isAwake } from '~/lib/arrive'
 import { portraitOf } from '~/lib/media'
@@ -29,10 +29,10 @@ export function PersonPortrait({ person, side, from }: Props) {
           if (faceState(face) !== 'ready' || !isAwake()) return true
           if (!seen) view.refresh()
           seen = true
-          const before = loose + way
           loose = Math.max(0, loose - dt / 1.9)
           way = Math.max(0, way - dt / 1.35)
-          return before !== loose + way || pointerMoving()
+          // As large as this, it would visibly stutter if it took turns while it rests.
+          return !calm.matches || loose + way > 0
         },
         paint(view) {
           const { w, h } = view
