@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { shortName } from '~/data/disciplines'
 import type { Person } from '~/data/types'
 import { cover, faceState, pictureState } from '~/garis/engine'
-import { calm, clamp, hovers, isLive, pointerMoving, scrollPace, show, span, type Scene } from '~/garis/stage'
+import { calm, clamp, hovers, isLive, scrollPace, show, span, type Scene } from '~/garis/stage'
 import { useLive } from '~/garis/use-live'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
@@ -32,7 +32,7 @@ const inSight = (el: HTMLElement) => {
 /**
  * One frame in the directory. The frame stays where it is: when the order is
  * stirred, another person flows into it. Point at it, or scroll past it on a
- * phone, and the person turns into their newest work.
+ * phone, and their newest work fades in.
  */
 export const PersonCard = memo(function PersonCard({ person, turn }: { person: Person; turn: number }) {
   const { lang, t } = useLanguage()
@@ -132,7 +132,7 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
           const wanted = !moving && born < 0.4 && !!work && el.classList.contains('on')
           if (wanted && pictureState(work, 512) !== 'ready') return fresh || changed
           const before = shown
-          shown = calm.matches ? Number(wanted) : clamp(shown + (wanted ? dt : -dt / 0.7))
+          shown = calm.matches ? Number(wanted) : clamp(shown + (wanted ? dt / 0.7 : -dt / 0.5))
           // The one in front is shown larger, so it is drawn larger too.
           view.zoomed = hovers.matches && !calm.matches && (shown || wanted) ? 1 + GROW / view.w : 1
           if (s.flow && !shown && come !== 'loading') {
@@ -144,14 +144,7 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
             }
           }
           const grew = tall !== (tall = words.current!.offsetHeight)
-          return (
-            fresh ||
-            changed ||
-            grew ||
-            shown !== before ||
-            s.flow > 0 ||
-            (shown < 1 && pointerMoving() && el.classList.contains('on'))
-          )
+          return fresh || changed || grew || shown !== before || s.flow > 0
         },
         paint(view) {
           const { w, h } = view
@@ -176,13 +169,12 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
             view.draw({
               ...base,
               loose: span(born, 0, 1),
-              pointer: view.pointer(),
-              stir: clamp(w * 0.3, 44, 80),
-              mix: clamp(shown * 1.25),
+              // The work fades in over a still portrait, and settles into the frame as it does.
+              fade: span(shown, 0, 1),
               a: { face, rect },
               b:
                 work && shown
-                  ? { picture: work, size: 512, fill: span(shown, 0.42, 1), rect: cover(work, w, h, 1.02) }
+                  ? { picture: work, size: 512, rect: cover(work, w, h, 1 + 0.07 * (1 - shown) ** 2) }
                   : undefined,
             })
           }

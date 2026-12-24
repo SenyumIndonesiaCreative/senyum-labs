@@ -11,7 +11,7 @@ const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 const FRAG = `#extension GL_OES_standard_derivatives : enable
 precision highp float;
 uniform vec2 uRes, uCorner, uFocus, uAt; // uCorner: where this drawing sits on the sheet
-uniform float uT, uZoom, uPitch, uM, uFillA, uFillB, uFoot, uFootAt, uEdge, uLoose, uStir, uRelief;
+uniform float uT, uZoom, uPitch, uM, uFillA, uFillB, uFoot, uFootAt, uEdge, uLoose, uStir, uRelief, uFade;
 uniform vec4 uRectA, uRectB;           // centre x, centre y, width, height
 uniform float uKindA, uKindB;          // 0 nothing, 1 face, 2 picture, 3 smile
 uniform vec3 uPaper, uInk, uFaint;
@@ -58,7 +58,7 @@ void main(){
   float f = sin(s.x)*sin(s.y*1.15+.6);
   vec2 drift = vec2(cos(s.y*1.4), sin(s.x*1.2))*uPitch*15.;
   float wave = P.x/uRes.x*.62+P.y/uRes.y*.2+f*.14+.1;
-  float m = smoothstep(0.,1., clamp(uM*1.9-wave*.95, 0., 1.));
+  float m = smoothstep(0.,1., clamp(uM*1.9-wave*.95, 0., 1.))*step(uFade,0.);
   float loose = max(uLoose, 0.);
   float ta,ha,ma,tb,hb,mb; vec3 ca,cb;
   look(uKindA, uPicA, uFaceA, uReliefA, uRectA, p+drift*(m+loose), ta,ha,ma,ca);
@@ -84,7 +84,12 @@ void main(){
   vec3 pic = mix(ca, cb, m);
   vec3 ink = mix(mix(uFaint,uInk,clamp(stirred/(uPitch*9.),0.,.55)), pic, smoothstep(.05,.6,mask));
   ink = mix(ink, uInk*.6, foot*.86);
-  gl_FragColor = vec4(mix(uPaper, ink, line), 1.);
+  vec3 col = mix(uPaper, ink, line);
+  if(uFade > 0.){
+    vec3 over = texture2D(uPicB, clamp((P/uZoom-uRectB.xy)/uRectB.zw+.5,0.,1.)).rgb;
+    col = mix(col, mix(over, uInk*.6, foot*.86), uFade);
+  }
+  gl_FragColor = vec4(col, 1.);
 }`
 
 export type Rect = [centreX: number, centreY: number, width: number, height: number]
@@ -111,6 +116,8 @@ export interface Drawing {
   b?: Shape
   /** How far a has flowed into b, 0 to 1. */
   mix?: number
+  /** Instead of flowing: how far b's picture has come in over a, 0 to 1. It fades in evenly and no line moves. */
+  fade?: number
   /** 1 lets the lines go slack, 0 pulls them into shape. */
   loose?: number
   zoom?: number
@@ -478,6 +485,7 @@ function render({ o, scale, time, W, H, x: left, y: bottom }: Job) {
   one('uZoom', o.zoom ?? 1)
   one('uPitch', o.pitch * scale)
   one('uM', o.mix ?? 0)
+  one('uFade', o.fade ?? 0)
   one('uFoot', o.foot ?? 0)
   one('uFootAt', o.footAt ?? 0.5)
   one('uEdge', o.edge ?? 0)
