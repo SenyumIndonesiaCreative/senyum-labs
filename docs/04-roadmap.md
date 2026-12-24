@@ -15,7 +15,7 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 
 ## Open from Phase 1
 
-- Run `/drive-test` with a real photo and video on a phone, once the site is live. If the image addresses are unreliable, keep small preview copies with the site and leave the originals in Drive.
+- Run `/drive-test` with a real photo and video on a phone. It passed in Chrome on a Mac on 2026-12-24. If the image addresses are unreliable, keep small preview copies with the site and leave the originals in Drive.
 - Remove `noindex` and the sample people before launch.
 
 ## Phase 2 plan
@@ -33,4 +33,4 @@ Left for later on purpose:
 - Smiles on a post count for the open page only. Saving them is Phase 5.
 - Phase 3: each real person needs a front-facing photo on a plain light background, which must become a portrait and a relief (see `app/lib/media/sample.ts`). DPT chose a direct upload for this one photo. Only the finished portrait is stored, and posts stay with Google Drive links.
 - Phase 4: several pictures in one post, video playback in the window, and pictures that aren't square shown whole.
-- Phase 4: Google may refuse to let the lines read a Drive picture. `/drive-test` now checks this too. If it refuses, posts appear as plain pictures, which already works.
+- Phase 4: on a Mac, Google lets the lines read a Drive picture through the first address (see `docs/02-architecture.md`). If that ever stops, posts appear as plain pictures, which already works.

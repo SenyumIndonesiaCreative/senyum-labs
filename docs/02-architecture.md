@@ -29,7 +29,7 @@ The site stores the provider, file ID, original link and media type. It builds p
 2. Drive's embedded preview, which Google supports.
 3. A link to the file.
 
-The line drawings also need to read a picture's bytes, which Google may refuse. Then the picture appears without the line effect.
+The line drawings also need to read a picture's bytes. DPT's test on 2026-12-24 (Chrome on a Mac, two files) showed that both addresses display a picture, but only the first one, `lh3.googleusercontent.com`, lets the lines read it. So it stays first in `imageUrls`, and the second is only good for a plain picture. Google can change this at any time, so the plain fallback stays. A phone has not been tested yet.
 
 Sample pictures use the same interface through a second provider, `app/lib/media/sample.ts`. Remove it, `app/data/posts.ts` and `public/samples` when real posts arrive.
 
