@@ -7,7 +7,7 @@ function inWords(children: ReactNode) {
   return Children.toArray(children).flatMap((child, i): ReactNode[] =>
     typeof child !== 'string'
       ? [child]
-      : child.split(/(\s+)/).map((word, j) =>
+      : child.split(/([ \n]+)/).map((word, j) =>
           word.trim() ? (
             <span className="w" key={`${i}.${j}`}>
               <span style={{ '--n': n++ } as CSSProperties}>{word}</span>

@@ -5,6 +5,7 @@ The look is **Satu Garis**, "one line". DPT chose it on 2026-12-23. It replaces 
 ## The line
 
 - One set of flowing lines, from the parent brand's contour pattern, draws everything: portraits, pictures and the Senyum smile. They only differ in how thick they make the lines, so any of them can flow into any other.
+- The big smile rises out of the lines: they bend and ripple around its edges. DPT prefers this to a clean edge.
 - People are drawn in black and white. Colour comes from their work, and from one yellow.
 - The opening is one tall scroll: a face, the lines it is made of, something that person made, the smile. The first face is whoever the visit's order puts first.
 - The four house rules hang on four strings that can be plucked.
