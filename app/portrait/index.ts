@@ -70,8 +70,6 @@ const EYES = 42
 /** In every portrait the eyes are this far apart and this high, as shares of the frame. */
 const APART = 0.2
 const HIGH = 0.4
-/** The least a person fills of the frame. Even a face that is moved far away fills more than this. */
-const LEAST = 0.05
 
 async function open(file: Blob): Promise<ImageBitmap> {
   try {
@@ -183,8 +181,6 @@ export async function drawPortrait({ image }: Photo, { x, y, side }: Frame, ligh
   const answer = await ask({ do: 'make', light, pixels: c.getImageData(0, 0, TONE, TONE).data })
   if (!('made' in answer)) throw new PhotoError('failed')
   const { tone, height, outline, fills, contrast }: Made = answer.made
-  // A drawing or a logo can look like a face, but there is no person in it to draw.
-  if (fills < LEAST) throw new PhotoError('nobody')
   const [photo, relief] = await Promise.all([
     paint(TONE, (i) => [tone[i]!, tone[i]!, tone[i]!]),
     paint(RELIEF, (i) => [height[i]!, outline[i]!, 0]),
