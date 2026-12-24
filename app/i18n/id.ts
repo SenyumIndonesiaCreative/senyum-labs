@@ -42,7 +42,7 @@ export const id: Messages = {
     everyBatch: 'Semua batch',
     byBatch: 'Tampilkan satu batch',
     batch: (n) => `Batch ${String(n).padStart(2, '0')}`,
-    home: 'Orang Rumah',
+    kin: { home: 'Orang Rumah', friend: 'Sahabat Lama' },
     meet: (name) => `Kenali ${name}`,
     description: 'Semua orang di Senyum Labs, dengan urutan baru di setiap kunjungan.',
   },

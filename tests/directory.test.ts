@@ -73,12 +73,12 @@ describe('filters', () => {
     expect(verifiedVideo).not.toContain('made-suarjana')
   })
 
-  it('offer each batch once, in the order they joined, with the internal team last', () => {
+  it('offer each batch once, in the order they joined, with the two names last', () => {
     const batches = batchesOf(people)
     expect(new Set(batches).size).toBe(batches.length)
-    expect(batches.at(-1)).toBe('home')
+    expect(batches.slice(-2)).toEqual(['home', 'friend'])
     expect(batchesOf([...people].reverse())).toEqual(batches)
-    const numbers = batches.slice(0, -1).map(Number)
+    const numbers = batches.slice(0, -2).map(Number)
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b))
   })
 
@@ -86,6 +86,7 @@ describe('filters', () => {
     const f = { query: 'a b', discipline: 'video', batch: '7', verifiedOnly: true }
     expect(readFilter(writeFilter(f))).toEqual(f)
     expect(readFilter(writeFilter({ ...f, batch: 'home' })).batch).toBe('home')
+    expect(readFilter(writeFilter({ ...f, batch: 'friend' })).batch).toBe('friend')
     expect(readFilter(new URLSearchParams('b=nobody'))).toEqual(emptyFilter)
     expect(writeFilter(emptyFilter).toString()).toBe('')
   })

@@ -884,6 +884,12 @@ main > .people:first-child {
     order: 0;
   }
 }
+/* Above it the row sits right over the people, and a card that grows needs some air. */
+@media (min-width: 1270px) {
+  .batches .chips {
+    margin-bottom: 14px;
+  }
+}
 /* On a small laptop the filters still fit on one line. */
 @media (min-width: 1270px) and (max-width: 1430px) {
   .tools,
