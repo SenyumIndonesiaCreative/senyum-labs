@@ -11,6 +11,7 @@ import { makeRoom } from '~/lib/crowd'
 import { EASE } from '~/lib/motion'
 import { randomSeed, shuffle } from '~/lib/order'
 import { setVisitOrder, useVisitOrder } from '~/lib/use-visit-order'
+import { Batches } from './batches'
 import { Chips } from './chips'
 import { Rows } from './icons'
 import { PersonCard } from './person-card'
@@ -148,6 +149,7 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
             onChange={(discipline) => update({ discipline })}
           />
         </div>
+        <Batches value={filter.batch} onChange={(batch) => update({ batch })} />
         <div className="also">
           <label className="only up" ref={arrive}>
             <input

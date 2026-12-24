@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { disciplines } from '~/data/disciplines'
 import { people } from '~/data/people'
-import { emptyFilter, filterPeople, readFilter, writeFilter } from '~/lib/directory'
+import { batchesOf, emptyFilter, filterPeople, readFilter, writeFilter } from '~/lib/directory'
 import { shuffle } from '~/lib/order'
 
 const names = (list: { username: string }[]) => list.map((p) => p.username)
@@ -32,13 +32,16 @@ describe('equal visibility', () => {
     for (const p of people) expect(allowed).toEqual(expect.arrayContaining(Object.keys(p)))
   })
 
-  it('never lets the batch decide the order or who is shown', () => {
+  it('never lets the batch decide the order', () => {
     const mixed = people.map((p, i) => ({ ...p, batch: i % 2 ? i : ('home' as const) }))
     expect(names(shuffle(mixed, 42))).toEqual(names(shuffle(people, 42)))
     const video = { ...emptyFilter, discipline: 'video' }
     expect(names(filterPeople(mixed, video))).toEqual(names(filterPeople(people, video)))
-    for (const query of ['batch', '07', 'orang rumah', 'home']) {
-      expect(filterPeople(people, { ...emptyFilter, query })).toEqual([])
+    for (const batch of batchesOf(people).map(String)) {
+      const order = shuffle(people, 7)
+      const shown = filterPeople(order, { ...emptyFilter, batch })
+      expect(shown.length).toBeGreaterThan(0)
+      expect(shown).toEqual(order.filter((p) => String(p.batch) === batch))
     }
   })
 
@@ -70,9 +73,20 @@ describe('filters', () => {
     expect(verifiedVideo).not.toContain('made-suarjana')
   })
 
+  it('offer each batch once, in the order they joined, with the internal team last', () => {
+    const batches = batchesOf(people)
+    expect(new Set(batches).size).toBe(batches.length)
+    expect(batches.at(-1)).toBe('home')
+    expect(batchesOf([...people].reverse())).toEqual(batches)
+    const numbers = batches.slice(0, -1).map(Number)
+    expect(numbers).toEqual([...numbers].sort((a, b) => a - b))
+  })
+
   it('survive a round trip through the address bar', () => {
-    const f = { query: 'a b', discipline: 'video', verifiedOnly: true }
+    const f = { query: 'a b', discipline: 'video', batch: '7', verifiedOnly: true }
     expect(readFilter(writeFilter(f))).toEqual(f)
+    expect(readFilter(writeFilter({ ...f, batch: 'home' })).batch).toBe('home')
+    expect(readFilter(new URLSearchParams('b=nobody'))).toEqual(emptyFilter)
     expect(writeFilter(emptyFilter).toString()).toBe('')
   })
 })

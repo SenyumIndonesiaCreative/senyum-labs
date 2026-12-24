@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import { calm } from '~/garis/stage'
 
 export interface Choice {
@@ -8,25 +16,26 @@ export interface Choice {
 
 /**
  * Puts a drop of ink behind a choice. Its leading edge leaves first and its
- * tail catches up. Returns where the choice is in the row.
+ * tail catches up. Returns where the choice is in the row, which stays right
+ * while the choice itself is still arriving or pressed.
  */
-function put(root: HTMLElement, drop: HTMLElement, to: Element, jump: boolean) {
-  const a = root.getBoundingClientRect()
-  const b = to.getBoundingClientRect()
-  const x = b.left - a.left + root.scrollLeft
+function put(root: HTMLElement, drop: HTMLElement, to: HTMLElement, jump: boolean) {
+  const label = to.parentElement!
+  const x = label.offsetLeft + to.offsetLeft
+  const width = to.offsetWidth
   if (jump) drop.style.transition = 'none'
   drop.classList.toggle('back', x < parseFloat(drop.style.left || '0'))
   Object.assign(drop.style, {
     left: `${x}px`,
-    right: `${root.clientWidth - x - b.width}px`,
-    top: `${b.top - a.top}px`,
-    height: `${b.height}px`,
+    right: `${root.clientWidth - x - width}px`,
+    top: `${label.offsetTop + to.offsetTop}px`,
+    height: `${to.offsetHeight}px`,
   })
   if (jump) {
     void drop.offsetWidth
     drop.style.transition = ''
   }
-  return { x, width: b.width }
+  return { x, width }
 }
 
 /** Marks on which side the row continues, so only that side fades out. */
@@ -58,7 +67,7 @@ export function Chips({
 
   const glide = useCallback((jump: boolean) => {
     const row = root.current
-    const to = row?.querySelector('input:checked + span')
+    const to = row?.querySelector<HTMLElement>('input:checked + span')
     if (!row || !drop.current || !to) return
     const { x, width } = put(row, drop.current, to, jump)
     // On a narrow screen the row scrolls, so the chosen one comes to the middle.
@@ -83,16 +92,18 @@ export function Chips({
       edges()
     }
     row.addEventListener('scroll', edges, { passive: true })
-    addEventListener('resize', settle)
+    // The row also changes width when something beside it does.
+    const width = new ResizeObserver(settle)
+    width.observe(row)
     void document.fonts?.ready.then(settle)
     return () => {
       row.removeEventListener('scroll', edges)
-      removeEventListener('resize', settle)
+      width.disconnect()
     }
   }, [glide])
 
   const follow = (e: PointerEvent) => {
-    const to = (e.target as Element).closest('label')?.lastElementChild
+    const to = (e.target as Element).closest('label')?.querySelector('span')
     if (e.pointerType !== 'mouse' || !to) return
     const drop = ghost.current!
     put(root.current!, drop, to, !drop.classList.contains('on'))
@@ -109,8 +120,8 @@ export function Chips({
     >
       <i className="glide ghost" aria-hidden="true" ref={ghost} />
       <i className="glide" aria-hidden="true" ref={drop} />
-      {choices.map((c) => (
-        <label key={c.value}>
+      {choices.map((c, i) => (
+        <label key={c.value} style={{ '--n': i } as CSSProperties}>
           <input
             type="radio"
             name={name}

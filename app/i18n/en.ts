@@ -35,9 +35,11 @@ export const en = {
     clear: 'Clear the name',
     count: (n: number) => (n === 1 ? '1 person.' : `${n} people.`),
     none: 'Nobody by that name yet',
-    noneFilter: 'Nobody here does that yet',
+    noneFilter: 'Nobody here yet',
     noneBody: 'Try something else, or show everyone again.',
     reset: 'Show everyone',
+    everyBatch: 'Every batch',
+    byBatch: 'Show one batch',
     batch: (n: number) => `Batch ${String(n).padStart(2, '0')}`,
     /** The people who look after the house. The same name in both languages. */
     home: 'Orang Rumah',

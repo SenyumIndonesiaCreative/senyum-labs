@@ -5,9 +5,9 @@ import { SiteFooter } from './components/site-footer'
 import { SiteHeader } from './components/site-header'
 import { LANG_KEY, LanguageProvider } from './i18n'
 import { greet } from './garis/loader'
-import { forgive, start } from './garis/stage'
+import { calm, forgive, start } from './garis/stage'
 import { wakeUp } from './lib/arrive'
-import { wakeButtons } from './lib/motion'
+import { EASE, wakeButtons } from './lib/motion'
 
 const base = import.meta.env.BASE_URL
 
@@ -57,15 +57,35 @@ function hasMet(): boolean {
 const FONTS = ['500 40px "Funnel Display Variable"', '400 17px "Funnel Sans Variable"']
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-/** The first moment: a line, a smile, and then the page. */
+/** The logo in the header, unless the header is out of sight or a post covers it. */
+const logoInHeader = () =>
+  document.querySelector('.bar.away') || document.querySelector('dialog[open]')
+    ? null
+    : document.querySelector('.bar .logo')
+
+/** The header drops in. When the greeting brings the logo itself, the rest comes in around it. */
+function headerArrives(carried: boolean) {
+  if (calm.matches) return
+  const parts = document.querySelectorAll(`.bar > :not(.skip${carried ? ', .home' : ''})`)
+  parts.forEach((el, i) =>
+    el.animate(
+      [
+        { opacity: 0, translate: '0 -26px' },
+        { opacity: 1, translate: '0 0' },
+      ],
+      { duration: 1200, delay: 120 + i * 70, easing: EASE, fill: 'backwards' },
+    ),
+  )
+}
+
+/** The first moment: a line, a smile, the logo, and then the page. */
 function welcome() {
   const page = document.documentElement.classList
   if (page.contains('started')) return
   page.add('started')
-  const open = () => {
+  const open = (carried = false) => {
     page.remove('arriving')
-    page.add('landing')
-    setTimeout(() => page.remove('landing'), 1500)
+    headerArrives(carried)
     forgive()
     wakeUp()
   }
@@ -73,7 +93,7 @@ function welcome() {
   if (!page.contains('arriving')) return open()
   const fonts = Promise.race([pause(1600), Promise.all(FONTS.map((f) => document.fonts.load(f)))])
   const drawing = Promise.race([pause(8000), start()])
-  greet(Promise.all([fonts, drawing]), hasMet(), open)
+  greet(Promise.all([fonts, drawing]), { brief: hasMet(), home: logoInHeader, open })
 }
 
 export default function App() {

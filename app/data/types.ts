@@ -27,7 +27,7 @@ export interface Person {
   disciplines: PersonDiscipline[]
   /**
    * The batch they joined with, or 'home' for the people who look after the house.
-   * One line on their frame. Never sort, filter or group people by it.
+   * One line on their frame, and a filter in the directory. Never sort, rank or group people by it.
    */
   batch: number | 'home'
 }

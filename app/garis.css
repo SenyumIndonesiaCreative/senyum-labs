@@ -182,14 +182,9 @@ button:focus-visible {
   opacity: 1;
   view-transition-name: bar;
 }
-.landing .bar {
-  animation: drop 1.2s 0.15s var(--ease) backwards;
-}
-@keyframes drop {
-  from {
-    opacity: 0;
-    translate: 0 -26px;
-  }
+/* The greeting brings the logo to the header itself. */
+.landing .bar .logo {
+  opacity: 0;
 }
 .w {
   display: inline-block;
@@ -575,7 +570,7 @@ main > .people:first-child {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0 34px;
+  gap: 0 26px;
   margin: 4px 0 clamp(16px, 1.6vw, 26px);
 }
 @media (max-width: 1180px) {
@@ -592,7 +587,127 @@ main > .people:first-child {
   display: flex;
   align-items: end;
   justify-content: space-between;
-  gap: 12px 34px;
+  gap: 12px 26px;
+}
+/* One batch at a time: the button wears the chosen one, and a row of numbers unfolds under the filters. */
+.which {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: -22px;
+  padding: 0 12px 0 16px;
+  border-radius: 99px;
+  font-weight: 500;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 0.4s,
+    margin 0.6s var(--ease),
+    scale 0.5s var(--ease),
+    var(--ring);
+}
+.which::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 99px;
+  background: var(--sun);
+  opacity: 0;
+  scale: 0.86 0.6;
+  transition:
+    opacity 0.4s,
+    scale 0.7s var(--ease),
+    background-color 0.4s;
+}
+.which svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.7s var(--ease);
+}
+.which[data-chosen],
+.which[aria-expanded="true"] {
+  color: var(--ink);
+}
+.which[data-chosen] {
+  margin-left: -12px;
+}
+.which[data-chosen]::before {
+  opacity: 1;
+  scale: 1;
+}
+.which[aria-expanded="true"] svg {
+  transform: rotateX(180deg);
+}
+.which:active {
+  scale: 0.95;
+}
+@media (hover: hover) {
+  .which:hover {
+    color: var(--ink);
+  }
+  .which:not([data-chosen]):hover::before {
+    opacity: 1;
+    scale: 1;
+    background: rgb(20 20 18/0.08);
+  }
+  .which:hover svg {
+    transform: translateY(2px);
+  }
+  .which[aria-expanded="true"]:hover svg {
+    transform: translateY(-2px) rotateX(180deg);
+  }
+}
+.batches {
+  order: 9;
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.75s var(--ease),
+    visibility 0.5s;
+}
+.batches.open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+/* Cuts off the row while it unfolds, with room at the sides for the drop behind the first choice. */
+.batches > div {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+.batches .chips {
+  padding: 6px 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.batches .chips label {
+  flex: none;
+}
+.batches .chips label > span {
+  padding: 0 13px;
+  white-space: nowrap;
+}
+.batches.open .chips label {
+  animation: unfold 0.7s var(--ease) calc(60ms + var(--n) * 28ms) backwards;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    translate: -16px 0;
+  }
 }
 .tools .find label {
   font-size: 15px;
@@ -738,7 +853,8 @@ main > .people:first-child {
 .find {
   position: relative;
   margin-left: auto;
-  width: min(340px, 100%);
+  width: 220px;
+  max-width: 100%;
   padding-top: 18px;
 }
 .tools .find label {
@@ -754,6 +870,29 @@ main > .people:first-child {
   transition:
     transform 0.6s var(--ease),
     color 0.4s;
+}
+/* Below this width the filters take two lines, and the numbers unfold right under their own button. */
+@media (max-width: 1269px) {
+  .batches {
+    order: 0;
+  }
+}
+/* On a small laptop the filters still fit on one line. */
+@media (min-width: 1270px) and (max-width: 1430px) {
+  .tools,
+  .also {
+    column-gap: 16px;
+  }
+  .tools > :first-child .chips {
+    gap: 2px;
+    margin-left: -11px;
+  }
+  .tools > :first-child .chips label > span {
+    padding: 0 11px;
+  }
+  .find {
+    width: 180px;
+  }
 }
 @media (hover: hover) {
   .find:hover label {
@@ -2033,17 +2172,35 @@ html.held {
     font-size: 21px;
   }
   .tools > :first-child {
-    width: 100%;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .which {
+    margin-left: -20px;
+  }
+  .which[data-chosen] {
+    margin-left: -14px;
+  }
+  .also {
+    flex-basis: 100%;
   }
   .tools .chips {
     flex-wrap: nowrap;
-    margin: 0 calc(var(--pad) * -1);
-    padding: 0 var(--pad);
+    margin: 0 0 0 calc(var(--pad) * -1);
+    padding: 0 20px 0 var(--pad);
     overflow-x: auto;
     scrollbar-width: none;
   }
   .tools .chips label {
     flex: none;
+  }
+  .batches > div {
+    margin: 0 calc(var(--pad) * -1);
+    padding: 0;
+  }
+  .tools .batches .chips {
+    margin: 0;
+    padding: 6px var(--pad) 4px;
   }
   .tools .chips::-webkit-scrollbar,
   .id .chips::-webkit-scrollbar {

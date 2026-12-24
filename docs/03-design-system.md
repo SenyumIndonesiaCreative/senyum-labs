@@ -31,10 +31,11 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Nothing is boxy. Buttons and choices are pills, pictures have large round corners, and the search field is only a line.
 - Every hover, focus and press has at least a small, smooth movement. Nothing snaps.
 - Movement eases out with `--ease`. Colour enters a button from where the pointer came in.
-- The first page of a visit opens with one line that bends into the Senyum smile, blinks and becomes the page. Later pages in the same visit only get the line.
+- The first page of a visit opens with one line that bends into the Senyum smile and blinks. The smile becomes the "u", lines grow into the rest of the logo, and the logo flies to the header while its corner lines open into the page. It takes about four and a half seconds. Loading a page again in the same visit skips the smile and takes about two. A click, a key or a scroll makes it hurry, and while a page is late a wave runs through the letters.
 - Everything that comes on screen for the first time arrives: headings climb out of their own line, the rest rises gently, strings are drawn across. Numbers and labels roll over to their next value.
 - The directory is a crowd: as many people as fit, from two in a row on a phone to nine on a wide screen, all in frames of one size. Whoever is pointed at steps forward, and the others lean aside.
 - Pointing at a frame turns the portrait into the person's newest work, shows their batch, and opens the button from a thin line. Their words are on their own page.
+- Visitors can look at one batch at a time. The button beside the disciplines unfolds a row of numbers with "Orang Rumah" at the end, and wears the chosen one. The people keep the visit's own order.
 - The check is a small seal with one eye and a Senyum mouth. It turns by one wave, signs itself again and blinks.
 - Going from a frame to a person carries the portrait along. Going back returns to the same spot with the same filter.
 - On a touch screen, a post turns with a swipe and closes when pulled down.

@@ -10,8 +10,8 @@ const TOP = 165
 const LOW_EDGE = 'M854.1 154L854.1 176C854.1 243.1 901.5 273.1 963.6 273.1C1026.8 273.1 1073 243.9 1073 176L1073 154'
 const HIGH_EDGE = 'M916 154L916 172C916 203.7 933.5 216.4 963.7 216.4C995.2 216.4 1011.4 204.5 1011.4 172L1011.4 154'
 
-/** Points along an edge, seen from the middle of the mouth. Measured on first use, in the browser. */
-function edge(d: string): () => number[][] {
+/** Points along an edge, seen from the middle of its shape. Measured on first use, in the browser. */
+export function edge(d: string, x = MIDDLE, y = TOP): () => number[][] {
   let points: number[][] | undefined
   return () => {
     if (points) return points
@@ -20,7 +20,7 @@ function edge(d: string): () => number[][] {
     const length = path.getTotalLength()
     points = Array.from({ length: POINTS + 1 }, (_, i) => {
       const p = path.getPointAtLength((length * i) / POINTS)
-      return [p.x - MIDDLE, p.y - TOP]
+      return [p.x - x, p.y - y]
     })
     return points
   }

@@ -1,6 +1,12 @@
 import { useLanguage } from '~/i18n'
 
-const signs = { back: 'M15 5l-7 7 7 7', on: 'M9 5l7 7-7 7', shut: 'M6 6l12 12M18 6L6 18', go: 'M3 12h17M14 6l6 6-6 6' }
+const signs = {
+  back: 'M15 5l-7 7 7 7',
+  on: 'M9 5l7 7-7 7',
+  shut: 'M6 6l12 12M18 6L6 18',
+  down: 'M6 9.5l6 6 6-6',
+  go: 'M3 12h17M14 6l6 6-6 6',
+}
 
 export function Sign({ of }: { of: keyof typeof signs }) {
   return (
