@@ -1,4 +1,4 @@
-import { clamp } from '~/garis/stage'
+import { clamp, hush } from '~/garis/stage'
 
 /** How much wider the one in front becomes, in pixels. */
 export const GROW = 52
@@ -92,12 +92,14 @@ const aside = new Set<HTMLElement>()
 
 /**
  * The crowd makes room: whoever is pointed at steps forward, and the people
- * around them lean aside. The further away, the less they move. Without
- * anyone, everybody goes back to their place.
+ * around them lean aside. The further away, the less they move, and people off
+ * the screen stay where they are. Without anyone, everybody goes back to their
+ * place.
  */
 export function makeRoom(card: HTMLElement | null) {
   if (front === card) return
   front = card
+  hush(0.6)
   const moves = new Map<HTMLElement, string>()
   aside.forEach((el) => moves.set(el, ''))
   const box = card?.parentElement
@@ -114,9 +116,10 @@ export function makeRoom(card: HTMLElement | null) {
     const all = box.children as HTMLCollectionOf<HTMLElement>
     const at = Array.prototype.indexOf.call(all, card) as number
     const reach = columns * 6
+    const visible = new Set(onScreen)
     for (let i = Math.max(0, at - reach); i <= Math.min(all.length - 1, at + reach); i++) {
       const el = all[i]!
-      if (el === card) continue
+      if (el === card || (Math.abs(i - at) > columns + 1 && !visible.has(el))) continue
       const [left, top] = place(el)
       const dx = (left - x) / (width + gap)
       const dy = (top - y) / (el.offsetHeight + gap)

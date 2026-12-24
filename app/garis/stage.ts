@@ -47,6 +47,10 @@ interface Entry extends View {
   stale: boolean
   /** It asked for a drawing and there was no time left. */
   owed: boolean
+  /** Something in it is moving right now. */
+  busy: boolean
+  /** Its lines follow the pointer, so the stage has to know where it is. */
+  led: boolean
   turn: number
   /** Which of its resting turns it had last. */
   beat: number
@@ -82,6 +86,9 @@ let rest = 0.05
 let forgiveUntil = Infinity
 let scrolled = 0
 let pace = 0
+let hushed = 0
+/** Lets everything that rests hold still for a moment, in seconds, so that a movement gets all of the device. */
+export const hush = (time: number) => void (hushed = clock + time)
 /** How fast the page scrolls down, in pixels per millisecond, a little smoothed. */
 export const scrollPace = () => pace
 /** Things other than drawings that move along with the page, such as the curved edges. */
@@ -139,7 +146,10 @@ function measure(e: Entry) {
   if (w !== e.w || h !== e.h) e.stale = true
   e.w = w
   e.h = h
-  if (!hand.moving) return
+  if (hand.moving && e.led) locate(e)
+}
+
+function locate(e: Entry) {
   const r = e.canvas.getBoundingClientRect()
   e.left = r.left
   e.top = r.top
@@ -181,20 +191,20 @@ function step(dt: number) {
   near.forEach(measure)
   const due = near.filter((e) => {
     if (!e.w || !e.h) return false
-    const busy = e.scene.step(dt, e)
+    e.busy = e.scene.step(dt, e)
     if (covered) {
       e.stale = true
       return false
     }
-    // Resting drawings take turns. While the page flies past, nobody can see them ripple.
+    // Resting drawings take turns. While the page flies past or someone steps forward, nobody sees them ripple.
     const beat = Math.floor(clock / rest + e.turn * 0.618)
-    const turn = beat !== e.beat && !calm.matches && Math.abs(pace) < 0.4
+    const turn = beat !== e.beat && !calm.matches && Math.abs(pace) < 0.4 && clock > hushed
     e.beat = beat
-    e.owed ||= busy || turn
+    e.owed ||= e.busy || turn
     return e.stale || e.owed
   })
-  // Missing pictures first, then whoever has waited longest, for as long as this frame has time.
-  due.sort((a, b) => Number(b.stale) - Number(a.stale) || a.drawn - b.drawn)
+  // Missing pictures first, then whatever moves, then whoever has waited longest, for as long as this frame has time.
+  due.sort((a, b) => Number(b.stale) - Number(a.stale) || Number(b.busy) - Number(a.busy) || a.drawn - b.drawn)
   let left = Math.min(dt, 1 / 30) * PIXELS * strength
   let waiting = 0
   for (const e of due) {
@@ -329,6 +339,8 @@ export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () 
     near: false,
     stale: true,
     owed: false,
+    busy: false,
+    led: false,
     turn: turns++,
     beat: 0,
     drawn: 0,
@@ -341,7 +353,12 @@ export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () 
       entry.stale = true
     },
     draw: (o) => draw(entry.context, o, canvas.width / Math.max(1, entry.w), clock),
-    pointer: () => (hand.moving ? hand.dots.map((d) => [d[0] - entry.left, d[1] - entry.top, d[2], d[3]]) : []),
+    pointer() {
+      if (!hand.moving) return []
+      if (!entry.led) locate(entry)
+      entry.led = true
+      return hand.dots.map((d) => [d[0] - entry.left, d[1] - entry.top, d[2], d[3]])
+    },
   }
   entries.add(entry)
   byElement.set(canvas, entry)
