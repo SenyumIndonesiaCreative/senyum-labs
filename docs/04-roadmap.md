@@ -5,7 +5,7 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 | Phase | Delivers | Done when |
 |---|---|---|
 | 1. Brand, landing page, directory | Logo redrawn with the smile, landing page, Senyum People with search and filters, Drive test, automatic deployment | The site is live with sample people, in both languages, on phone and desktop |
-| **2. Portfolios** (in review) | The Satu Garis look on every page, profile pages, discipline tabs, post view | Tabs appear and disappear as sample posts are published and removed |
+| 2. Portfolios (live) | The Satu Garis look on every page, profile pages, discipline tabs, post view | Tabs appear and disappear as sample posts are published and removed |
 | 3. Accounts and dashboard | Database and access rules, Google sign-in, approval, profile editing, roles, backups | Tests prove a contributor cannot edit anyone else's content or change their own role |
 | 4. Publishing | Drive links, checks, previews, reordering, tags, drafts, rebuild on publish | A contributor publishes a multi-photo post and a video from a phone |
 | 5. Smile | Button, guest and member Smiles, live counts, abuse limits | The database rejects duplicates, and nothing totals a person's Smiles |
@@ -15,7 +15,7 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 
 ## Open from Phase 1
 
-- Run `/drive-test` with a real photo and video on a phone, once the site is live. If the image addresses are unreliable, keep small preview copies with the site and leave the originals in Drive.
+- Run `/drive-test` with a real photo and video on a phone. Pictures passed on 2026-12-24, in Chrome on a Mac and Samsung Internet on Android. A video did not work in Samsung Internet. If the image addresses are unreliable, keep small preview copies with the site and leave the originals in Drive.
 - Remove `noindex` and the sample people before launch.
 
 ## Phase 2 plan
@@ -32,5 +32,5 @@ Left for later on purpose:
 
 - Smiles on a post count for the open page only. Saving them is Phase 5.
 - Phase 3: each real person needs a front-facing photo on a plain light background, which must become a portrait and a relief (see `app/lib/media/sample.ts`). DPT chose a direct upload for this one photo. Only the finished portrait is stored, and posts stay with Google Drive links.
-- Phase 4: several pictures in one post, video playback in the window, and pictures that aren't square shown whole.
-- Phase 4: Google may refuse to let the lines read a Drive picture. `/drive-test` now checks this too. If it refuses, posts appear as plain pictures, which already works.
+- Phase 4: several pictures in one post, video playback in the window with a link to Google Drive always beside it (see `docs/02-architecture.md`), and pictures that aren't square shown whole.
+- Phase 4: on a Mac, Google lets the lines read a Drive picture through the first address (see `docs/02-architecture.md`). If that ever stops, posts appear as plain pictures, which already works.

@@ -980,13 +980,81 @@ main > .people:first-child {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+/* Resets every filter. It takes the place of the hint beside the count, so nothing below it moves. */
+.hint {
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+[data-filtered] > .hint {
+  opacity: 0;
+  visibility: hidden;
+}
+.undo {
+  position: relative;
+}
+.undo .pill {
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: -22px;
+  /* Looks 36 px high and can be pressed over 44. */
+  border: 4px solid transparent;
+  padding: 0 15px 0 11px;
+  background: rgb(20 20 18/0.08) padding-box;
+  color: var(--ink);
+  font-size: 16px;
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.82;
+  transform-origin: 0 50%;
+  transition:
+    opacity 0.3s,
+    visibility 0.5s,
+    scale 0.6s var(--ease),
+    transform 0.5s var(--ease),
+    translate 0.7s var(--ease),
+    var(--ring);
+}
+.undo svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  rotate: 0deg;
+  transition: rotate 0.9s var(--ease);
+}
+/* The clear edge already keeps the ring at a distance. */
+.undo .pill:focus-visible {
+  outline-offset: 0;
+}
+[data-filtered] > .undo .pill {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition-delay: 0.08s, 0s;
+}
+/* Turns back once as it comes, leans further when pointed at, and unwinds as it leaves. */
+[data-filtered] > .undo svg {
+  rotate: -360deg;
+}
+@media (hover: hover) {
+  [data-filtered] > .undo .pill:hover svg {
+    rotate: -400deg;
+  }
+}
 @property --lag {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
 }
 /* a crowd: as many people as fit, all in frames of the same size, and every other column hangs a little lower */
-.grid {
+.crowd {
   --n: 6;
   --step: clamp(16px, 2.3vw, 40px);
   --round: clamp(20px, 1.75vw, 28px);
@@ -1018,7 +1086,7 @@ main > .people:first-child {
   z-index: 0;
 }
 @media (min-width: 1800px) {
-  .grid {
+  .crowd {
     --n: 9;
   }
   .card:nth-child(9n + 2),
@@ -1029,7 +1097,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 1560px) and (max-width: 1799.98px) {
-  .grid {
+  .crowd {
     --n: 8;
   }
   .card:nth-child(2n) {
@@ -1037,7 +1105,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 1300px) and (max-width: 1559.98px) {
-  .grid {
+  .crowd {
     --n: 7;
   }
   .card:nth-child(7n + 2),
@@ -1047,7 +1115,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 1060px) and (max-width: 1299.98px) {
-  .grid {
+  .crowd {
     --n: 6;
   }
   .card:nth-child(2n) {
@@ -1055,7 +1123,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 860px) and (max-width: 1059.98px) {
-  .grid {
+  .crowd {
     --n: 5;
   }
   .card:nth-child(5n + 2),
@@ -1064,7 +1132,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 620px) and (max-width: 859.98px) {
-  .grid {
+  .crowd {
     --n: 4;
   }
   .card:nth-child(2n) {
@@ -1072,7 +1140,7 @@ main > .people:first-child {
   }
 }
 @media (min-width: 460px) and (max-width: 619.98px) {
-  .grid {
+  .crowd {
     --n: 3;
   }
   .card:nth-child(3n + 2) {
@@ -1080,7 +1148,7 @@ main > .people:first-child {
   }
 }
 @media (max-width: 459.98px) {
-  .grid {
+  .crowd {
     --n: 2;
   }
   .card:nth-child(2n) {
