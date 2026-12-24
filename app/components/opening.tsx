@@ -92,6 +92,7 @@ function openingScene(
     step(dt, { h }) {
       // The drawing follows the scroll with a little weight, so a mouse wheel never makes it jump.
       const real = progress(h)
+      const past = scrollY > story.offsetTop + story.offsetHeight - h + 2
       q =
         calm.matches || q < 0 || Math.abs(real - q) < 0.0002
           ? real
@@ -141,7 +142,8 @@ function openingScene(
       who.style.visibility = o > 0.01 ? 'visible' : 'hidden'
       const onPicture = q > 0.545 && q < 0.8 && scrollY < story.offsetHeight - h
       bar?.classList.toggle('light', onPicture && isDarkOnTop(guests[lead]!.work))
-      return true
+      // The story is over and scrolls away. The people below it need the strength now.
+      return !past || q !== real
     },
     paint(view) {
       const { w, h } = view

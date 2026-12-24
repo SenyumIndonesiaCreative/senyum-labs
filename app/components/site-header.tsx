@@ -23,19 +23,20 @@ export function SiteHeader() {
   useEffect(() => {
     let was = scrollY
     const inPeople = pathname.startsWith('/people')
-    const passed = (id: string) =>
-      (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < innerHeight / 2
+    // Found once, because looking through the page on every scroll takes longer the more people are on it.
+    const story = document.querySelector<HTMLElement>('.story')
+    const parts = { people: document.getElementById('people'), lines: document.getElementById('lines') }
+    const passed = (part: HTMLElement | null) => (part?.getBoundingClientRect().top ?? Infinity) < innerHeight / 2
     const look = () => {
       const c = bar.current?.classList
       if (!c) return
       const y = scrollY
-      const story = document.querySelector<HTMLElement>('.story')
+      setHere(passed(parts.lines) ? 'lines' : inPeople || passed(parts.people) ? 'people' : undefined)
       c.toggle('solid', y > 40 && !(story && y < story.offsetHeight - innerHeight * 0.9))
       if (Math.abs(y - was) > 6 || y < 60) {
         c.toggle('away', y > was && y > 200)
         was = y
       }
-      setHere(passed('lines') ? 'lines' : inPeople || passed('people') ? 'people' : undefined)
     }
     bar.current?.classList.remove('away', 'light')
     look()

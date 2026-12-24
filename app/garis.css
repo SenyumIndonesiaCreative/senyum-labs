@@ -1086,6 +1086,8 @@ main > .people:first-child {
     z-index 0.5s,
     var(--ring);
   overflow: hidden;
+  /* Whatever changes in a frame stays in that frame, or the browser measures everyone again. */
+  contain: strict;
   color: #fff;
   text-decoration: none;
   background: var(--hair);
