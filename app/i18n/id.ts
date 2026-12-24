@@ -137,7 +137,7 @@ export const id: Messages = {
     look: 'Lihat halamanku',
     send: 'Kirim',
     sending: 'Mengirim',
-    previewNote: 'Beginilah pengunjung akan melihatmu.',
+    previewNote: 'Ini baru pratinjau. Pengunjung belum bisa melihat halamanmu.',
     previewBack: 'Kembali ke halamanku',
     portrait: {
       choose: 'Pilih foto',
@@ -213,7 +213,7 @@ export const id: Messages = {
     signIn: 'Masuk',
     toMine: 'Ke halamanku',
     seePage: 'Lihat halamannya',
-    previewNote: (name) => `Beginilah pengunjung akan melihat ${name}.`,
+    previewNote: (name) => `Ini baru pratinjau. Pengunjung belum bisa melihat halaman ${name}.`,
     previewBack: 'Kembali ke pintu',
     shownAs: 'Ditampilkan sebagai',
     aBatch: 'Sebuah batch',
