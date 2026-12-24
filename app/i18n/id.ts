@@ -11,7 +11,7 @@ export const id: Messages = {
   },
   opening: {
     title: ['Kenali orangnya,', 'lalu karyanya.'],
-    lead: 'Senyum Labs adalah keluarga kreatif di Indonesia. Kami memotret, membuat film, menggambar, menggerakkan gambar, sampai merekam suara hujan. Mari kenalan.',
+    lead: 'Berakar di Indonesia, Senyum Labs adalah ruang kreatif bagi talenta baru untuk menemukan suaranya, mengasah keahliannya, dan tumbuh berdampingan. Kami percaya kreativitas berawal dari rasa ingin tahu dan tumbuh lewat pengalaman bersama.',
     cta: 'Kenalan dengan semua',
     now: 'Kamu sedang menatap',
     closer: 'Mendekatlah.',

@@ -146,10 +146,17 @@ function openingScene(
     paint(view) {
       const { w, h } = view
       const tall = w <= 820
-      const below = says[0]!.offsetTop + intro.offsetTop + intro.offsetHeight * 0.75
-      const size = tall ? Math.min(w * 1.18, h * 0.62, (h - below) * 0.94) : Math.min(h * 0.9, w * 0.62)
-      const cx = tall ? w * 0.56 : w - size * 0.5 - w * 0.02
-      const rect: [number, number, number, number] = [cx, h - size / 2 + 2, size, size]
+      // On a phone the portrait stands under the button. If that leaves little room, the shoulders run off
+      // the screen, but the smile stays above the name. On its side, a phone has room next to the words.
+      const under = tall && !(w > h && h <= 520)
+      const below = says[0]!.offsetTop + intro.offsetTop + intro.offsetHeight + 8
+      const room = h - below
+      const size = under
+        ? Math.min(w * 1.18, h * 0.62, Math.max(room, (room - 60) * 1.52))
+        : Math.min(h * 0.9, w * 0.62)
+      const cx = under ? w * 0.56 : w - size * 0.5 - w * 0.02
+      const top = Math.max(h - size, under ? below : 0)
+      const rect: [number, number, number, number] = [cx, top + size / 2 + 2, size, size]
       const first = guests[lead]!
       const full = cover(first.work, w, h, 1.02)
       const eye: [number, number] = [cx + size * 0.055, rect[1] - size * 0.05]

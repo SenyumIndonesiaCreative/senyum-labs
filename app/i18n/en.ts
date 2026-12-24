@@ -10,7 +10,7 @@ export const en = {
   },
   opening: {
     title: ['Know the person,', 'then the work.'],
-    lead: 'Senyum Labs is a creative family in Indonesia. We take photos, make films, draw, animate and record the rain. Come and say hello.',
+    lead: 'Rooted in Indonesia, Senyum Labs is a creative space for emerging talents to find their voice, refine their craft, and grow alongside one another. We believe creativity begins with curiosity and grows through shared experiences.',
     cta: 'Meet everyone',
     now: 'You are looking at',
     closer: 'Come closer.',
