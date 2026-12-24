@@ -5,8 +5,10 @@
 import type { Lang } from '~/data/types'
 import { house } from '.'
 
-/** Public by design. It is empty until the sign-in is set up at Google. */
-export const GOOGLE_CLIENT: string = import.meta.env.VITE_GOOGLE_CLIENT ?? ''
+/** Public by design: it only names the site to Google. The secret that belongs to it is never used here. */
+export const GOOGLE_CLIENT: string =
+  import.meta.env.VITE_GOOGLE_CLIENT ??
+  '169564146012-vbdbekt7qfgnvjt9piil76rflj21ota4.apps.googleusercontent.com'
 
 interface Identity {
   initialize(options: {
