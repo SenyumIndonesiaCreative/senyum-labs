@@ -31,7 +31,7 @@ const turnedOut = new Map<string, number>()
 const ratioOf = (media: MediaRef) => shapeOf(media) ?? turnedOut.get(media.fileId) ?? 1
 
 /** The place for a post's pictures follows the widest of them, so words and pictures share the room well. */
-const stageFor = (post: Post) => clamp(Math.max(...post.media.map(ratioOf)), 0.75, 1.35)
+const stageFor = (post: Post) => clamp(Math.max(...post.media.map(ratioOf)), 0.56, 1.78)
 
 /** Where a whole picture fits in the middle of a frame. */
 const whole = (ratio: number, w: number, h: number): Rect => {
@@ -160,7 +160,7 @@ function swipes(root: HTMLElement, pic: HTMLElement, turn: (by: number) => void,
   pic.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.pointerType === 'mouse' || !e.isPrimary || (e.target as Element).closest('a, button')) return
+      if (e.pointerType === 'mouse' || !e.isPrimary || pic.classList.contains('wide') || (e.target as Element).closest('a, button')) return
       pull = { x: e.clientX, y: e.clientY, at: performance.now() }
       pic.setPointerCapture(e.pointerId)
     },
@@ -202,6 +202,32 @@ interface Props {
   onGone: () => void
   /** In a preview, this takes the place of the smile. */
   action?: ReactNode
+}
+
+/** Lets something fill the whole screen. Where a browser can't do that, such as on an iPhone, it fills the page. */
+function useWide(frame: RefObject<HTMLElement | null>) {
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const change = () => setWide(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', change)
+    return () => document.removeEventListener('fullscreenchange', change)
+  }, [])
+  const widen = async (lying: boolean) => {
+    setWide(true)
+    try {
+      await frame.current!.requestFullscreen({ navigationUI: 'hide' })
+      // A phone turns a wide video by itself, so nobody has to unlock its rotation first.
+      const turning = screen.orientation as ScreenOrientation & { lock?: (way: string) => Promise<void> }
+      if (lying) await turning.lock?.('landscape')
+    } catch {
+      // It fills the page instead, or stays upright.
+    }
+  }
+  const shrink = () => {
+    setWide(false)
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+  }
+  return { wide, widen, shrink }
 }
 
 /** Where the open post is among the others: a short line for each, or one thin line with a piece that slides along it. */
@@ -277,6 +303,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const [pictured, setPictured] = useState(shot)
   const [playing, setPlaying] = useState('')
   const [, setSmiles] = useState(0)
+  const { wide, widen, shrink } = useWide(frame)
 
   useScene(canvas, () => meltScene(frame, melt), 1.6e6)
 
@@ -332,6 +359,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     if (keyOf(before) === key) return
     showing.current = shot
     setPlaying('')
+    shrink()
     const cut = calm.matches || !isLive()
     if (!cut) melt.current = { from: mediaOf(before), to: mediaOf(shot), f: 0 }
     let gone = false
@@ -472,12 +500,17 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
       onKeyDown={keys}
       onCancel={(e) => {
         e.preventDefault()
-        onClose()
+        if (wide) shrink()
+        else onClose()
       }}
     >
       <div className="veil" onClick={onClose} />
       <div className="leaf">
-        <div className={plays ? 'big-pic plays' : 'big-pic'} ref={frame}>
+        <div
+          className={['big-pic', plays && 'plays', plays && wide && 'wide'].filter(Boolean).join(' ')}
+          ref={frame}
+          style={{ '--shape': ratioOf(current) } as CSSProperties}
+        >
           <Still
             key={keyOf(pictured)}
             media={media}
@@ -500,8 +533,13 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
               allowFullScreen
             />
           )}
+          {plays && wide && (
+            <button type="button" className="orb widen" aria-label={t.post.small} autoFocus onClick={shrink}>
+              <Sign of="small" />
+            </button>
+          )}
           {files > 1 && !plays && (
-            <div className="pips" aria-hidden="true" style={{ '--ratio': ratioOf(current) } as CSSProperties}>
+            <div className="pips" aria-hidden="true">
               {post.media.map((m, i) => (
                 <i key={m.fileId} className={i === at ? 'on' : undefined} />
               ))}
@@ -566,6 +604,16 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             )}
           </div>
         </div>
+        {plays && !wide && (
+          <button
+            type="button"
+            className="orb widen"
+            aria-label={t.post.wide}
+            onClick={() => void widen(ratioOf(current) > 1)}
+          >
+            <Sign of="wide" />
+          </button>
+        )}
         <button type="button" className="orb shut" aria-label={t.post.close} onClick={onClose}>
           <Sign of="shut" />
         </button>

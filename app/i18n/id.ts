@@ -82,6 +82,8 @@ export const id: Messages = {
     madeWith: 'Dibuat dengan',
     smile: 'Beri senyum',
     close: 'Tutup',
+    wide: 'Layar penuh',
+    small: 'Keluar dari layar penuh',
     previous: 'Karya sebelumnya',
     next: 'Karya berikutnya',
     noPicture: 'Gambar ini gagal dimuat',

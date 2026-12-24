@@ -10,6 +10,8 @@ const signs = {
   add: 'M12 5v14M5 12h14',
   grip: 'M4 8.5h16M4 15.5h16',
   go: 'M3 12h17M14 6l6 6-6 6',
+  wide: 'M4.5 9V4.5H9M19.5 9V4.5H15M4.5 15v4.5H9M19.5 15v4.5H15',
+  small: 'M9 4.5V9H4.5M15 4.5V9h4.5M9 19.5V15H4.5M15 19.5V15h4.5',
 }
 
 export function Sign({ of }: { of: keyof typeof signs }) {

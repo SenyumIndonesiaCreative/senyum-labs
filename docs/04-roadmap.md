@@ -16,7 +16,6 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 ## Open from Phase 1
 
 - Run `/drive-test` with a real photo and video on a phone. Pictures passed on 2026-12-24, in Chrome on a Mac and Samsung Internet on Android. A video did not work in Samsung Internet. If the image addresses are unreliable, keep small preview copies with the site and leave the originals in Drive.
-- Try a video again on a Samsung phone, with a real post. That is part of Phase 4.
 
 ## Phase 4 plan
 
