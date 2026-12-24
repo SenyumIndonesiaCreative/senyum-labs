@@ -16,7 +16,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 
 - Every page should feel like *kekeluargaan*: being welcomed into a home. Talk about people, family, rooms and doors, never about ranks or programmes.
 - Never label people by position or status, on the site or in the data. There are only people, and what they do.
-- One line on a frame says where someone belongs: "Batch 07" (always two digits), "Orang Rumah" for the people who look after the house, or "Sahabat Lama" for those who used to, in both languages. Whoever joined with a batch keeps its number. Visitors can look at one batch at a time. It is never used to sort, rank or group people.
+- One line on a frame says where someone belongs: "Batch 07" (always two digits), or "Orang Rumah" for the people who look after the house, in both languages. Visitors can look at one batch at a time. It is never used to sort, rank or group people.
 - The tagline is "Kenali orangnya, lalu karyanya". In English it is "Know the person, then the work".
 - Short sentences and plain words. Warm, a little playful, never salesy. No dashes as punctuation.
 

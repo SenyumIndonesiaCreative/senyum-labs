@@ -141,7 +141,7 @@ export const people: Person[] = [
     disciplines: [
       { id: 'photography', verified: true },
     ],
-    batch: 'friend',
+    batch: 1,
   },
   {
     username: 'nabila-zahra',
@@ -238,7 +238,7 @@ export const people: Person[] = [
       { id: 'graphic-design', verified: true },
       { id: 'motion-graphics', verified: false },
     ],
-    batch: 'friend',
+    batch: 'home',
   },
   {
     username: 'andi-baso',

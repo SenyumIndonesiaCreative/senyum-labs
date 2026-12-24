@@ -3,7 +3,7 @@ import type { Person } from '~/data/types'
 export interface DirectoryFilter {
   query: string
   discipline: string
-  /** A batch as written in the address: '7', 'home' or 'friend'. Empty means everyone. */
+  /** A batch as written in the address: '7', or 'home'. Empty means everyone. */
   batch: string
   verifiedOnly: boolean
 }
@@ -36,11 +36,10 @@ export function filterPeople(list: readonly Person[], f: DirectoryFilter): Perso
   })
 }
 
-/** The choices in the batch row: the numbers from first to last, then the two names. People are never sorted by this. */
+/** The batches to choose from: the numbers from first to last, then the internal team. People are never sorted by this. */
 export function batchesOf(list: readonly Person[]): Person['batch'][] {
-  const all = new Set(list.map((p) => p.batch))
-  const numbers = [...all].filter((b) => typeof b === 'number').sort((a, b) => a - b)
-  return [...numbers, ...(['home', 'friend'] as const).filter((b) => all.has(b))]
+  const place = (b: Person['batch']) => (b === 'home' ? Infinity : b)
+  return [...new Set(list.map((p) => p.batch))].sort((a, b) => (place(a) < place(b) ? -1 : 1))
 }
 
 export function readFilter(params: URLSearchParams): DirectoryFilter {
@@ -48,7 +47,7 @@ export function readFilter(params: URLSearchParams): DirectoryFilter {
   return {
     query: params.get('q') ?? '',
     discipline: params.get('d') ?? '',
-    batch: /^(home|friend|[1-9]\d*)$/.test(batch) ? batch : '',
+    batch: /^(home|[1-9]\d*)$/.test(batch) ? batch : '',
     verifiedOnly: params.get('v') === '1',
   }
 }

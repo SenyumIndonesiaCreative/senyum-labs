@@ -42,8 +42,8 @@ export const en = {
     everyBatch: 'Every batch',
     byBatch: 'Show one batch',
     batch: (n: number) => `Batch ${String(n).padStart(2, '0')}`,
-    /** The people who look after the house, and those who used to. The same names in both languages. */
-    kin: { home: 'Orang Rumah', friend: 'Sahabat Lama' },
+    /** The people who look after the house. The same name in both languages. */
+    home: 'Orang Rumah',
     meet: (name: string) => `Meet ${name}`,
     description: 'Everyone at Senyum Labs, in a new order on every visit.',
   },

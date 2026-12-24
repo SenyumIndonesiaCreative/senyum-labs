@@ -11,7 +11,7 @@ Read `docs/04-roadmap.md` first and work on one phase at a time. DPT confirms ea
 4. Media is Google Drive links only: no uploads, no Drive OAuth. The one exception, chosen by DPT for Phase 3: people may upload the photo for their own portrait, and only the finished portrait is stored. All Drive knowledge stays in `app/lib/media`. Never assume an image address works; always give a fallback. Never store preview addresses.
 5. A portfolio shows only disciplines with at least one published post. Read posts through `app/lib/portfolio.ts`, never from the data directly.
 6. All interface text lives in `app/i18n/en.ts` (the base) and `id.ts`, both at once. Never translate captions or bios; mark them with `lang`.
-7. Never label or group people by position or status, in text or data. The one exception, chosen by DPT: a frame shows "Batch 07", "Orang Rumah" for the internal team, or "Sahabat Lama" for people who used to be in it. Visitors may filter by it, but nothing sorts, ranks or groups by it. The tone is family (*kekeluargaan*); see Voice in `docs/01-product.md`.
+7. Never label or group people by position or status, in text or data. The one exception, chosen by DPT: a frame shows "Batch 07", or "Orang Rumah" for the internal team. Visitors may filter by it, but nothing sorts, ranks or groups by it. The tone is family (*kekeluargaan*); see Voice in `docs/01-product.md`.
 
 ## Before a pull request
 

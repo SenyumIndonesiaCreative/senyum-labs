@@ -22,7 +22,6 @@ export function Batches({ value, onChange }: { value: string; onChange: (value: 
   const button = useRef<HTMLButtonElement>(null)
   useEffect(() => arrive(button.current), [])
   const row = useId()
-  const kin = value === 'home' || value === 'friend' ? m.kin[value] : undefined
 
   const close = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return
@@ -37,11 +36,11 @@ export function Batches({ value, onChange }: { value: string; onChange: (value: 
         data-chosen={value || undefined}
         aria-expanded={open}
         aria-controls={row}
-        lang={kin && 'id'}
+        lang={value === 'home' ? 'id' : undefined}
         ref={button}
         onClick={() => setOpen(!open)}
       >
-        <Roll text={kin ?? (value ? m.batch(Number(value)) : m.everyBatch)} />
+        <Roll text={value === 'home' ? m.home : value ? m.batch(Number(value)) : m.everyBatch} />
         <Sign of="down" />
       </button>
       <div className={open ? 'batches open' : 'batches'} id={row} inert={!open} onKeyDown={close}>
@@ -54,13 +53,13 @@ export function Batches({ value, onChange }: { value: string; onChange: (value: 
               ...batches.map((b) => ({
                 value: String(b),
                 label:
-                  typeof b === 'number' ? (
+                  b === 'home' ? (
+                    <bdi lang="id">{m.home}</bdi>
+                  ) : (
                     <>
                       <b className="vh">{m.batch(b)}</b>
                       <bdi aria-hidden="true">{String(b).padStart(2, '0')}</bdi>
                     </>
-                  ) : (
-                    <bdi lang="id">{m.kin[b]}</bdi>
                   ),
               })),
             ]}
