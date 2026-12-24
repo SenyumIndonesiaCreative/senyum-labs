@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { shortName } from '~/data/disciplines'
 import type { Person } from '~/data/types'
 import { cover, faceState, pictureState } from '~/garis/engine'
-import { calm, clamp, hovers, pointerMoving, span, type Scene } from '~/garis/stage'
-import { useScene } from '~/garis/use-scene'
+import { calm, clamp, hovers, isLive, pointerMoving, scrollPace, show, span, type Scene } from '~/garis/stage'
+import { useLive } from '~/garis/use-live'
 import { useLanguage } from '~/i18n'
-import { arrive } from '~/lib/arrive'
-import { GROW, leaveCrowd, makeRoom } from '~/lib/crowd'
+import { arrive, isAwake } from '~/lib/arrive'
+import { GROW, isNearby, joinCrowd, leaveCrowd, makeRoom } from '~/lib/crowd'
 import { picture, portraitOf } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { Sign, Tick } from './icons'
@@ -20,6 +20,8 @@ const newestPicture = (p: Person) => {
 
 /** How long a pointer has to stay before its frame opens. Passing over is not pointing. */
 const PAUSE = 50
+/** On a phone, a row that flies past faster than this, in pixels per millisecond, isn't being read. */
+const READING = 1.1
 
 /** Is it on screen, or nearly? */
 const inSight = (el: HTMLElement) => {
@@ -32,15 +34,19 @@ const inSight = (el: HTMLElement) => {
  * stirred, another person flows into it. Point at it, or scroll past it on a
  * phone, and the person turns into their newest work.
  */
-export function PersonCard({ person, turn }: { person: Person; turn: number }) {
+export const PersonCard = memo(function PersonCard({ person, turn }: { person: Person; turn: number }) {
   const { lang, t } = useLanguage()
   const card = useRef<HTMLAnchorElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const words = useRef<HTMLDivElement>(null)
-  useEffect(() => arrive(card.current), [])
   // Who the words are about. They follow the drawing when someone else moves in.
   const [named, setNamed] = useState(person)
   const now = useRef({ from: person, to: person, flow: 0 })
+  // A plain picture is only on the page where it is seen. Hundreds of hidden ones would slow down every scroll.
+  const live = useLive()
+  const [lost, setLost] = useState(false)
+  // Pages are built with everyone's words. After that, only people near the screen carry more than their name.
+  const [close, setClose] = useState(() => !isAwake())
 
   const asked = useRef<ReturnType<typeof setTimeout>>(undefined)
   const open = (on: boolean) => {
@@ -89,23 +95,22 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
     classList.remove('from')
   }, [named])
 
-  useScene(
-    canvas,
-    (): Scene => {
+  useLayoutEffect(() => {
+    const scene = (): Scene => {
       const el = card.current!
-      const sheet = el.querySelector('.sheet')!
       let shown = 0
       // The lines settle into the face when it is first seen, or when it comes back after a while.
       let born = 1
       let drawn: Person | undefined
       let tall = 0
+      let gone = false
       return {
         step(dt, view) {
           const s = now.current
           // While someone new is on their way, the one before stays.
           const come = faceState(portraitOf(s.to))
           const here = faceState(portraitOf(s.from))
-          sheet.classList.toggle('plain', here === 'failed')
+          if (gone !== (here === 'failed')) setLost((gone = !gone))
           if (here !== 'ready') {
             born = 1
             return false
@@ -119,7 +124,8 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
           // On a touch screen, the row being read turns into work, one row at a time.
           if (!hovers.matches) {
             const middle = el.parentElement!.getBoundingClientRect().top + el.offsetTop + el.offsetHeight / 2
-            el.classList.toggle('on', Math.abs(middle - innerHeight * 0.44) <= el.offsetHeight / 2 + 6)
+            const read = Math.abs(middle - innerHeight * 0.44) <= el.offsetHeight / 2 + 6
+            el.classList.toggle('on', read && (el.classList.contains('on') || Math.abs(scrollPace()) < READING))
           }
           const work = newestPicture(s.to)
           const moving = s.from !== s.to
@@ -182,9 +188,34 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
           }
         },
       }
-    },
-    1.3e6,
-  )
+    }
+
+    // Only while the person is near the screen do they have a drawing, and only then do they cost anything.
+    const el = card.current!
+    const sheet = canvas.current!
+    let drawing: Scene | undefined
+    let stop: (() => void) | undefined
+    let off: (() => void) | undefined
+    const leave = joinCrowd(el, (near) => {
+      setClose(near)
+      if (!near) {
+        stop?.()
+        sheet.width = sheet.height = 1
+        return
+      }
+      off ??= arrive(el)
+      if (isLive()) faceState(portraitOf(now.current.to))
+      stop = show(sheet, (drawing ??= scene()), 1.3e6)
+    })
+    // The picture stays on the canvas, because a frame that a filter takes away still has to fade.
+    return () => {
+      leave()
+      stop?.()
+      off?.()
+    }
+  }, [])
+  // By now the directory has looked around for the first time.
+  useEffect(() => setClose(isNearby(card.current!)), [])
 
   const point = (on: boolean) => (e: PointerEvent) => {
     if (e.pointerType === 'touch') return
@@ -206,37 +237,43 @@ export function PersonCard({ person, turn }: { person: Person; turn: number }) {
       onFocus={() => card.current!.matches(':focus-visible') && open(true)}
       onBlur={() => !card.current!.matches(':hover') && open(false)}
     >
-      <div className="sheet">
-        <PlainPortrait person={named} />
+      <div className={lost ? 'sheet plain' : 'sheet'}>
+        {(!live || lost) && <PlainPortrait person={named} />}
         <canvas ref={canvas} aria-hidden="true" />
       </div>
       <div className={named === person ? 'meta' : 'meta swap'} ref={words}>
-        <ul className="does">
-          {named.disciplines.map((d) => (
-            <li key={d.id}>
-              {shortName(d.id, lang)}
-              {d.verified && <Tick />}
-            </li>
-          ))}
-        </ul>
+        {close ? (
+          <ul className="does">
+            {named.disciplines.map((d) => (
+              <li key={d.id}>
+                {shortName(d.id, lang)}
+                {d.verified && <Tick />}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="does">{named.disciplines.map((d) => shortName(d.id, lang)).join(', ')}</p>
+        )}
         <h3>{named.name}</h3>
-        <div className="more">
-          {named.batch === 'home' ? (
-            <p className="batch" lang="id">
-              {t.people.home}
-            </p>
-          ) : (
-            <p className="batch">{t.people.batch(named.batch)}</p>
-          )}
-          <span className="pill go">
-            {t.people.meet(named.name.split(' ')[0]!)}
-            <span className="arrow">
-              <Sign of="go" />
-              <Sign of="go" />
+        {close && (
+          <div className="more">
+            {named.batch === 'home' ? (
+              <p className="batch" lang="id">
+                {t.people.home}
+              </p>
+            ) : (
+              <p className="batch">{t.people.batch(named.batch)}</p>
+            )}
+            <span className="pill go">
+              {t.people.meet(named.name.split(' ')[0]!)}
+              <span className="arrow">
+                <Sign of="go" />
+                <Sign of="go" />
+              </span>
             </span>
-          </span>
-        </div>
+          </div>
+        )}
       </div>
     </Link>
   )
-}
+})

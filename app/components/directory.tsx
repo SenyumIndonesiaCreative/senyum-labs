@@ -7,7 +7,7 @@ import { calm } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
 import { emptyFilter, filterPeople, isFiltered, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
 import { arrive, isAwake } from '~/lib/arrive'
-import { makeRoom } from '~/lib/crowd'
+import { lookAround, makeRoom } from '~/lib/crowd'
 import { EASE } from '~/lib/motion'
 import { randomSeed, shuffle } from '~/lib/order'
 import { setVisitOrder, useVisitOrder } from '~/lib/use-visit-order'
@@ -110,6 +110,9 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
       leaveBehind(old.nobody, { translate: '0 -18px' }, 380)
     }
   }, [shown])
+
+  // The frames have all joined by now, and another choice brings other people near.
+  useLayoutEffect(lookAround, [shown])
 
   // Only the people in view change places, so a filter keeps showing the same people.
   const [stirred, setStirred] = useState(0)

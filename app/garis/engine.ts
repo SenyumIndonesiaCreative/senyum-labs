@@ -10,7 +10,7 @@ import type { Portrait } from '~/lib/media'
 const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 const FRAG = `#extension GL_OES_standard_derivatives : enable
 precision highp float;
-uniform vec2 uRes, uFocus, uAt;
+uniform vec2 uRes, uCorner, uFocus, uAt; // uCorner: where this drawing sits on the sheet
 uniform float uT, uZoom, uPitch, uM, uFillA, uFillB, uFoot, uFootAt, uEdge, uLoose, uStir, uRelief;
 uniform vec4 uRectA, uRectB;           // centre x, centre y, width, height
 uniform float uKindA, uKindB;          // 0 nothing, 1 face, 2 picture, 3 smile
@@ -47,7 +47,7 @@ void look(float kind, sampler2D pic, sampler2D face, sampler2D relief, vec4 rect
   }
 }
 void main(){
-  vec2 P = vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y);
+  vec2 P = vec2(gl_FragCoord.x-uCorner.x, uRes.y-gl_FragCoord.y+uCorner.y);
   vec2 p = (P-uAt)/uZoom+uFocus;
   float stirred = 0.;
   for(int i=0;i<4;i++){
@@ -136,7 +136,7 @@ interface Loaded {
 }
 
 /** How many stay on the graphics card. Whatever is on screen stays in any case. */
-const KEEP = { pictures: 26, faces: 72 }
+const KEEP = { pictures: 26, faces: 110 }
 
 export const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as Colour
 export const mixColour = (a: string, b: string, m: number) => {
@@ -304,6 +304,10 @@ export function prepare(onLost: () => void) {
   largest = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number
 }
 
+let turns: Promise<void> = Promise.resolve()
+/** Moving a picture to the graphics card takes a moment, so when many arrive together they go one per frame. */
+const myTurn = () => (turns = turns.then(() => new Promise((go) => requestAnimationFrame(() => go()))))
+
 /** Finds something in a collection, or starts fetching it. */
 function ask(from: Map<string, Loaded>, key: string, keep: number, load: () => Promise<WebGLTexture[]>): Loaded {
   const known = from.get(key)
@@ -341,6 +345,7 @@ const findPicture = (urls: readonly string[], size: Size) =>
     const ratio = whole.width / whole.height
     const image = await squeeze(whole, size)
     facts.set(urls[0]!, { top: topBrightness(image), ratio })
+    await myTurn()
     const t = texture(image, true)
     image.close()
     return [t]
@@ -352,6 +357,7 @@ const findFace = ({ photo, relief }: Portrait) =>
       bitmap(photo).then((image) => squeeze(image, 512)),
       bitmap(relief).then((image) => squeeze(image, 256)),
     ])
+    await myTurn()
     // The photo is only read for how bright it is, so one channel is enough.
     const both = [texture(light, true, gl.LUMINANCE), texture(height)]
     light.close()
@@ -382,20 +388,90 @@ export function cover(urls: readonly string[], w: number, h: number, grow = 1): 
   return [w / 2, h / 2, height * ratio, height]
 }
 
-/** Draws on a visible canvas. All sizes are in CSS pixels; `scale` is canvas pixels per CSS pixel. */
+/** One drawing on the sheet, and the visible canvas it is for. */
+interface Job {
+  target: CanvasRenderingContext2D
+  o: Drawing
+  scale: number
+  time: number
+  W: number
+  H: number
+  x: number
+  y: number
+}
+let jobs: Job[] = []
+/** The sheet is wide enough for a few frames side by side. */
+const WIDE = 2048
+let roomy = 0
+
+/**
+ * Asks for a drawing on a visible canvas; `flush` makes it. All sizes are in CSS
+ * pixels; `scale` is canvas pixels per CSS pixel.
+ */
 export function draw(target: CanvasRenderingContext2D, o: Drawing, scale: number, time: number) {
   const { width: W, height: H } = target.canvas
-  if (!W || !H) return
-  draws++
-  if (canvas.width < W || canvas.height < H) {
-    canvas.width = Math.min(largest, Math.max(canvas.width, W))
-    canvas.height = Math.min(largest, Math.max(canvas.height, H))
+  if (W && H) jobs.push({ target, o, scale, time, W, H, x: 0, y: 0 })
+}
+
+/**
+ * Makes every drawing that was asked for. They share one sheet, because each time
+ * a browser copies from a drawing canvas it first copies that whole canvas. Drawing
+ * everything first and copying afterwards needs that only once per frame.
+ */
+export function flush() {
+  while (jobs.length) {
+    const wide = Math.min(
+      largest,
+      jobs.reduce((most, j) => Math.max(most, j.W), WIDE),
+    )
+    let x = 0
+    let y = 0
+    let row = 0
+    let right = 0
+    let fit = 0
+    for (const j of jobs) {
+      if (x && x + j.W > wide) {
+        x = 0
+        y += row
+        row = 0
+      }
+      if (y && y + j.H > largest) break
+      j.x = x
+      j.y = y
+      x += j.W
+      row = Math.max(row, j.H)
+      right = Math.max(right, x)
+      fit++
+    }
+    const now = jobs.splice(0, fit)
+    resizeSheet(right, y + row)
+    now.forEach(render)
+    for (const { target, W, H, x, y } of now) {
+      target.drawImage(canvas, x, canvas.height - y - H, W, H, 0, 0, W, H)
+    }
   }
-  gl.viewport(0, 0, W, H)
+}
+
+/** The sheet grows at once, and shrinks when it has been much too large for a while. */
+function resizeSheet(w: number, h: number) {
+  const small = canvas.width >= w && canvas.height >= h
+  roomy = small && canvas.width * canvas.height > w * h * 2.5 ? roomy + 1 : 0
+  if (small && roomy < 40) return
+  const least = small ? [0, 0] : [canvas.width, canvas.height]
+  const even = (v: number) => Math.min(largest, Math.ceil(v / 128) * 128)
+  canvas.width = Math.max(least[0]!, even(w))
+  canvas.height = Math.max(least[1]!, even(h))
+  roomy = 0
+}
+
+function render({ o, scale, time, W, H, x: left, y: bottom }: Job) {
+  draws++
+  gl.viewport(left, bottom, W, H)
   const one = (name: string, v: number) => gl.uniform1f(uniforms[name]!, v)
   const two = (name: string, v: [number, number]) => gl.uniform2f(uniforms[name]!, v[0] * scale, v[1] * scale)
   const middle: [number, number] = [W / scale / 2, H / scale / 2]
   gl.uniform2f(uniforms.uRes!, W, H)
+  gl.uniform2f(uniforms.uCorner!, left, bottom)
   two('uFocus', o.focus ?? middle)
   two('uAt', o.at ?? o.focus ?? middle)
   one('uT', time)
@@ -434,5 +510,4 @@ export function draw(target: CanvasRenderingContext2D, o: Drawing, scale: number
   )
   gl.uniform4fv(uniforms.uPtr!, pointer)
   gl.drawArrays(gl.TRIANGLES, 0, 3)
-  target.drawImage(canvas, 0, canvas.height - H, W, H, 0, 0, W, H)
 }

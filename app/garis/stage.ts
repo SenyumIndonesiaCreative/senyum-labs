@@ -2,7 +2,7 @@
  * One drawing loop for the whole site. Canvases join when their component
  * appears, and only those on screen are drawn.
  */
-import { awaitsFace, draw, prepare, type Drawing } from './engine'
+import { awaitsFace, draw, flush, prepare, type Drawing } from './engine'
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export const lerp = (a: number, b: number, m: number) => a + (b - a) * m
@@ -43,9 +43,25 @@ interface Entry extends View {
   context: CanvasRenderingContext2D
   most: number
   near: boolean
+  /** Its picture is wrong or missing, so it goes first. */
   stale: boolean
+  /** It asked for a drawing and there was no time left. */
+  owed: boolean
   turn: number
+  /** Which of its resting turns it had last. */
+  beat: number
+  /** When it was last drawn. */
+  drawn: number
+  left: number
+  top: number
 }
+
+/** How many pixels are drawn in a second to begin with. Whatever doesn't fit waits for the next frame. */
+const PIXELS = 130e6
+/** Every drawing also costs something of its own, about as much as this many pixels. */
+const EACH = 5e4
+/** Drawings larger than this fill the page, so they never wait. */
+const LARGE = 1e6
 
 const entries = new Set<Entry>()
 let ready = false
@@ -53,15 +69,21 @@ let started: Promise<void> | undefined
 let frame = 0
 let last = 0
 let clock = 0
-let beat = 0
+let frames = 0
 let turns = 0
 let slow = 0
 let quick = 0
 let drops = 0
 let quality = 1
-/** A resting drawing is redrawn every so many frames. */
-let rest = 3
+/** How much this device can draw in a frame without holding up the page. */
+let strength = 1
+/** Seconds between two drawings of something that rests. */
+let rest = 0.05
 let forgiveUntil = Infinity
+let scrolled = 0
+let pace = 0
+/** How fast the page scrolls down, in pixels per millisecond, a little smoothed. */
+export const scrollPace = () => pace
 /** Things other than drawings that move along with the page, such as the curved edges. */
 const followers = new Set<(dt: number) => void>()
 
@@ -110,22 +132,34 @@ function trail(dt: number) {
   hand.moving = Math.abs(hand.dots[3]![2]) + Math.abs(hand.dots[3]![3]) > 0.4
 }
 
-function fit(e: Entry) {
+/** Reads where everything is. All reading comes before any writing, or the browser measures the page again and again. */
+function measure(e: Entry) {
   const w = e.canvas.clientWidth
   const h = e.canvas.clientHeight
-  const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(e.most / Math.max(1, w * h))) * quality * e.zoomed
-  const W = Math.round(w * k)
-  const H = Math.round(h * k)
+  if (w !== e.w || h !== e.h) e.stale = true
+  e.w = w
+  e.h = h
+  if (!hand.moving) return
+  const r = e.canvas.getBoundingClientRect()
+  e.left = r.left
+  e.top = r.top
+}
+
+function paint(e: Entry) {
+  const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(e.most / Math.max(1, e.w * e.h))) * quality * e.zoomed
+  const W = Math.round(e.w * k)
+  const H = Math.round(e.h * k)
   if (e.canvas.width !== W || e.canvas.height !== H) {
     e.canvas.width = W
     e.canvas.height = H
-    e.stale = true
   }
-  e.w = w
-  e.h = h
+  e.stale = e.owed = false
+  e.drawn = clock
+  e.scene.paint(e)
+  return W * H
 }
 
-/** With a crowd on the page, resting drawings take longer turns, and the ones far away give their memory back. */
+/** With many drawings on the screen, resting ones take longer turns, and the ones far away give their memory back. */
 function spare() {
   let near = 0
   for (const e of entries) {
@@ -135,27 +169,43 @@ function spare() {
       if (r.bottom < -innerHeight || r.top > innerHeight * 2) e.canvas.width = e.canvas.height = 1
     }
   }
-  rest = Math.max(3, Math.ceil(near / 7))
+  rest = Math.max(3, Math.ceil(near / 7)) / 60
 }
 
 function step(dt: number) {
-  beat++
-  if (beat % 30 === 0) spare()
+  if (++frames % 30 === 0) spare()
   trail(dt)
   // Nothing shows through the greeting yet, so the device can keep its strength for that.
   const covered = document.documentElement.classList.contains('arriving')
-  for (const e of entries) {
-    if (!e.near) continue
-    fit(e)
-    if (!e.w || !e.h) continue
+  const near = [...entries].filter((e) => e.near)
+  near.forEach(measure)
+  const due = near.filter((e) => {
+    if (!e.w || !e.h) return false
     const busy = e.scene.step(dt, e)
-    // Resting drawings take turns; anything moving is drawn every frame.
-    if (covered) e.stale = true
-    else if (busy || e.stale || (!calm.matches && (beat + e.turn) % rest === 0)) {
-      e.stale = false
-      e.scene.paint(e)
+    if (covered) {
+      e.stale = true
+      return false
     }
+    // Resting drawings take turns. While the page flies past, nobody can see them ripple.
+    const beat = Math.floor(clock / rest + e.turn * 0.618)
+    const turn = beat !== e.beat && !calm.matches && Math.abs(pace) < 0.4
+    e.beat = beat
+    e.owed ||= busy || turn
+    return e.stale || e.owed
+  })
+  // Missing pictures first, then whoever has waited longest, for as long as this frame has time.
+  due.sort((a, b) => Number(b.stale) - Number(a.stale) || a.drawn - b.drawn)
+  let left = Math.min(dt, 1 / 30) * PIXELS * strength
+  let waiting = 0
+  for (const e of due) {
+    const large = e.w * e.h * Math.min(devicePixelRatio, 2) ** 2 > LARGE
+    if (large || left > (e.stale ? -2e6 : 0)) {
+      const pixels = paint(e)
+      if (!large) left -= pixels + EACH
+    } else waiting++
   }
+  if (waiting) strength = Math.min(2, strength + 0.01)
+  flush()
 }
 
 function loop(now: number) {
@@ -164,10 +214,15 @@ function loop(now: number) {
   const dt = Math.min(0.05, gap / 1000 || 0.016)
   last = now
   if (!calm.matches) clock += dt
-  // If this device cannot keep up, draw fewer pixels rather than fewer frames.
+  const y = scrollY
+  pace += (clamp((y - scrolled) / Math.max(gap, 4), -4, 4) - pace) * (1 - Math.exp(-dt * 7))
+  if (Math.abs(pace) < 0.002) pace = 0
+  scrolled = y
+  // If this device can't keep up, the drawings wait, never the page. If that isn't enough, they lose some sharpness.
   if (gap < 200) {
-    slow = gap > 26 ? slow + 1 : Math.max(0, slow - 0.5)
-    if (slow > 45 && quality > 0.6 && now > forgiveUntil) {
+    if (gap > 21) strength = Math.max(0.4, strength * 0.9)
+    slow = gap > 21 ? slow + 1 : Math.max(0, slow - 0.5)
+    if (slow > 45 && strength < 0.5 && quality > 0.6 && now > forgiveUntil) {
       quality *= 0.8
       slow = quick = 0
       drops++
@@ -179,8 +234,9 @@ function loop(now: number) {
     quality = Math.min(1, quality / 0.8)
     quick = 0
   }
-  followers.forEach((f) => f(Math.max(dt, 0.004)))
   step(dt)
+  // These only write, so they come last.
+  followers.forEach((f) => f(Math.max(dt, 0.004)))
 }
 
 function run() {
@@ -224,6 +280,7 @@ function begin(): Promise<void> {
     frame = 0
     // Without this class the pages show plain pictures and all of their text.
     document.documentElement.classList.remove('live')
+    watchers.forEach((tell) => tell())
   }
   observer = new IntersectionObserver(
     (changes) => {
@@ -253,6 +310,13 @@ function begin(): Promise<void> {
 /** Can this page draw at all? False once drawing failed, so components can use plain pictures. */
 export const isLive = () => document.documentElement.classList.contains('live')
 
+const watchers = new Set<() => void>()
+/** Calls back when drawing stops working. */
+export function onLiveChange(tell: () => void): () => void {
+  watchers.add(tell)
+  return () => void watchers.delete(tell)
+}
+
 /** Puts a scene on a canvas. `most` limits its canvas pixels. Returns how to take it off again. */
 export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () => void {
   if (!isLive()) return () => {}
@@ -264,7 +328,12 @@ export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () 
     most,
     near: false,
     stale: true,
+    owed: false,
     turn: turns++,
+    beat: 0,
+    drawn: 0,
+    left: 0,
+    top: 0,
     w: 0,
     h: 0,
     zoomed: 1,
@@ -272,10 +341,7 @@ export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () 
       entry.stale = true
     },
     draw: (o) => draw(entry.context, o, canvas.width / Math.max(1, entry.w), clock),
-    pointer: () => {
-      const r = canvas.getBoundingClientRect()
-      return hand.dots.map((d) => [d[0] - r.left, d[1] - r.top, d[2], d[3]])
-    },
+    pointer: () => (hand.moving ? hand.dots.map((d) => [d[0] - entry.left, d[1] - entry.top, d[2], d[3]]) : []),
   }
   entries.add(entry)
   byElement.set(canvas, entry)

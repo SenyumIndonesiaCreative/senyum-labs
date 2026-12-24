@@ -46,6 +46,13 @@ describe('portfolio tabs', () => {
   })
 })
 
+describe('published posts', () => {
+  it('are found the same way with and without the shelf', () => {
+    for (const p of people) expect(publishedPosts(p.username)).toEqual(publishedPosts(p.username, [...posts]))
+    expect(publishedPosts('nobody')).toEqual([])
+  })
+})
+
 describe('the wall', () => {
   it('fits a handful of posts on one screen', () => {
     // 1440 x 860: the wall is about 900 wide and 748 high.

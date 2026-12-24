@@ -21,6 +21,16 @@
 
 Pages are built once for everyone, so the visit's shuffled order and the saved language are applied in the browser before the page is shown. A small script in `app/root.tsx` hides only what would jump, and shows it after 2.5 seconds whatever happens. Without JavaScript the built order and English text are shown. English is the base language: `app/i18n/en.ts` defines the text every other language must have.
 
+## Speed
+
+DPT's first feedback from real devices was that the people section felt heavy. It has to cost the same for 400 people as for 40, so:
+
+- Only people near the screen (`app/lib/crowd.ts`) have a drawing, a full set of words and a place in the loop. Everyone else is a light link with their name and disciplines.
+- All drawings of one moment are made on one shared sheet and copied afterwards (`flush` in `app/garis/engine.ts`). A browser copies the whole sheet each time it is read after drawing, so drawing and copying one by one made every small portrait pay for the large opening picture.
+- Each frame has a budget of pixels. If a device can't keep up, the drawings wait, never the page (`app/garis/stage.ts`).
+- In a frame, everything is measured first and changed after. Nothing looks through the whole page while it scrolls.
+- To check it: build with a few hundred copies of the sample people, scroll through them, and compare the time per frame with 36 people.
+
 ## Google Drive
 
 The site stores the provider, file ID, original link and media type. It builds preview addresses each time.

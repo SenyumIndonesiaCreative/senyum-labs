@@ -150,7 +150,7 @@ interface Props {
   person: Person
   post: Post
   /** The posts now on the wall, for the previous and next buttons. */
-  posts: Post[]
+  posts: readonly Post[]
   /** True once the address no longer names a post: the picture flies home, then `onGone` is called. */
   closing: boolean
   onTurn: (post: Post) => void
