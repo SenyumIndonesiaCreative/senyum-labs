@@ -1227,10 +1227,6 @@ main > .people:first-child {
 .live .card:not(.near) .meta {
   position: static;
 }
-/* What is inside a frame far away waits until it comes near the screen. The frame itself always has the same size. */
-.card:not(.near) {
-  content-visibility: auto;
-}
 .sheet img {
   width: 100%;
   height: 100%;
