@@ -53,7 +53,8 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - The wall crops every picture to its frame. The window shows it whole, with its own rounded corners, and one picture melts into the next.
 - A video or a sound has a small play sign on the wall. In the window it waits behind a button, with a link to Google Drive in the words. It plays in its own shape, and one button gives it the whole screen.
 - One photo followed by one video, sound or PDF is a cover: they count as one, on the wall and in the window.
-- Google often gives a video a black picture. Nobody sees a black square: quiet contour lines on paper take its place, always the same ones for the same file (`app/lib/media/cover.ts`).
+- Google often gives a video a black picture. Nobody sees a black square: the site takes a better picture from the video itself (`scripts/stills.ts`). Until it is there, quiet contour lines on paper take its place, always the same ones for the same file (`app/lib/media/cover.ts`).
+- The filters on the people page stay on one line from 821 px up. With more than five disciplines they use the short names from the cards, and the row scrolls when it is still too long.
 
 ## Making things
 

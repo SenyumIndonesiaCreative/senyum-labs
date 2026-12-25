@@ -6,6 +6,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { batchFrom, postFrom, WHOLE_POST, type House, type PostRow, type ProfileRow } from '../app/data/rows.ts'
 import type { Lang } from '../app/data/types.ts'
 import { PROJECT, PUBLIC_KEY } from '../app/house/address.ts'
+import { stillsFor } from './stills.ts'
 
 const project = process.env.VITE_SUPABASE_URL ?? PROJECT
 const key = process.env.VITE_SUPABASE_KEY ?? PUBLIC_KEY
@@ -45,7 +46,7 @@ async function keep(person: ProfileRow, part: 'photo' | 'relief'): Promise<strin
 }
 
 await rm(file, { force: true })
-await rm(`public/${shelf}`, { recursive: true, force: true })
+for (const old of [shelf, 'stills']) await rm(`public/${old}`, { recursive: true, force: true })
 
 const settings = process.env.HOUSE === 'samples' ? undefined : await ask('/rest/v1/settings?select=people_open')
 const [setting] = settings ? ((await settings.json()) as { people_open: boolean }[]) : []
@@ -78,6 +79,7 @@ if (!setting?.people_open) {
     })
   }
   if (!people.length) throw new Error('The house is open, but nobody is in it.')
-  await writeFile(file, JSON.stringify({ at, people, posts } satisfies House))
+  const stills = await stillsFor(posts.flatMap((p) => p.media))
+  await writeFile(file, JSON.stringify({ at, people, posts, stills } satisfies House))
   console.log(`Real people: ${people.length}. Posts: ${posts.length}. As of ${at}.`)
 }

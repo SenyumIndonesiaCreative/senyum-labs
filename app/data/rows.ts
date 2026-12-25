@@ -57,4 +57,6 @@ export interface House {
   at: string
   people: (Person & Required<Pick<Person, 'portrait'>>)[]
   posts: Post[]
+  /** By file: a picture from the video itself, where Google's is black. */
+  stills: Record<string, string>
 }

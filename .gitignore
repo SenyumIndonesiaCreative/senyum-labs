@@ -11,3 +11,4 @@ build/
 # Made while building, from the database
 /app/data/house.json
 /public/portraits/
+/public/stills/

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { disciplines } from '~/data/disciplines'
+import { disciplines, shortName } from '~/data/disciplines'
 import { people } from '~/data/people'
 import type { Person } from '~/data/types'
 import { calm, windowHigh } from '~/garis/stage'
@@ -21,6 +21,9 @@ import { SearchLine } from './search-line'
 
 /** Only offers disciplines that somebody does, so no choice leads to an empty page. */
 const offered = disciplines.filter((d) => people.some((p) => p.disciplines.some((x) => x.id === d.id)))
+
+/** With many of them, the same short names as on the cards keep them on one line. */
+const brief = offered.length > 5
 
 /** Until Phase 6 nobody real has a checkmark, and then the choice would only hide everyone. */
 const anyVerified = people.some((p) => p.disciplines.some((d) => d.verified))
@@ -169,7 +172,7 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
           <Chips
             name="discipline"
             label={m.filter}
-            choices={[{ value: '', label: m.all }, ...offered.map((d) => ({ value: d.id, label: d.name[lang] }))]}
+            choices={[{ value: '', label: m.all }, ...offered.map((d) => ({ value: d.id, label: brief ? shortName(d.id, lang) : d.name[lang] }))]}
             value={filter.discipline}
             onChange={(discipline) => update({ discipline })}
           />
