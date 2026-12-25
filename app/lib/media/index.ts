@@ -33,5 +33,6 @@ export const linksIn = (text: string): string[] =>
     .filter(Boolean)
 
 export { drive, portraitOf, sample }
+export { drawn, framesOf, isDark, linesFor, whenLooked, type Frame } from './cover'
 export type { Portrait } from './sample'
 export type * from './types'

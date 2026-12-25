@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
-import { picture, type MediaRef } from '~/lib/media'
+import { useEffect, useRef, useState, useSyncExternalStore, type ImgHTMLAttributes, type ReactNode } from 'react'
+import { isDark, linesFor, picture, whenLooked, type MediaRef } from '~/lib/media'
 
-/** Tries each address the provider offers, then shows the fallback. */
+/** Tries each address the provider offers, then shows the fallback. A black picture gives way to our own lines. */
 export function MediaImage({
   media,
   alt,
@@ -14,7 +14,12 @@ export function MediaImage({
   useEffect(() => {
     if (img.current?.complete && !img.current.naturalWidth) setAttempt((n) => n + 1)
   }, [])
-  const src = picture(media)[attempt]
+  const dark = useSyncExternalStore(
+    whenLooked,
+    () => !!isDark(media),
+    () => false,
+  )
+  const src = dark ? linesFor(media) : picture(media)[attempt]
   if (!src) return fallback
   return (
     <img

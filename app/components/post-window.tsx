@@ -14,7 +14,7 @@ import { pictureState, type Rect } from '~/garis/engine'
 import { calm, clamp, isLive, lerp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
-import { opens, picture, providerFor, shapeOf, type MediaRef } from '~/lib/media'
+import { drawn, framesOf, opens, providerFor, shapeOf, type Frame, type MediaRef } from '~/lib/media'
 import { EASE } from '~/lib/motion'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
@@ -31,7 +31,7 @@ const turnedOut = new Map<string, number>()
 const ratioOf = (media: MediaRef) => shapeOf(media) ?? turnedOut.get(media.fileId) ?? 1
 
 /** The place for a post's pictures follows the widest of them, so words and pictures share the room well. */
-const stageFor = (post: Post) => clamp(Math.max(...post.media.map(ratioOf)), 0.56, 1.78)
+const stageFor = (post: Post) => clamp(Math.max(...framesOf(post.media).map((f) => ratioOf(f.cover))), 0.56, 1.78)
 
 /** Where a whole picture fits in the middle of a frame. */
 const whole = (ratio: number, w: number, h: number): Rect => {
@@ -39,13 +39,16 @@ const whole = (ratio: number, w: number, h: number): Rect => {
   return [w / 2, h / 2, wide, wide / ratio]
 }
 
-/** Which of a post's files is on the stage. */
+/** Which part of a post is on the stage. */
 interface Shot {
   post: Post
   at: number
 }
 const keyOf = ({ post, at }: Shot) => `${post.id}/${at}`
-const mediaOf = ({ post, at }: Shot) => post.media[at] ?? post.media[0]
+const frameOf = ({ post, at }: Shot): Frame => {
+  const frames = framesOf(post.media)
+  return frames[at] ?? frames[0]!
+}
 
 /**
  * Carries a picture between its place on the wall and its place in the window.
@@ -101,7 +104,7 @@ function meltScene(frame: RefObject<HTMLElement | null>, melt: RefObject<Melt | 
     step(dt) {
       const m = melt.current
       if (!m) return false
-      const states = [pictureState(picture(m.from)), pictureState(picture(m.to))]
+      const states = [pictureState(drawn(m.from)), pictureState(drawn(m.to))]
       if (states.includes('failed')) m.f = 1
       else if (states.every((s) => s === 'ready')) {
         m.f = Math.min(1, m.f + dt / 1.15)
@@ -127,8 +130,8 @@ function meltScene(frame: RefObject<HTMLElement | null>, melt: RefObject<Melt | 
       view.draw({
         pitch: clamp(w / 110, 3.6, 5.6),
         mix: m.f,
-        a: { picture: picture(m.from), fill: 1 - span(m.f, 0, 0.45), rect: a },
-        b: { picture: picture(m.to), fill: span(m.f, 0.55, 1), rect: b },
+        a: { picture: drawn(m.from), fill: 1 - span(m.f, 0, 0.45), rect: a },
+        b: { picture: drawn(m.to), fill: span(m.f, 0.55, 1), rect: b },
       })
     },
   }
@@ -249,44 +252,43 @@ function Place({ at, of }: { at: number; of: number }) {
 }
 
 /** One picture, whole and with its own corners. A video, a sound or a PDF waits behind a button. */
-function Still({ media, alt, onPlay }: { media: MediaRef; alt: string; onPlay: () => void }) {
+function Still({ frame: { file, cover }, alt, onPlay }: { frame: Frame; alt: string; onPlay: () => void }) {
   const { t } = useLanguage()
-  const [ratio, setRatio] = useState(() => ratioOf(media))
-  const file = providerFor(media).externalUrl(media)
+  const [ratio, setRatio] = useState(() => ratioOf(cover))
   return (
     <div className="shot" style={{ '--ratio': ratio } as CSSProperties}>
       <MediaImage
-        media={media}
+        media={cover}
         alt={alt}
         decoding="sync"
         onLoad={({ currentTarget: { naturalWidth: w, naturalHeight: h } }) => {
-          if (shapeOf(media) || !w || !h) return
-          turnedOut.set(media.fileId, w / h)
+          if (shapeOf(cover) || !w || !h) return
+          turnedOut.set(cover.fileId, w / h)
           setRatio(w / h)
         }}
         fallback={
-          opens(media) ? null : (
+          opens(file) ? null : (
             <div className="lost">
               <p>{t.post.noPicture}</p>
-              <a className="pill" href={file} target="_blank" rel="noreferrer">
+              <a className="pill" href={providerFor(file).externalUrl(file)} target="_blank" rel="noreferrer">
                 {t.post.openFile}
               </a>
             </div>
           )
         }
       />
-      {opens(media) && (
+      {opens(file) && (
         <button type="button" className="pill play" onClick={onPlay}>
           <Sign of="play" />
-          {t.post.play[media.type as 'video']}
+          {t.post.play[file.type as 'video']}
         </button>
       )}
     </div>
   )
 }
 
-/** Google's player is never laid out narrower than this. Below 320 px it cuts off its own buttons. */
-const ROOM = 360
+/** Google's player is never laid out narrower than this. On a phone, its row of buttons needs about 420 px. */
+const ROOM = 432
 
 /** The media host's own player. In a small place it is laid out larger and drawn smaller, so that all of it stays in sight. */
 function Player({ media }: { media: MediaRef }) {
@@ -322,7 +324,8 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const melt = useRef<Melt | null>(null)
   // Every post opens with its first picture.
   const [spot, setSpot] = useState({ id: post.id, at: 0 })
-  const at = spot.id === post.id && post.media[spot.at] ? spot.at : 0
+  const frames = framesOf(post.media)
+  const at = spot.id === post.id && frames[spot.at] ? spot.at : 0
   const shot: Shot = { post, at }
   const key = keyOf(shot)
   // The words and the sharp picture change a moment after the drawing starts to cover them.
@@ -388,11 +391,11 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     setPlaying('')
     shrink()
     const cut = calm.matches || !isLive()
-    if (!cut) melt.current = { from: mediaOf(before), to: mediaOf(shot), f: 0 }
+    if (!cut) melt.current = { from: frameOf(before).cover, to: frameOf(shot).cover, f: 0 }
     let gone = false
     const next = new Image()
     next.referrerPolicy = 'no-referrer'
-    next.src = picture(mediaOf(shot))[0] ?? ''
+    next.src = drawn(frameOf(shot).cover)[0] ?? ''
     // Swap the sharp picture only once the drawing covers it.
     const swap = () => {
       if (gone) return
@@ -480,9 +483,9 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   }, [closing])
 
   // Through the pictures of a post first, and then on to the next post.
-  const files = post.media.length
+  const files = frames.length
   const here = posts.findIndex((p) => p.id === post.id)
-  const inside = (by: number) => !!post.media[at + by] || (files > 1 && posts.length < 2)
+  const inside = (by: number) => !!frames[at + by] || (files > 1 && posts.length < 2)
   const turn = (by: number) => {
     if (inside(by)) return setSpot({ id: post.id, at: (at + by + files) % files })
     const next = posts[(here + by + posts.length) % posts.length]
@@ -513,10 +516,9 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   }
 
   const kit = [...told.gear, ...told.software].join(', ')
-  const media = mediaOf(pictured)
   const plays = playing === key
   const outside = post.media.find(opens)
-  const current = mediaOf(shot)
+  const { file: current, cover } = frameOf(shot)
   const inDrive = told.id === post.id ? (opens(current) ? current : outside) : undefined
   const driveLink = inDrive && (
     <a className="word" href={providerFor(inDrive).externalUrl(inDrive)} target="_blank" rel="noreferrer">
@@ -541,15 +543,16 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
         <div
           className={['big-pic', plays && 'plays', plays && wide && 'wide'].filter(Boolean).join(' ')}
           ref={frame}
-          style={{ '--shape': ratioOf(current) } as CSSProperties}
+          style={{ '--shape': ratioOf(plays ? current : cover) } as CSSProperties}
         >
           <Still
             key={keyOf(pictured)}
-            media={media}
+            frame={frameOf(pictured)}
             alt={[
               disciplineName(pictured.post.discipline, lang),
               pictured.post.client,
-              pictured.post.media.length > 1 && t.post.ofFiles(pictured.at + 1, pictured.post.media.length),
+              framesOf(pictured.post.media).length > 1 &&
+                t.post.ofFiles(pictured.at + 1, framesOf(pictured.post.media).length),
             ]
               .filter(Boolean)
               .join(', ')}
@@ -567,8 +570,8 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
           )}
           {files > 1 && !plays && (
             <div className="pips" aria-hidden="true">
-              {post.media.map((m, i) => (
-                <i key={m.fileId} className={i === at ? 'on' : undefined} />
+              {frames.map(({ file }, i) => (
+                <i key={file.fileId} className={i === at ? 'on' : undefined} />
               ))}
             </div>
           )}
