@@ -3,10 +3,14 @@
  * smile and blinks. The smile becomes the "u", lines grow into the rest of the
  * logo, and the logo glides to its place in the header while its corner lines
  * open into the many lines the rest of the page is made of.
+ *
+ * It knows nothing about the page, because it plays in a worker where it can:
+ * there it can start before the app has loaded, and nothing holds it up.
+ * greet.ts is the page's side of it.
  */
 import { LETTERS, SMILE } from '~/brand/paths'
 import { edge, EYES, HIGH, LOW, POINTS } from './smile'
-import { calm, clamp, lerp } from './stage'
+import { clamp, lerp } from './maths'
 
 const INK = '#141412'
 const PAPER = '#f4f4f1'
@@ -96,7 +100,7 @@ function letters(): { u: Letter; rest: Letter[] } {
 }
 
 /** A place for the logo: its left top corner, and the size of one of its units. */
-interface Place {
+export interface Place {
   x: number
   y: number
   k: number
@@ -114,9 +118,11 @@ interface Moment {
   brief: boolean
   /** The logo's place in the header, or null when there is none to go to. */
   to: Place | null
+  /** The header shows its own logo again. */
+  home: boolean
 }
 
-type Pen = CanvasRenderingContext2D
+type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
 /** A letter made of lines, which run through it and swell until they touch. 0 is nothing, 1 is solid. */
 function weave(c: Pen, { shape, box, way, gap }: Letter, grown: number, t: number) {
@@ -258,12 +264,12 @@ function drawFace(c: Pen, W: number, at: Place, z: number, s: number, turn: numb
 
 /** The logo grows out of the smile, and then goes to the header or melts back into lines. */
 function drawLogo(c: Pen, W: number, H: number, logo: Place, { u, rest }: ReturnType<typeof letters>, now: Moment) {
-  const { t, x, late, brief, to } = now
+  const { t, x, late, brief, to, home } = now
   const since = t - (brief ? FORM_BRIEF : FORM)
   const turn = brief ? 1 : inOut(part(since, 0, 0.62))
   const fly = to ? inOut(part(x, 0.05, LAND)) : 0
   const solid = to ? 1 : 1 - part(x, 0.12, 0.5)
-  if (fly >= 1 || solid <= 0) return
+  if (home || solid <= 0) return
 
   // While the page is late, a slow wave runs through the letters, and now and then the u smiles again.
   const idle = clamp(late / 0.8) * (1 - part(x, 0, 0.16))
@@ -296,52 +302,63 @@ function drawLogo(c: Pen, W: number, H: number, logo: Place, { u, rest }: Return
   if (!isLetter) drawFace(c, W, face, z, s, turn, grin, now)
 }
 
-interface Greeting {
-  /** Skips the smile, for another page in the same visit. */
-  brief: boolean
-  /** The header's logo, or null when it can't be seen. */
-  home: () => Element | null
-  /** Called as the page takes over. `carried` means that the logo is on its way to the header. */
-  open: (carried: boolean) => void
+/** The logo's place when it is as high as `r`, which is where the header shows it. */
+export function placeIn(r: { left: number; top: number; height: number }): Place {
+  const k = r.height / LOGO.inHeader.high
+  const rim = LOGO.inHeader.edge * k
+  return { k, x: r.left - rim, y: r.top - rim }
+}
+
+/** The size of the window, in CSS pixels, and how many real pixels each of those has. */
+export interface Screen {
+  w: number
+  h: number
+  ratio: number
 }
 
 /**
- * Plays over the page and waits in the logo until `ready` settles. While the
- * logo is on its way, the page has the class `landing`, which hides the
- * header's own logo.
+ * What the greeting tells the page: the whole logo has been seen, the page may
+ * show, the logo is in the header, and there is nothing left to see.
  */
-export function greet(ready: Promise<unknown>, { brief, home, open }: Greeting) {
-  const page = document.documentElement.classList
-  const settled = ready.catch(() => {})
-  const canvas = document.createElement('canvas')
-  const c = canvas.getContext('2d')
-  if (!c) return void settled.then(() => open(false))
-  canvas.className = 'loader'
-  canvas.setAttribute('aria-hidden', 'true')
-  document.body.append(canvas)
+export type News = 'whole' | 'open' | 'landed' | 'over'
 
+/** What the page tells the greeting. */
+export interface Hand {
+  /** The logo may leave: to the header, or nowhere when that is out of sight. */
+  go(to: Place | null): void
+  /** The header's own logo shows, so this one can stop. */
+  home(): void
+  /** A click, a key or a scroll means: let me in. */
+  rush(): void
+  resize(screen: Screen, to: Place | null): void
+}
+
+export interface Greeting {
+  screen: Screen
+  /** Skips the smile, for another page in the same visit. */
+  brief: boolean
+  /** The visitor asked for less movement: there is only the logo, until the page is there. */
+  calm: boolean
+}
+
+/** Plays the greeting on a canvas, and waits in the logo until it may go. */
+export function play(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  { screen, brief, calm }: Greeting,
+  tell: (news: News) => void,
+): Hand {
+  const c = canvas.getContext('2d') as Pen
   const all = letters()
-  const now: Moment = { t: 0, x: 0, late: 0, brief, to: null }
-  /** Where the header's logo rests, even while the header itself is still coming in. */
-  const aim = (): Place | null => {
-    const logo = home()
-    const r = logo?.getBoundingClientRect()
-    if (!r?.height) return null
-    const bar = logo!.closest('header')?.getBoundingClientRect()
-    const k = r.height / LOGO.inHeader.high
-    const rim = LOGO.inHeader.edge * k
-    return { k, x: r.left - (bar?.left ?? 0) - rim, y: r.top - (bar?.top ?? 0) - rim }
-  }
+  const now: Moment = { t: 0, x: 0, late: 0, brief, to: null, home: false }
   let W = 0
   let H = 0
-  const size = () => {
-    W = innerWidth
-    H = innerHeight
-    const k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3e6 / (W * H)))
+  const size = ({ w, h, ratio }: Screen) => {
+    W = w
+    H = h
+    const k = Math.min(ratio || 1, 2, Math.sqrt(3e6 / (W * H)))
     canvas.width = W * k
     canvas.height = H * k
     c.setTransform(k, 0, 0, k, 0, 0)
-    if (now.to) now.to = aim() ?? now.to
   }
   const draw = () => {
     const { t, x } = now
@@ -357,31 +374,16 @@ export function greet(ready: Promise<unknown>, { brief, home, open }: Greeting) 
     else drawLines(c, W, H, x)
     drawLogo(c, W, H, logo, all, now)
   }
-  size()
+  size(screen)
 
-  // Without movement there is only the logo, until the page is there.
-  if (calm.matches) {
-    now.t = 99
-    draw()
-    return void settled.then(() => {
-      open(false)
-      canvas.remove()
-    })
-  }
-
-  let isReady = false
-  let opened = false
-  let last = 0
-  // A click, a key or a scroll means: let me in.
   let hurry = 1
-  const quit = new AbortController()
-  const rush = () => (hurry = 2.4)
-  for (const kind of ['pointerdown', 'keydown', 'wheel']) {
-    addEventListener(kind, rush, { passive: true, signal: quit.signal })
+  let last = 0
+  const told = new Set<News>()
+  const once = (news: News) => {
+    if (told.has(news)) return
+    told.add(news)
+    tell(news)
   }
-  addEventListener('resize', size, { signal: quit.signal })
-  void settled.then(() => (isReady = true))
-
   const pace = brief ? 1.9 : 1
   const whole = (brief ? FORM_BRIEF : FORM) + GROWS + READ * pace
   const move = (time: number) => {
@@ -391,21 +393,41 @@ export function greet(ready: Promise<unknown>, { brief, home, open }: Greeting) 
     now.t += dt * pace
     if (now.x) now.x += dt / (brief ? 1.1 : 1.45)
     else if (now.t > whole) {
-      if (isReady) {
-        now.x = 1e-6
-        now.to = aim()
-        if (now.to) page.add('landing')
-      } else now.late += dt
+      if (told.has('whole')) now.late += dt
+      once('whole')
     }
+    if (now.x > OPEN) once('open')
+    if (now.x >= LAND) once('landed')
     draw()
-    if (now.x > OPEN && !opened) {
-      opened = true
-      open(!!now.to)
-    }
-    if (now.x >= LAND) page.remove('landing')
-    if (now.x < 1) return void requestAnimationFrame(move)
-    quit.abort()
-    canvas.remove()
+    if (now.x < 1) requestAnimationFrame(move)
+    else once('over')
   }
-  requestAnimationFrame(move)
+  if (calm) {
+    now.t = 99
+    draw()
+    once('whole')
+  } else requestAnimationFrame(move)
+
+  return {
+    go(to) {
+      now.to = to
+      now.x = 1e-6
+      if (calm) {
+        once('open')
+        once('over')
+      }
+    },
+    home() {
+      now.home = true
+    },
+    rush() {
+      hurry = 2.4
+    },
+    resize(to, place) {
+      size(to)
+      if (now.to) now.to = place ?? now.to
+      // An empty canvas would show for a moment otherwise.
+      draw()
+    },
+  }
 }

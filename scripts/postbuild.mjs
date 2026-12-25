@@ -24,6 +24,10 @@ if (nested) {
 }
 await writeFile(join(out, '.nojekyll'), '')
 
+// The page's first script starts the greeting's own file by name. Both builds have to agree on that name.
+const greeting = (await readFile(join(out, 'index.html'), 'utf8')).match(/assets\/greeting[^'"]+\.js/)?.[0]
+if (!greeting || !(await exists(join(out, greeting)))) throw new Error('The greeting is missing from the build')
+
 const house = await readFile('app/data/house.json', 'utf8').then(JSON.parse, () => null)
 await writeFile(join(out, 'built.json'), JSON.stringify({ at: house?.at ?? new Date().toISOString() }))
 // Nobody asks for the sample pictures once real people are here.
