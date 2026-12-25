@@ -3,6 +3,25 @@ import { drive, type MediaRef } from '~/lib/media'
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 
+describe('the room for Google’s player', () => {
+  const room = drive.playerWidth
+  it('gives an upright video on a phone the exact width of its two rows', () => {
+    expect(room(259, 460, true)).toBe(480)
+    expect(room(411, 788, true)).toBe(480)
+    expect(room(600, 900, true)).toBe(480)
+  })
+  it('gives one row of buttons all it needs', () => {
+    expect(room(342, 608, false)).toBe(680)
+    expect(room(900, 506, false)).toBe(900)
+    expect(room(800, 1200, true)).toBe(800)
+  })
+  it('never makes it lower than Google can', () => {
+    const wide = room(350, 197, true)
+    expect((wide * 197) / 350).toBeGreaterThanOrEqual(300)
+    expect(room(844, 390, true)).toBe(844)
+  })
+})
+
 describe('Google Drive links', () => {
   it.each([
     `https://drive.google.com/file/d/${ID}/view?usp=sharing`,
