@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { disciplines } from '~/data/disciplines'
 import { people } from '~/data/people'
 import type { Person } from '~/data/types'
-import { calm } from '~/garis/stage'
+import { calm, windowHigh } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
 import { emptyFilter, filterPeople, isFiltered, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
 import { arrive, isAwake } from '~/lib/arrive'
@@ -29,7 +29,7 @@ interface Before {
   nobody: HTMLElement | null
 }
 
-const inSight = (r: DOMRect) => r.bottom > -200 && r.top < innerHeight + 200
+const inSight = (r: DOMRect) => r.bottom > -200 && r.top < windowHigh() + 200
 const leaveBehind = (el: HTMLElement, to: Keyframe, duration: number) => {
   const leaving = el.animate([{ opacity: 1 }, { opacity: 0, ...to }], { duration, easing: EASE, fill: 'forwards' })
   const gone = () => el.remove()
@@ -69,6 +69,9 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
 
   const shown = useMemo(() => new Set(filterPeople(order, filter)), [order, filter])
 
+  // The frames have all joined by now, and another choice brings other people near.
+  useLayoutEffect(lookAround, [shown])
+
   // Frames that stay slide to their new place. Frames that leave fade where they
   // stood: React has let go of them by now, so they go back in as mere pictures.
   useLayoutEffect(() => {
@@ -76,10 +79,13 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
     before.current = null
     const box = grid.current!
     if (!old || calm.matches) return
+    // Everything is read before anything moves, or the browser measures the page again for each frame.
     const high = box.offsetHeight
-    for (const el of box.children as HTMLCollectionOf<HTMLElement>) {
+    const now = [...(box.children as HTMLCollectionOf<HTMLElement>)].map(
+      (el) => [el, el.getBoundingClientRect()] as const,
+    )
+    for (const [el, b] of now) {
       const a = old.cards.get(el)
-      const b = el.getBoundingClientRect()
       if (!a || (a.left === b.left && a.top === b.top) || !(inSight(a) || inSight(b))) continue
       el.animate([{ translate: `${a.left - b.left}px ${a.top - b.top}px` }, { translate: '0 0' }], {
         duration: 950,
@@ -110,9 +116,6 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
       leaveBehind(old.nobody, { translate: '0 -18px' }, 380)
     }
   }, [shown])
-
-  // The frames have all joined by now, and another choice brings other people near.
-  useLayoutEffect(lookAround, [shown])
 
   // Only the people in view change places, so a filter keeps showing the same people.
   const [stirred, setStirred] = useState(0)

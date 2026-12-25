@@ -1063,10 +1063,11 @@ main > .people:first-child {
     rotate: -400deg;
   }
 }
-@property --lag {
-  syntax: "<length>";
+/* How large the one in front becomes. It isn't passed on, or the browser would look at everyone again. */
+@property --big {
+  syntax: "<number>";
   inherits: false;
-  initial-value: 0px;
+  initial-value: 1.28;
 }
 /* a crowd: as many people as fit, all in frames of the same size, and every other column hangs a little lower */
 .crowd {
@@ -1086,7 +1087,8 @@ main > .people:first-child {
   display: block;
   aspect-ratio: 1/1.04;
   border-radius: var(--round);
-  transform: translateY(calc(var(--odd) * var(--step) + var(--lag, 0px) * (var(--odd) * 1.35 - 0.35)));
+  /* While the page scrolls, crowd.ts lets the columns drift apart from here. */
+  transform: translateY(calc(var(--odd) * var(--step)));
   transition:
     border-radius 0.6s var(--ease),
     scale 0.6s var(--ease),
@@ -1188,7 +1190,7 @@ main > .people:first-child {
 /* the one you point at steps forward, and the others make room (crowd.ts) */
 @media (hover: hover) and (pointer: fine) {
   .card.on {
-    scale: var(--big, 1.28);
+    scale: var(--big);
     z-index: 5;
     transition:
       border-radius 0.6s var(--ease),
@@ -1198,7 +1200,7 @@ main > .people:first-child {
       var(--ring);
   }
   .card.on:active {
-    scale: calc(var(--big, 1.28) - 0.05);
+    scale: calc(var(--big) - 0.05);
   }
 }
 .card:focus-visible {
@@ -1223,6 +1225,13 @@ main > .people:first-child {
 }
 .live .card .sheet::after {
   display: none;
+}
+/* Every layer costs something in every frame, also far away. There, only the frame and the words are left. */
+.live .card:not(.near) .sheet {
+  display: none;
+}
+.live .card:not(.near) .meta {
+  position: static;
 }
 .sheet img {
   width: 100%;

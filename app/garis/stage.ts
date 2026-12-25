@@ -46,6 +46,8 @@ interface Entry extends View {
   busy: boolean
   /** Its lines follow the pointer, so the stage has to know where it is. */
   led: boolean
+  /** Its size is known. From then on, the browser says when that changes. */
+  sized: boolean
   turn: number
   /** Which of its resting turns it had last. */
   beat: number
@@ -134,15 +136,21 @@ function trail(dt: number) {
   hand.moving = Math.abs(hand.dots[3]![2]) + Math.abs(hand.dots[3]![3]) > 0.4
 }
 
-/** Reads where everything is. All reading comes before any writing, or the browser measures the page again and again. */
-function measure(e: Entry) {
+function fit(e: Entry) {
   const w = e.canvas.clientWidth
   const h = e.canvas.clientHeight
   if (w !== e.w || h !== e.h) e.stale = true
   e.w = w
   e.h = h
-  if (hand.moving && e.led) locate(e)
+  e.sized = true
 }
+
+/** Where the page is, as read once at the start of a frame. Asking the browser again may make it measure everything. */
+export const pageY = () => scrolled
+let tall = 0
+/** How high the window is. `innerHeight` itself makes the browser measure everything, too. */
+export const windowHigh = () => (tall ||= innerHeight)
+if (typeof window !== 'undefined') addEventListener('resize', () => (tall = 0))
 
 function locate(e: Entry) {
   const r = e.canvas.getBoundingClientRect()
@@ -183,7 +191,10 @@ function step(dt: number) {
   // Nothing shows through the greeting yet, so the device can keep its strength for that.
   const covered = document.documentElement.classList.contains('arriving')
   const near = [...entries].filter((e) => e.near)
-  near.forEach(measure)
+  for (const e of near) {
+    if (!e.sized) fit(e)
+    if (hand.moving && e.led) locate(e)
+  }
   const due = near.filter((e) => {
     if (!e.w || !e.h) return false
     e.busy = e.scene.step(dt, e)
@@ -261,6 +272,7 @@ export function forgive() {
 }
 
 let observer: IntersectionObserver | undefined
+let sizes: ResizeObserver | undefined
 const byElement = new WeakMap<Element, Entry>()
 
 /** Gets the drawing ready. Settles when it can draw, or when it is clear that it can't. */
@@ -299,6 +311,13 @@ function begin(): Promise<void> {
     },
     { rootMargin: '10% 0px' },
   )
+  // The browser tells which sizes changed, right after it measured them anyway. Asking in every frame would cost a measurement.
+  sizes = new ResizeObserver((changes) => {
+    for (const c of changes) {
+      const e = byElement.get(c.target)
+      if (e) fit(e)
+    }
+  })
   addEventListener('pointermove', follow, { passive: true })
   addEventListener('resize', () => entries.forEach((e) => e.refresh()))
   try {
@@ -336,6 +355,7 @@ export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () 
     owed: false,
     busy: false,
     led: false,
+    sized: false,
     turn: turns++,
     beat: 0,
     drawn: 0,
@@ -358,9 +378,11 @@ export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () 
   entries.add(entry)
   byElement.set(canvas, entry)
   observer!.observe(canvas)
+  sizes!.observe(canvas)
   run()
   return () => {
     entries.delete(entry)
     observer!.unobserve(canvas)
+    sizes!.unobserve(canvas)
   }
 }
