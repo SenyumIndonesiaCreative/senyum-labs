@@ -81,6 +81,11 @@ export const id: Messages = {
     client: 'Klien',
     madeWith: 'Dibuat dengan',
     smile: 'Beri senyum',
+    smiles: (n) => `${n} senyum`,
+    smileTrouble: {
+      many: 'Wah, banyak sekali senyum dari satu tempat! Tunggu sebentar, lalu coba lagi, ya.',
+      away: 'Belum tersampaikan. Coba lagi, ya.',
+    },
     close: 'Tutup',
     wide: 'Layar penuh',
     small: 'Keluar dari layar penuh',

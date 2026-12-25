@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { isOpen } from '~/data/source'
+import { ask } from '.'
 import { builtAt, worksOf, type Work } from './posts'
 
 /** After this long, a change that isn't online yet is late. */
@@ -9,9 +10,16 @@ const LATE = 15 * 60_000
 export function useWorks(me: string) {
   const [works, setWorks] = useState<Work[]>()
   const [lost, setLost] = useState(false)
+  /** How many Smiles each post has. Only ever shown beside that post, never together. */
+  const [smiles, setSmiles] = useState<ReadonlyMap<string, number>>(new Map())
   const [built, setBuilt] = useState<number>()
 
   const load = useCallback(async () => {
+    // The work is there without them, so nobody waits for this.
+    void ask('my_smiles').then(
+      (rows) => setSmiles(new Map(rows.map((r) => [r.post, r.times]))),
+      () => {},
+    )
     try {
       const next = await worksOf(me)
       setWorks(next)
@@ -49,6 +57,6 @@ export function useWorks(me: string) {
     if (built !== undefined && changed <= built) return 'there'
     return Date.now() - changed > LATE ? 'late' : 'coming'
   }
-  return { works, setWorks, lost, load, wayOf }
+  return { works, setWorks, smiles, lost, load, wayOf }
 }
 export type Works = ReturnType<typeof useWorks>

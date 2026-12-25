@@ -82,6 +82,11 @@ export const en = {
     client: 'Client',
     madeWith: 'Made with',
     smile: 'Smile at this',
+    smiles: (n: number) => (n === 1 ? '1 Smile' : `${n} Smiles`),
+    smileTrouble: {
+      many: 'So many Smiles from one place! Give it a while, then try again.',
+      away: 'That didn’t get through. Try once more?',
+    },
     close: 'Close',
     wide: 'Full screen',
     small: 'Leave full screen',

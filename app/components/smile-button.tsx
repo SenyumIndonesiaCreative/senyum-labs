@@ -12,7 +12,10 @@ const FULL = 1
 
 interface Props {
   label: string
-  count: number
+  /** Puts the number into words, for those who listen to the page. */
+  says: (count: number) => string
+  /** Not known yet, or none: then there is only the smile. */
+  count?: number
   given: boolean
   onGive: () => void
 }
@@ -22,7 +25,7 @@ interface Props {
  * someone comes near, and when it is given, the line pulls tight and springs
  * into the full Senyum smile.
  */
-export function SmileButton({ label, count, given, onGive }: Props) {
+export function SmileButton({ label, says, count, given, onGive }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const face = useRef<{ aim(given: boolean): void; cheer(): void }>(undefined)
 
@@ -131,13 +134,16 @@ export function SmileButton({ label, count, given, onGive }: Props) {
     }
   }, [])
   useEffect(() => face.current!.aim(given), [given])
+  // The last number stays while its place closes.
+  const shown = useRef(1)
+  if (count) shown.current = count
 
   return (
     <button
       type="button"
       className="give"
       ref={button}
-      aria-label={`${label}, ${count}`}
+      aria-label={count ? `${label}, ${says(count)}` : label}
       aria-pressed={given}
       onClick={() => {
         if (!given) face.current!.cheer()
@@ -145,8 +151,10 @@ export function SmileButton({ label, count, given, onGive }: Props) {
       }}
     >
       <SmileMark />
-      <span>
-        <Count value={count} />
+      <span className={count ? 'sum in' : 'sum'}>
+        <span>
+          <Count value={shown.current} />
+        </span>
       </span>
     </button>
   )

@@ -55,6 +55,6 @@ export interface Post {
   client?: string
   gear: string[]
   software: string[]
-  /** Belongs to this post only. Never add these up. Real posts get theirs in Phase 5, and have no button until then. */
+  /** Only for sample posts. Real Smiles are asked for one post at a time, in `~/house/smiles`. Never add them up. */
   smiles?: number
 }

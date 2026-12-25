@@ -822,6 +822,25 @@ html:not(.live) .frame[data-empty] {
   line-height: 1.4;
   text-wrap: pretty;
 }
+.piece .smiled {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: rise 0.7s var(--ease);
+}
+.smiled svg {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+  fill: var(--sun);
+  stroke: var(--ink);
+  stroke-width: 10;
+  stroke-linejoin: round;
+}
 .piece .why {
   color: var(--ink);
   overflow-wrap: anywhere;

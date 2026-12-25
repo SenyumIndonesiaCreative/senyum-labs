@@ -19,10 +19,7 @@ import { drawn, framesOf, opens, providerFor, shapeOf, type Frame, type MediaRef
 import { EASE } from '~/lib/motion'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
-import { SmileButton } from './smile-button'
-
-/** Until Phase 5 saves them, Smiles last as long as the page stays open. */
-const smiled = new Set<string>()
+import { Smiles } from './smiles'
 
 const onWall = (id: string) => document.querySelector<HTMLElement>(`.tile[data-post="${CSS.escape(id)}"]`)
 
@@ -188,7 +185,8 @@ interface Props {
   onTurn: (post: Post) => void
   onClose: () => void
   onGone: () => void
-  /** In a preview, this takes the place of the smile. */
+  /** Nobody can Smile at a preview. Something else can take that place. */
+  preview?: boolean
   action?: ReactNode
 }
 
@@ -305,7 +303,7 @@ function Player({ media }: { media: MediaRef }) {
 }
 
 /** One post, opened over the page: its pictures, its story, and what it was made with. */
-export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGone, action }: Props) {
+export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGone, preview, action }: Props) {
   const { lang, t } = useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLDivElement>(null)
@@ -322,7 +320,6 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const [told, setTold] = useState(post)
   const [pictured, setPictured] = useState(shot)
   const [playing, setPlaying] = useState('')
-  const [, setSmiles] = useState(0)
   const { wide, widen, shrink } = useWide(frame)
 
   useScene(canvas, () => meltScene(frame, melt), 1.6e6)
@@ -492,13 +489,6 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     if (e.key === 'ArrowLeft') turn(-1)
   }
 
-  const isSmiled = smiled.has(told.id)
-  const smile = () => {
-    if (isSmiled) smiled.delete(told.id)
-    else smiled.add(told.id)
-    setSmiles((n) => n + 1)
-  }
-
   const kit = [...told.gear, ...told.software].join(', ')
   const plays = playing === key
   const outside = post.media.find(opens)
@@ -587,10 +577,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             {driveLink}
           </div>
           <div className="foothold">
-            {action ??
-              (told.smiles !== undefined && (
-                <SmileButton label={t.post.smile} count={told.smiles + Number(isSmiled)} given={isSmiled} onGive={smile} />
-              ))}
+            {preview ? action : <Smiles post={told} />}
             {(posts.length > 1 || files > 1) && (
               <div className="turns">
                 <button

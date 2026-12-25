@@ -8,7 +8,7 @@ import { batchFrom } from '~/data/rows'
 import type { Lang, PageOwner, Person } from '~/data/types'
 import type { Portrait } from '~/lib/media'
 import type { Finished } from '~/portrait'
-import { PROJECT, PUBLIC_KEY } from './address'
+import { PROJECT, PUBLIC_KEY, SESSION } from './address'
 import type { Database } from './database'
 
 const URL = import.meta.env.VITE_SUPABASE_URL ?? PROJECT
@@ -103,7 +103,7 @@ let client: SupabaseClient<Database> | undefined
 /** Only ever made in the browser, and only on the pages that need it. */
 export const house = () =>
   (client ??= createClient<Database>(URL, KEY, {
-    auth: { storageKey: 'senyum-labs:session', detectSessionInUrl: false },
+    auth: { storageKey: SESSION, detectSessionInUrl: false },
   }))
 
 const EVERYTHING = '*, members(*)'

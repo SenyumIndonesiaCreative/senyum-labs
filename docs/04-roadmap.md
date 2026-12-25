@@ -17,6 +17,16 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 
 - Run `/drive-test` with a real photo and video on a phone. Pictures passed on 2026-12-24, in Chrome on a Mac and Samsung Internet on Android. A video did not work in Samsung Internet. If the image addresses are unreliable, keep small preview copies with the site and leave the originals in Drive.
 
+## Phase 5 plan
+
+DPT approved the plan on 2026-12-25.
+
+1. **The database.** One Smile per account or browser on each post, limits per internet connection, and tests that try to cheat.
+2. **The button.** Back on real posts. A tap counts at once, and the number is looked at again every 15 seconds while a post is open.
+3. **My work.** The number beside each post, never together.
+
+Done when the tests prove that a second Smile is refused and that nothing adds up a person's Smiles, and DPT has given one and taken it back on a phone.
+
 ## Phase 4 plan
 
 DPT approved the plan on 2026-12-24.
@@ -30,7 +40,7 @@ Done when the tests prove that nobody can read someone else's drafts or change s
 
 Left for later on purpose:
 
-- Real posts have no Smile button before Phase 5, when Smiles are saved.
+- Real posts had no Smile button before Phase 5, when Smiles are saved.
 - The rows of the team's sheet are added as drafts once each person has joined.
 
 Done on 2026-12-25. DPT published a post with three photos and one with a video from a phone, and then opened the house: the sample people left, and one real person with two posts took their place. The site builds itself again when something changes.
@@ -60,5 +70,5 @@ DPT chose the Satu Garis concept and asked to move on (2026-12-23), so this phas
 
 Left for later on purpose:
 
-- Smiles on a post count for the open page only. Saving them is Phase 5.
+- Smiles on a sample post count for the open page only. Real ones are saved since Phase 5.
 - On a Mac, Google lets the lines read a Drive picture through the first address (see `docs/02-architecture.md`). If that ever stops, posts appear as plain pictures, which already works.
