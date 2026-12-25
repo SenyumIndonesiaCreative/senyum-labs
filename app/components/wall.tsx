@@ -1,26 +1,45 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useState, type RefObject } from 'react'
 import type { Post } from '~/data/types'
+import { isAwake } from '~/lib/arrive'
 import { inRows, rowsFor } from '~/lib/portfolio'
 import { Tile } from './tile'
 
+interface Size {
+  width: number
+  height: number
+  least: number
+  slim: boolean
+}
 /** Before the screen is measured: a guess that is right for most screens. */
 const guess = (count: number) => rowsFor(count, 900, 720, 170)
+/** What the wall will measure, almost. A right guess saves hanging every picture twice when someone's page opens. */
+function expected(): Size | undefined {
+  // The page was built with the other guess, and the first visit has to begin with the same one.
+  if (!isAwake()) return undefined
+  const slim = innerWidth <= 820
+  return slim
+    ? { width: innerWidth - 28, height: Math.max(390, innerHeight - 330), least: 124, slim }
+    : { width: innerWidth * 0.627, height: innerHeight - 112, least: 170, slim }
+}
 
 /** Hangs every post so that all of them fit on one screen, or as close to it as there are posts. */
 export function Wall({
   posts,
   to,
   label,
+  seen,
   late,
+  ref: wall,
 }: {
   posts: readonly Post[]
   to: (post: Post) => string
   label: string
+  /** Posts whose picture has arrived before. */
+  seen: Set<string>
   late: number
+  ref: RefObject<HTMLDivElement | null>
 }) {
-  const wall = useRef<HTMLDivElement>(null)
-  const seen = useRef(new Set<string>())
-  const [size, setSize] = useState<{ width: number; height: number; least: number; slim: boolean }>()
+  const [size, setSize] = useState(expected)
 
   const measure = useCallback(() => {
     const el = wall.current
@@ -59,7 +78,7 @@ export function Wall({
               to={to(post)}
               turn={posts.indexOf(post)}
               of={posts.length}
-              seen={seen.current}
+              seen={seen}
               late={late}
             />
           ))}
