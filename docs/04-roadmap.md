@@ -7,7 +7,7 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 | 1. Brand, landing page, directory | Logo redrawn with the smile, landing page, Senyum People with search and filters, Drive test, automatic deployment | The site is live with sample people, in both languages, on phone and desktop |
 | 2. Portfolios (live) | The Satu Garis look on every page, profile pages, discipline tabs, post view | Tabs appear and disappear as sample posts are published and removed |
 | 3. Accounts and dashboard (live) | Database and access rules, Google sign-in, approval, profile editing, roles, backups | Tests prove a contributor cannot edit anyone else's content or change their own role |
-| 4. Publishing (being built) | Drive links, checks, previews, reordering, gear and software, drafts, rebuild on publish | A contributor publishes a multi-photo post and a video from a phone |
+| 4. Publishing (live) | Drive links, checks, previews, reordering, gear and software, drafts, rebuild on publish | A contributor publishes a multi-photo post and a video from a phone |
 | 5. Smile | Button, guest and member Smiles, live counts, abuse limits | The database rejects duplicates, and nothing totals a person's Smiles |
 | 6. Verification and admin | Requests, reviewer queue, history, tag and people management | A reviewer can act only on assigned disciplines and never on themselves |
 | 7. Languages, sharing, search | `/id/` addresses, share cards, sitemap, speed, optional extended project view | Links preview correctly in WhatsApp and Instagram |
@@ -32,6 +32,8 @@ Left for later on purpose:
 
 - Real posts have no Smile button before Phase 5, when Smiles are saved.
 - The rows of the team's sheet are added as drafts once each person has joined.
+
+Done on 2026-12-25. DPT published a post with three photos and one with a video from a phone, and then opened the house: the sample people left, and one real person with two posts took their place. The site builds itself again when something changes.
 
 ## Phase 3 plan
 
