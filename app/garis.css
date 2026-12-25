@@ -592,6 +592,13 @@ main > .people:first-child {
   justify-content: space-between;
   gap: 12px 26px;
 }
+/* Alone on its row, while nobody has a checkmark, the search starts where everything else starts. */
+@media (max-width: 1269px) {
+  .also > .find:only-child {
+    margin-left: 0;
+    margin-top: 10px;
+  }
+}
 /* One batch at a time: the button wears the chosen one, and a row of numbers unfolds under the filters. */
 .which {
   position: relative;
