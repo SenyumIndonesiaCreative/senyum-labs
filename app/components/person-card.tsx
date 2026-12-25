@@ -3,11 +3,11 @@ import { Link } from 'react-router'
 import { shortName } from '~/data/disciplines'
 import type { Person } from '~/data/types'
 import { cover, expectPicture, faceState, pictureState } from '~/garis/engine'
-import { calm, clamp, hovers, isLive, lerp, scrollPace, show, span, type Scene } from '~/garis/stage'
+import { calm, clamp, hovers, isLive, lerp, pageY, scrollPace, show, span, type Scene, windowHigh } from '~/garis/stage'
 import { useLive } from '~/garis/use-live'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
-import { GROW, isNearby, joinCrowd, leaveCrowd, makeRoom } from '~/lib/crowd'
+import { GROW, isNearby, joinCrowd, leaveCrowd, makeRoom, middleOf } from '~/lib/crowd'
 import { picture, portraitOf } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { Sign, Tick } from './icons'
@@ -23,7 +23,7 @@ const PAUSE = 35
 /** How quickly the work fades in: nine tenths of it within a quarter of a second. */
 const FADE = 9
 /** On a phone, a row that flies past faster than this, in pixels per millisecond, isn't being read. */
-const READING = 1.1
+const READING = 0.6
 
 /** Is it on screen, or nearly? */
 const inSight = (el: HTMLElement) => {
@@ -44,6 +44,8 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
   // Who the words are about. They follow the drawing when someone else moves in.
   const [named, setNamed] = useState(person)
   const now = useRef({ from: person, to: person, flow: 0 })
+  // How high the words are. The shade behind them follows that.
+  const high = useRef(0)
   // A plain picture is only on the page where it is seen. Hundreds of hidden ones would slow down every scroll.
   const live = useLive()
   const [lost, setLost] = useState(false)
@@ -125,8 +127,7 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
           born = calm.matches ? 0 : Math.max(0, born - dt / 1.5)
           // On a touch screen, the row being read turns into work, one row at a time.
           if (!hovers.matches) {
-            const middle = el.parentElement!.getBoundingClientRect().top + el.offsetTop + el.offsetHeight / 2
-            const read = Math.abs(middle - innerHeight * 0.44) <= el.offsetHeight / 2 + 6
+            const read = Math.abs(middleOf(el) - pageY() - windowHigh() * 0.44) <= view.h / 2 + 6
             el.classList.toggle('on', read && (el.classList.contains('on') || Math.abs(scrollPace()) < READING))
           }
           const work = newestPicture(s.to)
@@ -149,7 +150,7 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
               view.refresh()
             }
           }
-          const grew = tall !== (tall = words.current!.offsetHeight)
+          const grew = tall !== (tall = high.current)
           return fresh || changed || grew || shown !== before || s.flow > 0
         },
         paint(view) {
@@ -194,20 +195,26 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
     let drawing: Scene | undefined
     let stop: (() => void) | undefined
     let off: (() => void) | undefined
+    const text = words.current!
+    const size = new ResizeObserver(([it]) => (high.current = it!.borderBoxSize[0]!.blockSize))
     const leave = joinCrowd(el, (near) => {
       setClose(near)
+      el.classList.toggle('near', near)
       if (!near) {
+        size.disconnect()
         stop?.()
         sheet.width = sheet.height = 1
         return
       }
       off ??= arrive(el)
+      size.observe(text)
       if (isLive()) faceState(portraitOf(now.current.to))
       stop = show(sheet, (drawing ??= scene()), 1.3e6)
     })
     // The picture stays on the canvas, because a frame that a filter takes away still has to fade.
     return () => {
       leave()
+      size.disconnect()
       stop?.()
       off?.()
     }

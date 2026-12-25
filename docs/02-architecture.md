@@ -32,6 +32,10 @@ DPT's first feedback from real devices was that the people section felt heavy. I
 - Whatever moves is drawn before whatever rests, and the resting ones hold still while someone steps forward (`hush`). Only people on the screen make room.
 - While the page rests, the work of everyone on screen is fetched one at a time (`expectPicture`), so nobody waits for it when they point at a person.
 - In a frame, everything is measured first and changed after. Nothing looks through the whole page while it scrolls.
+- Even innocent questions such as `innerHeight`, `scrollY` or `offsetHeight` make a browser measure the page again when something has changed. During a scroll, use `pageY()` and `windowHigh()` from `app/garis/stage.ts`, `middleOf()` from `app/lib/crowd.ts`, or a `ResizeObserver`.
+- Never set an inherited custom property on something large in answer to a movement: the browser then looks at everything inside it again. Register it with `inherits: false`, or write the finished `transform` on the element itself.
+- People far away have no layers of their own. A layer costs something in every frame, also when it is empty and out of sight.
+- On a phone, a row turns into work only at reading speed, and nothing rises into place while the page flies past.
 - The greeting starts from the page's very first script and plays in a worker (`app/garis/greeting.worker.ts`), so it doesn't wait for the app and nothing the app does can hold it up. `app/garis/greet.ts` takes over once the app is there. Only Chromium browsers do this, because only those were tested. Everywhere else the greeting starts with the app, on the page itself.
 - Pictures on a wall wait until the app has what it needs. A picture is asked for in the same way everywhere (`crossOrigin`, `no-referrer`), so that one download serves both the page and the lines.
 - To check it: build with a few hundred copies of the sample people, scroll through them, and compare the time per frame with 36 people.

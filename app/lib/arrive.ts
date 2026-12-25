@@ -4,7 +4,7 @@
  * rises gently (`up`), and strings are drawn across. garis.css hides them until
  * they carry the class `in`, but only while the page has the class `moves`.
  */
-import { calm } from '~/garis/stage'
+import { calm, scrollPace } from '~/garis/stage'
 import { EASE } from './motion'
 
 let awake = false
@@ -12,6 +12,9 @@ let wake = () => {}
 /** Settles once the greeting is over and the page is on. */
 export const awakening = new Promise<void>((done) => (wake = done))
 export const isAwake = () => awake
+
+/** Faster than this, in pixels per millisecond, the page flies past. */
+const FLYING = 1.4
 
 const waiting = new Set<Element>()
 let eyes: IntersectionObserver | undefined
@@ -40,7 +43,8 @@ function enter(el: HTMLElement, delay: number) {
   eyes?.unobserve(el)
   if (el.classList.contains('in')) return
   el.classList.add('in')
-  if (el.classList.contains('up') && !calm.matches) {
+  // While the page flies past, dozens would rise at once and nobody would see it. They are simply there.
+  if (el.classList.contains('up') && !calm.matches && Math.abs(scrollPace()) < FLYING) {
     el.animate(
       [
         { opacity: 0, translate: '0 30px' },
