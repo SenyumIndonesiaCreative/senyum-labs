@@ -38,6 +38,11 @@ DPT's first feedback from real devices was that the people section felt heavy. I
 - On a phone, a row turns into work only at reading speed, and nothing rises into place while the page flies past.
 - The greeting starts from the page's very first script and plays in a worker (`app/garis/greeting.worker.ts`), so it doesn't wait for the app and nothing the app does can hold it up. `app/garis/greet.ts` takes over once the app is there. Only Chromium browsers do this, because only those were tested. Everywhere else the greeting starts with the app, on the page itself.
 - Pictures on a wall wait until the app has what it needs. A picture is asked for in the same way everywhere (`crossOrigin`, `no-referrer`), so that one download serves both the page and the lines.
+- The words in a frame far away are not even laid out (`content-visibility` on `.card:not(.near)`). That works because a frame's size never depends on what is in it.
+- Pictures move with `carry` in `app/lib/carry.ts`: from one tab to another (`rehang.ts`), and into and out of a post. A frame is laid out once, where it ends, and then only shifted, cut and scaled. Don't animate `left`, `top`, `width` or `height`, and don't name many elements for a view transition: both make the browser measure the page in every frame. Pages, and a new language, still melt into each other with a view transition.
+- `--gap` on `<html>` is inherited by everything, so it is set only when there really is a scroll bar to make room for.
+- Once a page is open, it fetches the code of the other public pages (`Ahead` in `app/root.tsx`, about 20 KB). Without that, the first tap on a person waits for the network twice.
+- While a post is open, the portrait behind it takes turns like everything that rests, so the picture or video in front gets the device to itself.
 - To check it: build with a few hundred copies of the sample people, scroll through them, and compare the time per frame with 36 people.
 
 ## Accounts

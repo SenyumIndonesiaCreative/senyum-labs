@@ -4,8 +4,8 @@ import { disciplineName } from '~/data/disciplines'
 import type { PageOwner, Post } from '~/data/types'
 import { useLanguage } from '~/i18n'
 import { arrive, awakening, isAwake } from '~/lib/arrive'
-import { soft } from '~/lib/motion'
 import { portfolioTabs, publishedPosts } from '~/lib/portfolio'
+import { rehang } from '~/lib/rehang'
 import { Chips } from './chips'
 import { HereLink } from './here-link'
 import { Sign, Tick } from './icons'
@@ -29,15 +29,7 @@ export interface Preview {
 }
 
 /** One person: the portrait stays on the left, all of their work hangs on the right. */
-export function Portfolio({
-  person,
-  open,
-  preview,
-}: {
-  person: PageOwner
-  open?: Post
-  preview?: Preview
-}) {
+export function Portfolio({ person, open, preview }: { person: PageOwner; open?: Post; preview?: Preview }) {
   const { lang, t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
@@ -87,26 +79,17 @@ export function Portfolio({
     </>
   )
 
-  // Named only while the tab changes, so each picture travels to its new place.
-  const choose = async (next: string) => {
-    const tiles = () => document.querySelectorAll<HTMLElement>('.tile')
-    const name = (on: boolean) =>
-      tiles().forEach((el) => {
-        el.style.viewTransitionName = on ? `post-${el.dataset.post}` : ''
-        el.style.setProperty('view-transition-class', on ? 'tile' : '')
-        el.classList.add('in')
-      })
-    name(true)
-    await soft(
-      () => setTab(next),
-      () => name(true),
-    )
-    name(false)
+  const wall = useRef<HTMLDivElement>(null)
+  // The lines close into a picture once. After a tab changes, it is simply there.
+  const seen = useRef(new Set<string>())
+  const choose = (next: string) => {
+    wall.current?.querySelectorAll<HTMLElement>('.tile.in').forEach((tile) => seen.current.add(tile.dataset.post!))
+    rehang(wall.current, () => setTab(next))
   }
 
   return (
     <section className="desk">
-      <PersonPortrait person={person} side={side} from={lift} />
+      <PersonPortrait person={person} side={side} from={lift} behind={!!open && settled} />
       <div className="id" ref={side}>
         <HereLink className="backto up" ref={arrive} to="/#people" onClick={back}>
           <Sign of="back" />
@@ -126,7 +109,7 @@ export function Portfolio({
               label={t.person.wall(firstName)}
               choices={[{ value: '', label: t.person.all }, ...tabs.map((id) => ({ value: id, label: label(id) }))]}
               value={tab}
-              onChange={(next) => void choose(next)}
+              onChange={choose}
             />
           ) : (
             tabs[0] && <div className="chips only-one">{label(tabs[0])}</div>
@@ -134,7 +117,14 @@ export function Portfolio({
         </div>
       </div>
       {posts.length ? (
-        <Wall posts={shown} to={to} label={t.person.wall(firstName)} late={lift ? 420 : 0} />
+        <Wall
+          ref={wall}
+          posts={shown}
+          to={to}
+          label={t.person.wall(firstName)}
+          seen={seen.current}
+          late={lift ? 420 : 0}
+        />
       ) : (
         <div className="wall bare">
           <h2>{t.person.nothing}</h2>
@@ -147,9 +137,7 @@ export function Portfolio({
           post={last}
           posts={shown}
           closing={!open}
-          onTurn={(next) =>
-            void navigate(to(next), { replace: true, preventScrollReset: true, state: location.state })
-          }
+          onTurn={(next) => void navigate(to(next), { replace: true, preventScrollReset: true, state: location.state })}
           onClose={close}
           action={preview?.action}
           onGone={() => setLast(undefined)}

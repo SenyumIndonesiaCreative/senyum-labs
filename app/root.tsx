@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Links, Meta, Outlet, PrefetchPageLinks, Scripts, ScrollRestoration, useHref, useLocation } from 'react-router'
 import './app.css'
 import { SiteFooter } from './components/site-footer'
 import { SiteHeader } from './components/site-header'
@@ -8,7 +8,7 @@ import { LANG_KEY, LanguageProvider } from './i18n'
 import { greet } from './garis/greet'
 import greetingUrl from './garis/greeting.worker?worker&url'
 import { calm, forgive, start } from './garis/stage'
-import { wakeUp } from './lib/arrive'
+import { awakening, wakeUp } from './lib/arrive'
 import { EASE, wakeButtons } from './lib/motion'
 
 const base = import.meta.env.BASE_URL
@@ -118,6 +118,17 @@ function welcome() {
   greet(Promise.all([fonts, drawing]), { brief: window.greeting?.brief ?? hasMet(), home: logoInHeader, open })
 }
 
+/**
+ * Fetches what the other pages are made of as soon as this one is open. It is
+ * little, and without it the first tap on a person waits for the network twice.
+ */
+function Ahead() {
+  const [awake, setAwake] = useState(false)
+  useEffect(() => void awakening.then(() => setAwake(true)), [])
+  const home = useHref('/')
+  return awake && ['', 'people', 'people/anyone'].map((page) => <PrefetchPageLinks key={page} page={home + page} />)
+}
+
 export default function App() {
   const { pathname } = useLocation()
   // A post opens over its person, so it is still the same page.
@@ -144,6 +155,7 @@ export default function App() {
       <main id="main" ref={main} tabIndex={-1}>
         <Outlet />
       </main>
+      {(!section || section === 'people') && <Ahead />}
       <SiteFooter slim={section === 'people' ? !!name : section === 'join' || section === 'door'} />
     </LanguageProvider>
   )

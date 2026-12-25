@@ -14,6 +14,7 @@ import { pictureState, type Rect } from '~/garis/engine'
 import { calm, clamp, isLive, lerp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
+import { carry, layerOf, spotOf, type Spot } from '~/lib/carry'
 import { opens, picture, providerFor, shapeOf, type MediaRef } from '~/lib/media'
 import { EASE } from '~/lib/motion'
 import { Sign } from './icons'
@@ -24,7 +25,6 @@ import { SmileButton } from './smile-button'
 const smiled = new Set<string>()
 
 const onWall = (id: string) => document.querySelector<HTMLElement>(`.tile[data-post="${CSS.escape(id)}"]`)
-const roundness = (el: Element) => getComputedStyle(el).borderRadius
 
 /** How pictures turned out once they loaded, for those that nobody had measured. */
 const turnedOut = new Map<string, number>()
@@ -51,43 +51,27 @@ const mediaOf = ({ post, at }: Shot) => post.media[at] ?? post.media[0]
  * Carries a picture between its place on the wall and its place in the window.
  * With `first`, it leaves as that picture and arrives as the other.
  */
-function fly(
-  root: HTMLElement,
-  image: HTMLImageElement,
-  from: DOMRect,
-  to: DOMRect,
-  r0: string,
-  r1: string,
-  first?: HTMLImageElement | null,
-) {
-  const at = (r: DOMRect, borderRadius: string) => ({
-    left: `${r.left}px`,
-    top: `${r.top}px`,
-    width: `${r.width}px`,
-    height: `${r.height}px`,
-    borderRadius,
-  })
+function fly(root: HTMLElement, image: HTMLImageElement, from: Spot, to: Spot, first?: HTMLImageElement | null) {
   const el = document.createElement('div')
   el.className = 'fly'
-  const copies = [image, ...(first ? [first] : [])].map((it) => {
+  const layers = [image, ...(first ? [first] : [])].map((it) => {
     const copy = it.cloneNode() as HTMLImageElement
+    copy.removeAttribute('style')
     copy.alt = ''
     copy.loading = 'eager'
     copy.decoding = 'sync'
-    return copy
+    return { ...layerOf(it), el: copy }
   })
-  el.append(...copies)
-  Object.assign(el.style, at(to, r1))
+  el.append(...layers.map((it) => it.el))
+  Object.assign(el.style, {
+    left: `${to.left}px`,
+    top: `${to.top}px`,
+    width: `${to.width}px`,
+    height: `${to.height}px`,
+  })
   root.append(el)
-  const move = el.animate([at(from, r0), at(to, r1)], { duration: 720, easing: 'cubic-bezier(.3,0,.1,1)' })
-  copies[1]?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 120, fill: 'both' })
-  return {
-    el,
-    finished: move.finished.then(
-      () => {},
-      () => {},
-    ),
-  }
+  layers[1]?.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 120, fill: 'both' })
+  return { el, finished: carry(el, layers, from, to, 720) }
 }
 
 /** What is drawn while one picture melts into the next. */
@@ -342,7 +326,9 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     const page = document.documentElement
     el.showModal()
     el.querySelector<HTMLElement>('.shut')?.focus({ preventScroll: true })
-    page.style.setProperty('--gap', `${innerWidth - page.clientWidth}px`)
+    // Room for a scroll bar that is about to go. Phones and Macs have none, and then the whole page can stay as it is.
+    const bar = innerWidth - page.clientWidth
+    if (bar) page.style.setProperty('--gap', `${bar}px`)
     page.classList.add('held')
     const tile = onWall(post.id)
     const image = tile?.querySelector('img')
@@ -350,14 +336,13 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     if (tile && image && !calm.matches) {
       const leaf = el.querySelector<HTMLElement>('.leaf')!
       const place = pic.querySelector('.shot')!
-      const from = tile.getBoundingClientRect()
-      const round = roundness(tile)
+      const from = spotOf(tile)
       leaf.style.cssText = 'transition:none;transform:none'
-      const to = place.getBoundingClientRect()
+      const to = spotOf(place)
       leaf.style.cssText = ''
       void leaf.offsetWidth
       pic.style.visibility = tile.style.visibility = 'hidden'
-      flying = fly(el, image, from, to, round, roundness(place))
+      flying = fly(el, image, from, to)
       void flying.finished.then(() => {
         pic.style.visibility = tile.style.visibility = ''
         flying!.el.remove()
@@ -457,15 +442,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     const place = pic.querySelector('.shot')
     const back =
       tile && image && place
-        ? fly(
-            el,
-            image,
-            place.getBoundingClientRect(),
-            tile.getBoundingClientRect(),
-            roundness(place),
-            roundness(tile),
-            at ? place.querySelector('img') : undefined,
-          )
+        ? fly(el, image, spotOf(place), spotOf(tile), at ? place.querySelector('img') : undefined)
         : undefined
     if (tile && back) tile.style.visibility = pic.style.visibility = 'hidden'
     const wait = back?.finished ?? new Promise<void>((done) => setTimeout(done, 600))

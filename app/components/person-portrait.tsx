@@ -12,10 +12,14 @@ interface Props {
   side: RefObject<HTMLElement | null>
   /** Coming from the crowd, the portrait walks from its frame to its place here. */
   from?: Lift
+  /** A post is open in front of it. */
+  behind: boolean
 }
 
 /** The person, drawn into the lines that run behind their whole page. */
-export function PersonPortrait({ person, side, from }: Props) {
+export function PersonPortrait({ person, side, from, behind }: Props) {
+  const hidden = useRef(behind)
+  hidden.current = behind
   const canvas = useRef<HTMLCanvasElement>(null)
   useScene(
     canvas,
@@ -31,8 +35,9 @@ export function PersonPortrait({ person, side, from }: Props) {
           seen = true
           loose = Math.max(0, loose - dt / 1.9)
           way = Math.max(0, way - dt / 1.35)
-          // As large as this, it would visibly stutter if it took turns while it rests.
-          return !calm.matches || loose + way > 0
+          // As large as this, it would visibly stutter if it took turns while it rests. Behind an open post nobody
+          // sees that, and the picture or video in front gets the device to itself.
+          return (!calm.matches && !hidden.current) || loose + way > 0
         },
         paint(view) {
           const { w, h } = view
