@@ -8,14 +8,14 @@ import { useLive } from '~/garis/use-live'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
 import { GROW, isNearby, joinCrowd, leaveCrowd, makeRoom, middleOf } from '~/lib/crowd'
-import { drawn, portraitOf } from '~/lib/media'
+import { drawnFrom, portraitOf } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { Sign, Tick } from './icons'
 import { cardPitch, liftFrom, PlainPortrait, standing } from './portrait'
 
 const newestPicture = (p: Person) => {
-  const post = publishedPosts(p.username)[0]
-  return post && drawn(post.media[0])
+  const posts = publishedPosts(p.username)
+  return posts.length ? drawnFrom(posts) : undefined
 }
 
 /** How long a pointer has to stay before its frame opens. Passing over is not pointing. */

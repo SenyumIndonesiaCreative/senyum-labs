@@ -5,7 +5,7 @@ import { cover, faceState, isDarkOnTop, mixColour, pictureState } from '~/garis/
 import { calm, clamp, lerp, pageY, show, span, type Scene } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
-import { drawn, portraitOf, type Portrait } from '~/lib/media'
+import { drawnFrom, portraitOf, type Portrait } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { useVisitOrder, visitOrder } from '~/lib/use-visit-order'
 import { HereLink } from './here-link'
@@ -227,14 +227,14 @@ export function Opening() {
   // The guests are fixed when the page opens. Stirring the directory later doesn't restart the story.
   useEffect(() => {
     const guests = visitOrder().flatMap((person) => {
-      const newest = publishedPosts(person.username)[0]
-      if (!newest) return []
+      const posts = publishedPosts(person.username)
+      if (!posts.length) return []
       return {
         person,
         face: portraitOf(person),
         // Whether Google's picture is black is known a moment later.
         get work() {
-          return drawn(newest.media[0])
+          return drawnFrom(posts)
         },
       }
     })

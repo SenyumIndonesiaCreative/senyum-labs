@@ -58,6 +58,12 @@ export function whenLooked(tell: () => void) {
 /** The addresses the lines may draw from. None for a black picture. */
 export const drawn = (ref: MediaRef): readonly string[] => (isDark(ref) ? [] : picture(ref))
 
+/** The same for someone's wall, newest first: the first picture on it that isn't black. */
+export const drawnFrom = (posts: readonly { media: readonly [MediaRef, ...MediaRef[]] }[]): readonly string[] => {
+  const seen = posts.find(({ media: [first] }) => !first.plain && !isDark(first)) ?? posts[0]
+  return seen ? drawn(seen.media[0]) : []
+}
+
 const lines = new Map<string, string>()
 
 /** A quiet field of lines in the shape of the file. The same file always gets the same lines. */

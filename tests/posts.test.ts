@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { filesOf, postFrom, type PostRow } from '~/data/rows'
 import { isOpen } from '~/data/source'
 import { asPost, fromLink, lacks, LinkError, type WorkFile, type WorkWords } from '~/house/posts'
-import { framesOf, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
+import { drawnFrom, framesOf, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
 import { isBlack } from '~/lib/media/cover'
 import { moved } from '~/lib/use-order'
 
@@ -134,6 +134,11 @@ describe('the cover of something that plays', () => {
     for (const files of [[photo], [video], [video, photo], [photo, of('photo', 'b')], [photo, video, photo]]) {
       expect(framesOf(files)).toEqual(files.map((file) => ({ file, cover: file })))
     }
+  })
+  it('lets a wall show its first post that has a picture', () => {
+    const [sound, first, second] = [{ ...of('audio'), plain: true as const }, of('photo', 'one'), of('photo', 'two')]
+    expect(drawnFrom([{ media: [sound] }, { media: [first] }, { media: [second] }])).toBe(picture(first))
+    expect(drawnFrom([])).toEqual([])
   })
   it('knows a black picture from a night with a light in it', () => {
     const black = new Uint8ClampedArray(16 * 16 * 4).fill(6)

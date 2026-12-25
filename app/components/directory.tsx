@@ -22,6 +22,9 @@ import { SearchLine } from './search-line'
 /** Only offers disciplines that somebody does, so no choice leads to an empty page. */
 const offered = disciplines.filter((d) => people.some((p) => p.disciplines.some((x) => x.id === d.id)))
 
+/** Until Phase 6 nobody real has a checkmark, and then the choice would only hide everyone. */
+const anyVerified = people.some((p) => p.disciplines.some((d) => d.verified))
+
 /** Where everything was before the choice changed. */
 interface Before {
   cards: Map<HTMLElement, DOMRect>
@@ -173,15 +176,17 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
         </div>
         <Batches value={filter.batch} onChange={(batch) => update({ batch })} />
         <div className="also">
-          <label className="only up" ref={arrive}>
-            <input
-              type="checkbox"
-              checked={filter.verifiedOnly}
-              onChange={(e) => update({ verifiedOnly: e.target.checked })}
-            />
-            <i />
-            {m.verifiedOnly}
-          </label>
+          {anyVerified && (
+            <label className="only up" ref={arrive}>
+              <input
+                type="checkbox"
+                checked={filter.verifiedOnly}
+                onChange={(e) => update({ verifiedOnly: e.target.checked })}
+              />
+              <i />
+              {m.verifiedOnly}
+            </label>
+          )}
           <SearchLine value={filter.query} onChange={(query) => update({ query })} />
         </div>
       </form>
