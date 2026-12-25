@@ -122,6 +122,9 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
         alt={[disciplineName(post.discipline, lang), post.client].filter(Boolean).join(', ')}
         draggable={false}
         decoding="sync"
+        // The app itself comes first. Until it is there, nobody sees the pictures.
+        loading="lazy"
+        fetchPriority="low"
         fallback={<span className="lost">{t.post.noPicture}</span>}
       />
       {(first.type === 'video' || first.type === 'audio') && (

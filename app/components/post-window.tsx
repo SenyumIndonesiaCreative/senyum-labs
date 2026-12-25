@@ -72,6 +72,7 @@ function fly(
   const copies = [image, ...(first ? [first] : [])].map((it) => {
     const copy = it.cloneNode() as HTMLImageElement
     copy.alt = ''
+    copy.loading = 'eager'
     copy.decoding = 'sync'
     return copy
   })
@@ -391,6 +392,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     if (!cut) melt.current = { from: mediaOf(before), to: mediaOf(shot), f: 0 }
     let gone = false
     const next = new Image()
+    next.crossOrigin = 'anonymous'
     next.referrerPolicy = 'no-referrer'
     next.src = picture(mediaOf(shot))[0] ?? ''
     // Swap the sharp picture only once the drawing covers it.

@@ -64,7 +64,7 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 |---|---|
 | `app/garis/engine.ts` | The drawing itself |
 | `app/garis/stage.ts` | The one loop that decides which canvases to draw, and when |
-| `app/garis/loader.ts` | The greeting |
+| `app/garis/loader.ts` | The greeting. `greet.ts` is the page's side of it |
 | `app/lib/crowd.ts` | How the crowd makes room |
 | `app/lib/arrive.ts` | How things arrive. Use `<Rise>` for headings, and `className="up" ref={arrive}` for the rest |
 | `app/lib/motion.ts` | Page changes, long scrolls, and the movement all buttons share |
