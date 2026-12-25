@@ -5,7 +5,7 @@ import { cover, faceState, isDarkOnTop, mixColour, pictureState } from '~/garis/
 import { calm, clamp, lerp, pageY, show, span, type Scene } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
-import { picture, portraitOf, type Portrait } from '~/lib/media'
+import { drawn, portraitOf, type Portrait } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { useVisitOrder, visitOrder } from '~/lib/use-visit-order'
 import { HereLink } from './here-link'
@@ -228,7 +228,15 @@ export function Opening() {
   useEffect(() => {
     const guests = visitOrder().flatMap((person) => {
       const newest = publishedPosts(person.username)[0]
-      return newest ? [{ person, face: portraitOf(person), work: picture(newest.media[0]) }] : []
+      if (!newest) return []
+      return {
+        person,
+        face: portraitOf(person),
+        // Whether Google's picture is black is known a moment later.
+        get work() {
+          return drawn(newest.media[0])
+        },
+      }
     })
     if (!guests.length) return
     const bar = document.querySelector<HTMLElement>('.bar')

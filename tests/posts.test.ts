@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { filesOf, postFrom, type PostRow } from '~/data/rows'
 import { isOpen } from '~/data/source'
 import { asPost, fromLink, lacks, LinkError, type WorkFile, type WorkWords } from '~/house/posts'
-import { linksIn, opens, picture, shapeOf } from '~/lib/media'
+import { framesOf, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
+import { isBlack } from '~/lib/media/cover'
 import { moved } from '~/lib/use-order'
 
 const id = (name: string) => name.padEnd(28, 'x')
@@ -114,6 +115,36 @@ describe('what a post still needs', () => {
   it('doesn’t stop anyone from looking at it', () => {
     expect(asPost(words({ files: [] }), 'kira')).toBeUndefined()
     expect(asPost(words({ client: ' ' }), 'kira')).not.toHaveProperty('client')
+  })
+})
+
+describe('the cover of something that plays', () => {
+  const of = (type: MediaRef['type'], name: string = type): MediaRef => ({
+    provider: 'google-drive',
+    fileId: id(name),
+    originalUrl: '',
+    type,
+  })
+  const [photo, video] = [of('photo'), of('video')]
+  it('is the one photo in front of it', () => {
+    expect(framesOf([photo, video])).toEqual([{ file: video, cover: photo }])
+    expect(framesOf([photo, of('audio')])).toHaveLength(1)
+  })
+  it('leaves every other post as it is', () => {
+    for (const files of [[photo], [video], [video, photo], [photo, of('photo', 'b')], [photo, video, photo]]) {
+      expect(framesOf(files)).toEqual(files.map((file) => ({ file, cover: file })))
+    }
+  })
+  it('knows a black picture from a night with a light in it', () => {
+    const black = new Uint8ClampedArray(16 * 16 * 4).fill(6)
+    expect(isBlack(black)).toBe(true)
+    black.set([240, 200, 90], 400)
+    expect(isBlack(black)).toBe(false)
+  })
+  it('draws the same lines for the same file, in its own shape', () => {
+    const tall = { ...video, width: 1080, height: 1920 }
+    expect(linesFor(tall)).toBe(linesFor({ ...tall }))
+    expect(linesFor(tall)).toContain(encodeURIComponent('width="450" height="800"'))
   })
 })
 

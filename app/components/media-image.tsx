@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
-import { picture, type MediaRef } from '~/lib/media'
+import { useEffect, useRef, useState, useSyncExternalStore, type ImgHTMLAttributes, type ReactNode } from 'react'
+import { isDark, linesFor, picture, whenLooked, type MediaRef } from '~/lib/media'
 
 /**
  * Tries each address the provider offers, then shows the fallback.
+ * A black picture gives way to our own lines.
  *
  * The lines fetch the same picture themselves (see `bitmap` in garis/engine),
  * and a browser only uses one download for both when both ask in the same way.
@@ -21,15 +22,20 @@ export function MediaImage({
   useEffect(() => {
     if (img.current?.complete && !img.current.naturalWidth) setAttempt((n) => n + 1)
   }, [])
+  const dark = useSyncExternalStore(
+    whenLooked,
+    () => !!isDark(media),
+    () => false,
+  )
   const [best, ...others] = picture(media)
-  const src = [best, best, ...others][attempt]
+  const src = dark ? linesFor(media) : [best, best, ...others][attempt]
   if (!src) return fallback
   return (
     <img
       {...rest}
       ref={img}
-      key={attempt}
-      crossOrigin={attempt ? undefined : 'anonymous'}
+      key={dark ? 'lines' : attempt}
+      crossOrigin={attempt || dark ? undefined : 'anonymous'}
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"

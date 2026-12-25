@@ -7,7 +7,7 @@ import { calm, clamp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
-import { picture } from '~/lib/media'
+import { drawn, framesOf, isDark } from '~/lib/media'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
 
@@ -49,7 +49,7 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
     (): Scene => {
       let f = -turn * Math.min(0.1, 0.8 / of) - (late ? 0.3 : 0)
       let over = seen.has(post.id)
-      const work = picture(post.media[0])
+      let work = drawn(post.media[0])
       const finish = () => {
         over = true
         seen.add(post.id)
@@ -58,6 +58,9 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
       return {
         step(dt, view) {
           if (over) return false
+          // Whether Google's picture is black is known a moment later.
+          if (isDark(post.media[0]) === undefined) return false
+          work = drawn(post.media[0])
           const state = pictureState(work)
           if (state === 'failed' || calm.matches) finish()
           if (state === 'ready' && tile.current?.classList.contains('in')) f = Math.min(1, f + dt / 1.5)
@@ -95,6 +98,7 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
   }
   const kit = madeWith(post)
   const first = post.media[0]
+  const plays = framesOf(post.media)[0]!.file.type
   return (
     <Link
       ref={tile}
@@ -126,7 +130,7 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
         fetchPriority="low"
         fallback={<span className="lost">{t.post.noPicture}</span>}
       />
-      {(first.type === 'video' || first.type === 'audio') && (
+      {(plays === 'video' || plays === 'audio') && (
         <span className="moves-too" aria-hidden="true">
           <Sign of="play" />
         </span>

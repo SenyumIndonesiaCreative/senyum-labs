@@ -279,6 +279,8 @@ export const id: Messages = {
       openFile: 'Buka di Drive',
       again: 'Periksa lagi',
       noPicture: 'Google masih membuat gambar untuk video ini. Bisa beberapa menit, jadi periksa lagi sebentar lagi, ya.',
+      dark: 'Gambar video ini dari Google hitam, jadi kami menggambar garis sebagai gantinya. Supaya sampulnya lebih bagus, tambahkan foto dan geser ke urutan pertama.',
+      isCover: 'Fotonya jadi sampul dan tampil di dindingmu. Geser untuk menukarnya.',
       noCover: 'File ini tidak punya gambar. Taruh foto di urutan pertama, supaya ada yang tampil di dindingmu.',
       editable: 'Siapa pun yang punya tautannya bisa mengubah atau menghapus file ini. Di Drive, pilih “Pelihat”, bukan “Editor”.',
       kind: 'Ini karya apa?',

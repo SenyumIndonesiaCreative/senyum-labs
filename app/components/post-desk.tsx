@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { disciplineName, disciplines } from '~/data/disciplines'
 import type { Lang, PageOwner, Post } from '~/data/types'
@@ -7,7 +7,7 @@ import { asPost, commonKit, lacks, MOST_FILES, type Work } from '~/house/posts'
 import { blank, usePost, type Attached, type Paste, type PostDraft } from '~/house/use-post'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
-import { drive, opens } from '~/lib/media'
+import { drive, framesOf, isDark, opens, whenLooked } from '~/lib/media'
 import { useOrder } from '~/lib/use-order'
 import { Chips } from './chips'
 import { Sign } from './icons'
@@ -106,6 +106,13 @@ function Pile({ draft }: { draft: PostDraft }) {
   const closed = files.filter((f) => !f.asking && !f.problem && f.file && !f.file.ready)
   const trouble = files.filter((f) => !f.asking && f.problem)
   const editable = files.find((f) => f.file?.ready && f.file.editable)
+  const seen = files.flatMap((f) => (f.file?.ready ? [f.file.media] : []))
+  const paired = files.length === 2 && seen.length === 2 && framesOf(seen).length === 1
+  const dark = useSyncExternalStore(
+    whenLooked,
+    () => !!first?.file?.ready && first.file.pictured && !!isDark(first.file.media),
+    () => false,
+  )
   const bare = first?.file?.ready && !first.file.pictured && !first.asking
   return (
     <div className="own pile" ref={pile} style={{ '--tall': `${tall}px` } as CSSProperties}>
@@ -144,7 +151,8 @@ function Pile({ draft }: { draft: PostDraft }) {
           </ul>
         </div>
       )}
-      {files.length > 1 && <p className="quiet">{m.order}</p>}
+      {files.length > 1 && <p className="quiet">{paired ? m.isCover : m.order}</p>}
+      {dark && <p className="help">{m.dark}</p>}
       {trouble[0] && (
         <p className="help wrong" role="alert">
           <span>
