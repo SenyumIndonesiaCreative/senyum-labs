@@ -31,5 +31,7 @@ export interface MediaProvider {
   /** Candidate image addresses, best first. */
   imageUrls(ref: MediaRef, width: number): string[]
   embedUrl(ref: MediaRef): string
+  /** How wide its player has to be laid out for a place of this size, so that every button is in sight. */
+  playerWidth(width: number, height: number, touch: boolean): number
   externalUrl(ref: MediaRef): string
 }

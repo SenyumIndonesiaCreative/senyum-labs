@@ -272,21 +272,26 @@ function Still({ frame: { file, cover }, alt, onPlay }: { frame: Frame; alt: str
   )
 }
 
-/** Google's player is never laid out narrower than this. On a phone, its row of buttons needs about 420 px. */
-const ROOM = 432
-
 /** The media host's own player. In a small place it is laid out larger and drawn smaller, so that all of it stays in sight. */
 function Player({ media }: { media: MediaRef }) {
   const { t } = useLanguage()
   const place = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = place.current!
-    const fit = () => el.style.setProperty('--fit', String(Math.min(1, el.clientWidth / ROOM) || 1))
+    const finger = matchMedia('(pointer: coarse)')
+    const fit = () => {
+      const { clientWidth: w, clientHeight: h } = el
+      if (!w || !h) return
+      const wide = providerFor(media).playerWidth(w, h, finger.matches)
+      el.style.setProperty('--wide', `${wide}px`)
+      el.style.setProperty('--tall', `${Math.round((wide * h) / w)}px`)
+      el.style.setProperty('--fit', String(w / wide))
+    }
     fit()
     const size = new ResizeObserver(fit)
     size.observe(el)
     return () => size.disconnect()
-  }, [])
+  }, [media])
   return (
     <div className="player" ref={place}>
       <iframe

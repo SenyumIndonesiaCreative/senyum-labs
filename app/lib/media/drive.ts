@@ -34,6 +34,13 @@ const withKey = (url: string, ref: MediaRef) =>
     ? `${url}${url.includes('?') ? '&' : '?'}resourcekey=${encodeURIComponent(ref.resourceKey)}`
     : url
 
+/** On a touch screen, an upright player has a second row of buttons up to this width, and that row needs all of it. */
+const TWO_ROWS = 480
+/** Otherwise there is one row. It needs 640 px, and a little more for a video of an hour. */
+const ONE_ROW = 680
+/** Google's player is never lower than this. In a lower place it sticks out. */
+const LOWEST = 300
+
 export const drive: MediaProvider = {
   id: 'google-drive',
   parse,
@@ -44,5 +51,11 @@ export const drive: MediaProvider = {
     withKey(`https://drive.google.com/thumbnail?id=${ref.fileId}&sz=w${width}`, ref),
   ],
   embedUrl: (ref) => withKey(`https://drive.google.com/file/d/${ref.fileId}/preview`, ref),
+  // Measured in Google's own player on 2026-12-25. See "Google Drive" in docs/02-architecture.md.
+  playerWidth: (width, height, touch) => {
+    if (touch && height >= width) return width < ONE_ROW ? TWO_ROWS : width
+    const least = Math.ceil((LOWEST * width) / height)
+    return Math.max(least, touch && width < ONE_ROW ? TWO_ROWS : ONE_ROW, width < ONE_ROW ? 0 : width)
+  },
   externalUrl: (ref) => withKey(`https://drive.google.com/file/d/${ref.fileId}/view`, ref),
 }
