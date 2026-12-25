@@ -1,9 +1,10 @@
 import type { MediaRef } from './types'
-import { opens, picture, providerFor, shapeOf } from './index'
+import { hasStill, opens, picture, providerFor, shapeOf } from './index'
 
 /**
  * Google picks the picture of a video, and often that is its first moment: black.
- * Nobody should meet a black square, so then our own lines take its place.
+ * Nobody should meet a black square. The site brings a better picture from the
+ * video when it is built, and until then our own lines take its place.
  */
 const dark = new Map<string, boolean | undefined>()
 const waiting = new Set<() => void>()
@@ -44,7 +45,7 @@ export function isBlack(pixels: ArrayLike<number>): boolean {
 
 /** True when its own picture is black, false when it isn't, and nothing while nobody knows yet. */
 export function isDark(ref: MediaRef): boolean | undefined {
-  if (ref.type !== 'video' || ref.plain) return false
+  if (ref.type !== 'video' || ref.plain || hasStill(ref)) return false
   if (!dark.has(ref.fileId) && typeof Image !== 'undefined') look(ref)
   return dark.get(ref.fileId)
 }

@@ -34,4 +34,6 @@ export interface MediaProvider {
   /** How wide its player has to be laid out for a place of this size, so that every button is in sight. */
   playerWidth(width: number, height: number, touch: boolean): number
   externalUrl(ref: MediaRef): string
+  /** The file itself. A browser may not show it, so only the build asks for it. */
+  fileUrl(ref: MediaRef): string
 }

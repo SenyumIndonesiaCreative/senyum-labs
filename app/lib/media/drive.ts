@@ -58,4 +58,7 @@ export const drive: MediaProvider = {
     return Math.max(least, touch && width < ONE_ROW ? TWO_ROWS : ONE_ROW, width < ONE_ROW ? 0 : width)
   },
   externalUrl: (ref) => withKey(`https://drive.google.com/file/d/${ref.fileId}/view`, ref),
+  // `confirm` answers Google's "this file is too large to scan for viruses" ahead of time.
+  fileUrl: (ref) =>
+    withKey(`https://drive.usercontent.google.com/download?id=${ref.fileId}&export=download&confirm=t`, ref),
 }

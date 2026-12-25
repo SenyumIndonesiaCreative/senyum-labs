@@ -592,13 +592,6 @@ main > .people:first-child {
   justify-content: space-between;
   gap: 12px 26px;
 }
-/* Alone on its row, while nobody has a checkmark, the search starts where everything else starts. */
-@media (max-width: 1269px) {
-  .also > .find:only-child {
-    margin-left: 0;
-    margin-top: 10px;
-  }
-}
 /* One batch at a time: the button wears the chosen one, and a row of numbers unfolds under the filters. */
 .which {
   position: relative;
@@ -881,27 +874,53 @@ main > .people:first-child {
     transform 0.6s var(--ease),
     color 0.4s;
 }
-/* Below this width the filters take two lines, and the numbers unfold right under their own button. */
-@media (max-width: 1269px) {
+/* On a phone the filters take two lines, and the numbers unfold right under their own button. */
+@media (max-width: 820px) {
   .batches {
     order: 0;
   }
 }
-/* Above it the row sits right over the people, and a card that grows needs some air. */
-@media (min-width: 1270px) {
+/* Otherwise they share one line. The disciplines take what they need, and scroll when that is too much. */
+@media (min-width: 821px) {
+  .tools {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto minmax(min-content, 1fr);
+  }
+  .tools > .batches {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .tools > .also {
+    grid-area: 1 / 3;
+  }
+  /* The room around it is for the ring of a choice that has the focus. */
+  .tools > :first-child .chips {
+    flex-wrap: nowrap;
+    margin: -8px 0 -8px -24px;
+    padding: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tools > :first-child .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .tools > :first-child .chips label {
+    flex: none;
+    white-space: nowrap;
+  }
+  /* The numbers sit right over the people, and a card that grows needs some air. */
   .batches .chips {
     margin-bottom: 14px;
   }
 }
-/* On a small laptop the filters still fit on one line. */
-@media (min-width: 1270px) and (max-width: 1430px) {
+/* On a small laptop everything moves a little closer. */
+@media (min-width: 821px) and (max-width: 1430px) {
   .tools,
   .also {
     column-gap: 16px;
   }
   .tools > :first-child .chips {
     gap: 2px;
-    margin-left: -11px;
+    margin-left: -19px;
   }
   .tools > :first-child .chips label > span {
     padding: 0 11px;

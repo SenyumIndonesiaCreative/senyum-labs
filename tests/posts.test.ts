@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { filesOf, postFrom, type PostRow } from '~/data/rows'
 import { isOpen } from '~/data/source'
 import { asPost, fromLink, lacks, LinkError, type WorkFile, type WorkWords } from '~/house/posts'
-import { drawnFrom, framesOf, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
+import { drawn, drawnFrom, framesOf, hangStills, isDark, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
 import { isBlack } from '~/lib/media/cover'
+import { best, isFlat } from '../scripts/stills.ts'
 import { moved } from '~/lib/use-order'
 
 const id = (name: string) => name.padEnd(28, 'x')
@@ -145,6 +146,23 @@ describe('the cover of something that plays', () => {
     expect(isBlack(black)).toBe(true)
     black.set([240, 200, 90], 400)
     expect(isBlack(black)).toBe(false)
+  })
+  it('is the picture that the site took from the video, when there is one', () => {
+    const black = of('video', 'black')
+    hangStills({ [black.fileId]: '/stills/black.jpg' })
+    expect(picture(black)).toEqual(['/stills/black.jpg'])
+    expect(isDark(black)).toBe(false)
+    expect(drawn(black)).toEqual(['/stills/black.jpg'])
+  })
+  it('comes from a moment with something to see', () => {
+    const shot = (light: number, dark: number, every = 2) =>
+      Uint8Array.from({ length: 1024 }, (_, i) => (i % every ? dark : light))
+    const [black, white, dim, bright, credits] = [shot(9, 4), shot(250, 250), shot(60, 20), shot(210, 60), shot(255, 0, 30)]
+    expect([black, white, dim, bright].map(isFlat)).toEqual([true, true, false, false])
+    expect(best([black, dim, bright, credits])).toBe(2)
+    expect(best([black, bright, shot(212, 58)])).toBe(1)
+    expect(best([undefined, dim])).toBe(1)
+    expect(best([black, undefined, white])).toBeUndefined()
   })
   it('draws the same lines for the same file, in its own shape', () => {
     const tall = { ...video, width: 1080, height: 1920 }

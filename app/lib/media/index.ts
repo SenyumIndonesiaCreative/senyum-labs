@@ -10,12 +10,21 @@ export function providerFor(ref: MediaRef): MediaProvider {
   return provider
 }
 
+/** Pictures from the videos themselves, where Google only has a black one. scripts/stills.ts makes them. */
+const stills = new Map<string, string>()
+export const hangStills = (found: Readonly<Record<string, string>>) =>
+  Object.entries(found).forEach(([fileId, url]) => stills.set(fileId, url))
+export const hasStill = (ref: MediaRef) => stills.has(ref.fileId)
+
 const known = new WeakMap<MediaRef, readonly string[]>()
 
 /** Addresses to try for a picture, best first. The same list is returned every time. */
 export function picture(ref: MediaRef): readonly string[] {
   let urls = known.get(ref)
-  if (!urls) known.set(ref, (urls = ref.plain ? [] : providerFor(ref).imageUrls(ref, 1200)))
+  if (!urls) {
+    const still = stills.get(ref.fileId)
+    known.set(ref, (urls = still ? [still] : ref.plain ? [] : providerFor(ref).imageUrls(ref, 1200)))
+  }
   return urls
 }
 

@@ -280,7 +280,7 @@ export const en = {
       openFile: 'Open it in Drive',
       again: 'Check again',
       noPicture: 'Google is still making a picture of this video. That can take a few minutes, so check again soon.',
-      dark: 'Google’s picture of this video is black, so we draw our own lines instead. For a better cover, add a photo and drag it to the front.',
+      dark: 'Google’s picture of this video is black. When your post goes up, we take a better one from the video itself. To choose your own, add a photo and drag it to the front.',
       isCover: 'The photo is the cover, and hangs on your wall. Drag to swap them.',
       noCover: 'This file has no picture of its own. Put a photo first, so there is something on your wall.',
       editable: 'Anyone with the link can change or delete this file. In Drive, choose “Viewer” instead of “Editor”.',

@@ -13,6 +13,7 @@ export const samples: MediaProvider = {
   embedUrl: (ref) => address(ref.fileId),
   playerWidth: (width) => width,
   externalUrl: (ref) => address(ref.fileId),
+  fileUrl: (ref) => address(ref.fileId),
 }
 
 /** What the lines need to draw a person: their photo, and its relief, which says where the lines rise and fall. */
