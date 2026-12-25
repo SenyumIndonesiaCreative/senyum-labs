@@ -38,7 +38,6 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
   const { lang, t } = useLanguage()
   const tile = useRef<HTMLAnchorElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  // The lines close into the picture once; after a tab changes, it is simply there.
   const [done, setDone] = useState(() => seen.has(post.id))
   const [bare, setBare] = useState(done)
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -126,6 +125,9 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
         alt={[disciplineName(post.discipline, lang), post.client].filter(Boolean).join(', ')}
         draggable={false}
         decoding="sync"
+        // The app itself comes first. Until it is there, nobody sees the pictures.
+        loading="lazy"
+        fetchPriority="low"
         fallback={<span className="lost">{t.post.noPicture}</span>}
       />
       {(plays === 'video' || plays === 'audio') && (

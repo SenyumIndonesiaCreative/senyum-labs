@@ -21,16 +21,18 @@ export async function soft(make: () => void, after?: () => void): Promise<void> 
   delete dataset.go
 }
 
+let quiet = false
 /** Changes the words on the page without setting anything else in motion. */
 export function quietly(change: () => void): Promise<void> {
-  const { classList } = document.documentElement
-  return soft(() => {
-    classList.add('still')
-    setTimeout(() => classList.remove('still'), 120)
-    change()
-  })
+  return soft(
+    () => {
+      quiet = true
+      change()
+    },
+    () => (quiet = false),
+  )
 }
-export const isQuiet = () => document.documentElement.classList.contains('still')
+export const isQuiet = () => quiet
 
 let trip = 0
 /** A long scroll in one soft push. The visitor can always take over. */

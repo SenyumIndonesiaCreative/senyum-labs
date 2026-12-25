@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ImgHTMLAttributes, type ReactNode } from 'react'
 import { isDark, linesFor, picture, whenLooked, type MediaRef } from '~/lib/media'
 
-/** Tries each address the provider offers, then shows the fallback. A black picture gives way to our own lines. */
+/**
+ * Tries each address the provider offers, then shows the fallback.
+ * A black picture gives way to our own lines.
+ *
+ * The lines fetch the same picture themselves (see `bitmap` in garis/engine),
+ * and a browser only uses one download for both when both ask in the same way.
+ * So the first try asks like they do, and the next one asks plainly, in case
+ * the host doesn't allow that.
+ */
 export function MediaImage({
   media,
   alt,
@@ -19,13 +27,15 @@ export function MediaImage({
     () => !!isDark(media),
     () => false,
   )
-  const src = dark ? linesFor(media) : picture(media)[attempt]
+  const [best, ...others] = picture(media)
+  const src = dark ? linesFor(media) : [best, best, ...others][attempt]
   if (!src) return fallback
   return (
     <img
       {...rest}
       ref={img}
-      key={src}
+      key={dark ? 'lines' : attempt}
+      crossOrigin={attempt || dark ? undefined : 'anonymous'}
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"

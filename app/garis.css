@@ -206,12 +206,6 @@ button:focus-visible {
 .moves .up:not(.in) {
   opacity: 0;
 }
-/* A new language changes the words, not the scene. */
-.still *,
-.still ::before,
-.still ::after {
-  transition: none !important;
-}
 .roll {
   display: inline-grid;
   overflow: clip;
@@ -1063,10 +1057,11 @@ main > .people:first-child {
     rotate: -400deg;
   }
 }
-@property --lag {
-  syntax: "<length>";
+/* How large the one in front becomes. It isn't passed on, or the browser would look at everyone again. */
+@property --big {
+  syntax: "<number>";
   inherits: false;
-  initial-value: 0px;
+  initial-value: 1.28;
 }
 /* a crowd: as many people as fit, all in frames of the same size, and every other column hangs a little lower */
 .crowd {
@@ -1086,7 +1081,8 @@ main > .people:first-child {
   display: block;
   aspect-ratio: 1/1.04;
   border-radius: var(--round);
-  transform: translateY(calc(var(--odd) * var(--step) + var(--lag, 0px) * (var(--odd) * 1.35 - 0.35)));
+  /* While the page scrolls, crowd.ts lets the columns drift apart from here. */
+  transform: translateY(calc(var(--odd) * var(--step)));
   transition:
     border-radius 0.6s var(--ease),
     scale 0.6s var(--ease),
@@ -1188,7 +1184,7 @@ main > .people:first-child {
 /* the one you point at steps forward, and the others make room (crowd.ts) */
 @media (hover: hover) and (pointer: fine) {
   .card.on {
-    scale: var(--big, 1.28);
+    scale: var(--big);
     z-index: 5;
     transition:
       border-radius 0.6s var(--ease),
@@ -1198,7 +1194,7 @@ main > .people:first-child {
       var(--ring);
   }
   .card.on:active {
-    scale: calc(var(--big, 1.28) - 0.05);
+    scale: calc(var(--big) - 0.05);
   }
 }
 .card:focus-visible {
@@ -1223,6 +1219,13 @@ main > .people:first-child {
 }
 .live .card .sheet::after {
   display: none;
+}
+/* Every layer costs something in every frame, also far away. There, only the frame and the words are left. */
+.live .card:not(.near) .sheet {
+  display: none;
+}
+.live .card:not(.near) .meta {
+  position: static;
 }
 .sheet img {
   width: 100%;
@@ -1635,6 +1638,7 @@ main > .people:first-child {
 }
 .wall {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: clamp(9px, 1vw, 16px);
@@ -1667,6 +1671,8 @@ main > .people:first-child {
 .tile img {
   position: absolute;
   inset: 0;
+  /* On its way to another place (carry.ts), a picture is larger than its frame. */
+  max-width: none;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1690,6 +1696,11 @@ main > .people:first-child {
   background: linear-gradient(transparent 20%, rgb(20 20 18/0.88));
   opacity: 0;
   transition: opacity 0.6s;
+}
+.tile.going {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
 }
 .tag {
   position: absolute;
@@ -2027,11 +2038,10 @@ html.held {
 .fly img {
   position: absolute;
   inset: 0;
+  max-width: none;
   display: block;
   width: 100%;
   height: 100%;
-  /* While a picture fades on top, the frame alone doesn't round it. */
-  border-radius: inherit;
   object-fit: cover;
 }
 .tale {
@@ -2652,15 +2662,6 @@ html.held {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.55s;
-}
-::view-transition-group(.tile) {
-  border-radius: var(--round);
-  overflow: clip;
-}
-::view-transition-old(.tile),
-::view-transition-new(.tile) {
-  height: 100%;
-  object-fit: cover;
 }
 html:not([data-go])::view-transition-old(root) {
   animation: goout 0.42s cubic-bezier(0.5, 0, 0.8, 0.4) both;

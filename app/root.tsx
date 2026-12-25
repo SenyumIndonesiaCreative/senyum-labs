@@ -1,23 +1,43 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Links, Meta, Outlet, PrefetchPageLinks, Scripts, ScrollRestoration, useHref, useLocation } from 'react-router'
 import './app.css'
 import { SiteFooter } from './components/site-footer'
 import { SiteHeader } from './components/site-header'
 import { isOpen } from '~/data/source'
 import { LANG_KEY, LanguageProvider } from './i18n'
-import { greet } from './garis/loader'
+import { greet } from './garis/greet'
+import greetingUrl from './garis/greeting.worker?worker&url'
 import { calm, forgive, start } from './garis/stage'
-import { wakeUp } from './lib/arrive'
+import { awakening, wakeUp } from './lib/arrive'
 import { EASE, wakeButtons } from './lib/motion'
 
 const base = import.meta.env.BASE_URL
+
+const MET = 'senyum-labs:met'
 
 // "live" means this device can draw the lines; without it, pages show plain
 // pictures and all of their text. "arriving" hides the page until the greeting
 // is over, and "moves" hides what still has to arrive after that. The rest
 // hides only what would visibly change once the visit order and saved language
 // are known. The timeout shows everything, as plain pictures, if the app fails to start.
-const beforePaint = `(function(){var c=document.documentElement.classList;try{var g=document.createElement('canvas').getContext('webgl');if(g&&g.getExtension('OES_standard_derivatives')){c.add('live');var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}catch(e){}c.add('await-order','arriving');if(!matchMedia('(prefers-reduced-motion:reduce)').matches)c.add('moves');try{if(localStorage.getItem('${LANG_KEY}')==='id')c.add('await-lang')}catch(e){}setTimeout(function(){if(!c.contains('started'))c.remove('await-order','await-lang','arriving','moves','live')},5000)})()`
+const beforePaint = `(function(){
+var w=window,d=document,c=d.documentElement.classList,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,brief=false,g;
+if(w.WebGLRenderingContext)c.add('live');
+c.add('await-order','arriving');
+if(!calm)c.add('moves');
+try{if(localStorage.getItem('${LANG_KEY}')==='id')c.add('await-lang')}catch(e){}
+setTimeout(function(){if(c.contains('started'))return;c.remove('await-order','await-lang','arriving','moves','live');if(g){g.worker.terminate();g.canvas.remove()}},5000);
+if(!navigator.userAgentData||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
+try{brief=!!sessionStorage.getItem('${MET}');sessionStorage.setItem('${MET}','1')}catch(e){}
+g=w.greeting={worker:new Worker('${greetingUrl}',{type:'${import.meta.env.DEV ? 'module' : 'classic'}'}),canvas:d.createElement('canvas'),screen:{w:innerWidth,h:innerHeight,ratio:devicePixelRatio},brief:brief,news:[]};
+g.worker.onmessage=function(e){g.news.push(e.data)};
+g.worker.onerror=function(){g.lost=true};
+g.canvas.className='loader';
+g.canvas.setAttribute('aria-hidden','true');
+var o=g.canvas.transferControlToOffscreen();
+g.worker.postMessage({canvas:o,screen:g.screen,brief:brief,calm:calm},[o]);
+})()`
+const showGreeting = `window.greeting&&document.body.append(greeting.canvas)`
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
@@ -31,11 +51,13 @@ export function Layout({ children }: { children: ReactNode }) {
         <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
         <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
         <link rel="manifest" href={`${base}site.webmanifest`} />
+        {/* Before the styles, because a script after them would wait for them. */}
+        <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
         <Meta />
         <Links />
-        <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
       </head>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: showGreeting }} />
         {children}
         <ScrollRestoration />
         <Scripts />
@@ -44,7 +66,6 @@ export function Layout({ children }: { children: ReactNode }) {
   )
 }
 
-const MET = 'senyum-labs:met'
 /** Whether this visit already had the whole greeting. */
 function hasMet(): boolean {
   try {
@@ -94,7 +115,18 @@ function welcome() {
   if (!page.contains('arriving')) return open()
   const fonts = Promise.race([pause(1600), Promise.all(FONTS.map((f) => document.fonts.load(f)))])
   const drawing = Promise.race([pause(8000), start()])
-  greet(Promise.all([fonts, drawing]), { brief: hasMet(), home: logoInHeader, open })
+  greet(Promise.all([fonts, drawing]), { brief: window.greeting?.brief ?? hasMet(), home: logoInHeader, open })
+}
+
+/**
+ * Fetches what the other pages are made of as soon as this one is open. It is
+ * little, and without it the first tap on a person waits for the network twice.
+ */
+function Ahead() {
+  const [awake, setAwake] = useState(false)
+  useEffect(() => void awakening.then(() => setAwake(true)), [])
+  const home = useHref('/')
+  return awake && ['', 'people', 'people/anyone'].map((page) => <PrefetchPageLinks key={page} page={home + page} />)
 }
 
 export default function App() {
@@ -123,6 +155,7 @@ export default function App() {
       <main id="main" ref={main} tabIndex={-1}>
         <Outlet />
       </main>
+      {(!section || section === 'people') && <Ahead />}
       <SiteFooter slim={section === 'people' ? !!name : section === 'join' || section === 'door'} />
     </LanguageProvider>
   )

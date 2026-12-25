@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Person } from '~/data/types'
 import { cover, faceState, isDarkOnTop, mixColour, pictureState } from '~/garis/engine'
-import { calm, clamp, lerp, show, span, type Scene } from '~/garis/stage'
+import { calm, clamp, lerp, pageY, show, span, type Scene } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
 import { drawn, portraitOf, type Portrait } from '~/lib/media'
@@ -57,11 +57,18 @@ interface Guest {
   work: readonly string[]
 }
 
+/** Where things are, in pixels. Read when a size changes, not in every frame. */
+interface Place {
+  /** The story's place on the page. */
+  top: number
+  high: number
+  /** Where the button under the introduction ends. On a phone, the portrait must not touch it. */
+  below: number
+}
+
 interface Parts {
-  story: HTMLElement
+  place: Readonly<Place>
   says: HTMLElement[]
-  /** The button under the introduction, which the portrait must not touch on a phone. */
-  lead: HTMLElement
   who: HTMLElement
   bar: HTMLElement | null
 }
@@ -72,7 +79,7 @@ interface Parts {
  * whoever this visit's order puts first, so everyone gets the same chance.
  */
 function openingScene(
-  { story, says, lead: intro, who, bar }: Parts,
+  { place, says, who, bar }: Parts,
   guests: Guest[],
   onFacing: (p: Person) => void,
   onLead: (p: Person) => void,
@@ -86,13 +93,13 @@ function openingScene(
   let goHome = false
   let named = 0
   const next = () => (goHome ? lead : (at + 1) % guests.length)
-  const progress = (h: number) => act(clamp((scrollY - story.offsetTop) / (story.offsetHeight - h)))
+  const progress = (h: number) => act(clamp((pageY() - place.top) / (place.high - h)))
 
   return {
     step(dt, { h }) {
       // The drawing follows the scroll with a little weight, so a mouse wheel never makes it jump.
       const real = progress(h)
-      const past = scrollY > story.offsetTop + story.offsetHeight - h + 2
+      const past = pageY() > place.top + place.high - h + 2
       q =
         calm.matches || q < 0 || Math.abs(real - q) < 0.0002
           ? real
@@ -140,7 +147,7 @@ function openingScene(
       const o = 1 - span(q, 0.04, 0.08)
       who.style.opacity = String(o)
       who.style.visibility = o > 0.01 ? 'visible' : 'hidden'
-      const onPicture = q > 0.545 && q < 0.8 && scrollY < story.offsetHeight - h
+      const onPicture = q > 0.545 && q < 0.8 && pageY() < place.high - h
       bar?.classList.toggle('light', onPicture && isDarkOnTop(guests[lead]!.work))
       // The story is over and scrolls away. The people below it need the strength now.
       return !past || q !== real
@@ -151,7 +158,7 @@ function openingScene(
       // On a phone the portrait stands under the button. If that leaves little room, the shoulders run off
       // the screen, but the smile stays above the name. On its side, a phone has room next to the words.
       const under = tall && !(w > h && h <= 520)
-      const below = says[0]!.offsetTop + intro.offsetTop + intro.offsetHeight + 8
+      const { below } = place
       const room = h - below
       const size = under
         ? Math.min(w * 1.18, h * 0.62, Math.max(room, (room - 60) * 1.52))
@@ -235,16 +242,23 @@ export function Opening() {
     const bar = document.querySelector<HTMLElement>('.bar')
     setFacing(guests[0]!.person)
     setLead(guests[0]!.person)
-    const parts = {
-      story: story.current!,
-      says: [...story.current!.querySelectorAll<HTMLElement>('.say')],
-      lead: story.current!.querySelector<HTMLElement>('.s0 .pill')!,
-      who: who.current!,
-      bar,
+    const box = story.current!
+    const says = [...box.querySelectorAll<HTMLElement>('.say')]
+    const button = box.querySelector<HTMLElement>('.s0 .pill')!
+    const place = { top: 0, high: 0, below: 0 }
+    const measure = () => {
+      place.top = box.offsetTop
+      place.high = box.offsetHeight
+      place.below = says[0]!.offsetTop + button.offsetTop + button.offsetHeight + 8
     }
+    measure()
+    const sizes = new ResizeObserver(measure)
+    for (const el of [box, canvas.current!, says[0]!]) sizes.observe(el)
+    const parts = { place, says, who: who.current!, bar }
     const stop = show(canvas.current!, openingScene(parts, guests, setFacing, setLead), 3e6)
     return () => {
       stop()
+      sizes.disconnect()
       bar?.classList.remove('light')
     }
   }, [])
