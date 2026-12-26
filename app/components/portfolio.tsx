@@ -139,6 +139,7 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
           closing={!open}
           onTurn={(next) => void navigate(to(next), { replace: true, preventScrollReset: true, state: location.state })}
           onClose={close}
+          preview={!!preview}
           action={preview?.action}
           onGone={() => setLast(undefined)}
         />

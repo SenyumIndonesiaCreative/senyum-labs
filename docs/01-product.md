@@ -12,6 +12,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 - Nobody approves a post before it goes up. Authors choose the order of their own work, and a new post starts at the front.
 - A checkmark recognises one discipline after a review. It never follows from a job title or time served.
 - A Smile thanks one post. It is never totalled per person.
+- Anyone can give one, without an account, and take it back. The number shows only inside an opened post, and not at all before the first Smile. Authors see it beside each of their posts in My work, and can't Smile at their own. Nobody sees who smiled.
 - The interface is in English first, with Indonesian one tap away. What people write stays in their own language.
 
 ## Voice

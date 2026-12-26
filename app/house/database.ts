@@ -141,6 +141,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"smiles": {
+                  Row: {
+                    "person": string | null,"post": string,"visitor": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "person"?: string | null,"post": string,"visitor"?: string | null
+                  }
+                  Update: {
+                    "person"?: string | null,"post"?: string,"visitor"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "smiles_post_fkey"
+      columns: ["post"]
+isOneToOne: false
+      referencedRelation: "posts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -183,6 +203,14 @@ isOneToOne: false
 "hide_post":
 { Args: { "which": string,"words": string }; Returns: undefined
                            },
+"keep_smiles":
+{ Args: { "in_visitor": string }; Returns: undefined
+                           },
+"my_smiles":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "post": string,"times": number
+            }[]
+                           },
 "order_posts":
 { Args: { "which": (string)[] }; Returns: undefined
                            },
@@ -212,6 +240,12 @@ isOneToOne: false
                            },
 "site_trouble":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"smile_at":
+{ Args: { "in_address": string,"in_author": string,"in_visitor"?: string,"wanted": boolean }; Returns: Record<string, unknown>
+                           },
+"smiles_at":
+{ Args: { "in_address": string,"in_author": string,"in_visitor"?: string }; Returns: Record<string, unknown>
                            },
 "withdraw_post":
 { Args: { "which": string }; Returns: undefined

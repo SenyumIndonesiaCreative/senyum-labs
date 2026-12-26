@@ -64,6 +64,16 @@ To try it on a computer (this needs Docker), run `npx supabase start` and put it
 - The database asks Google about a link (`check_file`), with a key that only it can read. So nobody can claim that a private file is fine, and the key never reaches a browser. Every night it looks again, and after two nights without a file its author is told in My work.
 - An address like `/people/ayu/pasar-pagi` is made when a post goes up first, and stays the same after that.
 
+## Smiles
+
+- `smiles` holds one row for each Smile: the post, and either an account or the fingerprint of a random code in a visitor's browser. Two rules in the table refuse a second one. Nobody can read the rows, not even an admin.
+- The site calls `smiles_at` and `smile_at` for one post, by its address. They answer with the number, whether this person gave one, and whether the post is their own. `my_smiles` tells an author the number for each of their posts. Don't write anything that adds them up: a test fails when another function or a view touches the table.
+- The code is made when someone gives their first Smile, never before. When they sign in, `keep_smiles` moves those Smiles to their account and the browser forgets the code.
+- Without accounts, uniqueness can't be perfect: a cleared browser is a new visitor. So one internet connection can add at most 30 visitor Smiles to one post in a day, and 60 in an hour over all posts. That is high because a whole class shares one Wi-Fi. To change it, replace `private.smile_at` in a new migration.
+- To count that, `private.nearby` keeps a fingerprint of the connection's address, mixed with a secret. Both are thrown away at midnight in Jakarta. The address itself is never stored.
+- The address comes from `cf-connecting-ip`, which Cloudflare writes. The start of `x-forwarded-for` is whatever the browser claims, so never trust it.
+- `app/house/smiles.ts` asks with a plain `fetch`, so a visitor doesn't download the client that people with an account use. Smiles never build the site again, and aren't in `house.json`.
+
 ## From the database to the site
 
 Visitors never wait for the database. Pages are built ahead with everyone in them:

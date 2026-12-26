@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { SmileMark } from '~/brand/logo'
 import { disciplineName } from '~/data/disciplines'
 import { ask, type Member } from '~/house'
 import type { Work } from '~/house/posts'
@@ -19,7 +20,7 @@ function useName() {
 }
 
 /** One post as its author finds it back: the picture, and below it how things stand. */
-function Piece({ work, me, way, movable }: { work: Work; me: Member; way: string; movable: boolean }) {
+function Piece({ work, me, way, smiles, movable }: { work: Work; me: Member; way: string; smiles?: number; movable: boolean }) {
   const { t } = useLanguage()
   const m = t.work
   const name = useName()(work)
@@ -59,6 +60,13 @@ function Piece({ work, me, way, movable }: { work: Work; me: Member; way: string
         {name}
       </p>
       <p className={work.published && !work.hidden && !shut ? `way ${way}` : 'way'}>{state}</p>
+      {!!smiles && (
+        <p className="smiled">
+          <SmileMark />
+          <span aria-hidden="true">{smiles}</span>
+          <span className="vh">{t.post.smiles(smiles)}</span>
+        </p>
+      )}
       {work.hidden && <p className="why">{work.hidden}</p>}
     </li>
   )
@@ -69,7 +77,7 @@ export function MyWork({ me, my, done }: { me: Member; my: Works; done?: string 
   const { t } = useLanguage()
   const m = t.work
   const nameOf = useName()
-  const { works, setWorks, lost, load, wayOf } = my
+  const { works, setWorks, smiles, lost, load, wayOf } = my
   const [said, setSaid] = useState('')
   const wall = works?.filter((w) => w.published) ?? []
   const drafts = works?.filter((w) => !w.published) ?? []
@@ -135,7 +143,7 @@ export function MyWork({ me, my, done }: { me: Member; my: Works; done?: string 
           <div className={order.lifted ? 'pieces sorting' : 'pieces'} ref={order.root} {...order.hands}>
             <ul>
               {wall.map((w) => (
-                <Piece key={w.id} work={w} me={me} way={wayOf(w)} movable={wall.length > 1} />
+                <Piece key={w.id} work={w} me={me} way={wayOf(w)} smiles={smiles.get(w.id)} movable={wall.length > 1} />
               ))}
             </ul>
           </div>
