@@ -33,6 +33,11 @@ export const en = {
     all: 'Everything',
     verifiedOnly: 'Verified only',
     verified: 'verified',
+    /** What visitors read when they point at a checkmark or tap it. */
+    checkmark: {
+      title: (what: string) => `Checkmark for ${what}`,
+      body: 'Someone from Senyum Labs has looked at the work in this discipline and said yes to it.',
+    },
     search: 'Find by name',
     clear: 'Clear the name',
     count: (n: number) => (n === 1 ? '1 person.' : `${n} people.`),
@@ -418,6 +423,8 @@ export const en = {
     fewWordsHint: 'They read this on their own page, without your name. “Not yet” always needs it.',
     giveCheckmark: 'Give the checkmark',
     notYet: 'Not yet',
+    giveOne: 'Give a checkmark',
+    giveOneHint: 'Nobody has to ask first. You can give one for each discipline they have published something in.',
     takeCheckmark: 'Take it back',
     whyTakeHint: 'They read this on their own page, without your name.',
     looksAfter: 'Looks after',

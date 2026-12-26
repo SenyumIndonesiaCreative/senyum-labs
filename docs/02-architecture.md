@@ -78,7 +78,7 @@ To try it on a computer (this needs Docker), run `npx supabase start` and put it
 
 ## Checkmarks
 
-- `checkmarks` has one row for each checkmark, and visitors may read it. `checkmark_requests` has the latest question and answer for each discipline, only for that person and for reviewers and admins. `looks_after` says where a reviewer may decide. Nobody writes into them directly: the site calls `ask_checkmark`, `answer_checkmark`, `take_checkmark` and `set_looks_after`.
+- `checkmarks` has one row for each checkmark, and visitors may read it. `checkmark_requests` has the latest question and answer for each discipline, only for that person and for reviewers and admins. `looks_after` says where a reviewer may decide. Nobody writes into them directly: the site calls `ask_checkmark`, `answer_checkmark`, `give_checkmark` (nobody asked), `take_checkmark` and `set_looks_after`.
 - Every step is also a line in `events`, with who did it. Only reviewers and admins can read those, so the person sees the reason but not the name.
 - Whoever stops being a reviewer looks after nothing, also when they become one again.
 - The names of disciplines have no foreign key in these tables, because `backup/restore.sh` empties the list of disciplines before it puts a backup back.

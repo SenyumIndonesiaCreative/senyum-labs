@@ -11,7 +11,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 - Gear and software are written freely. What published posts use most is offered while someone writes.
 - Reviewers and admins keep the lists tidy. They add and rename disciplines, or stop offering one: pages and posts that have it keep it. They also make two spellings of the same thing one, in everyone's posts, but never in a caption.
 - Nobody approves a post before it goes up. Authors choose the order of their own work, and a new post starts at the front.
-- A checkmark recognises one discipline after someone looked at the work. It never follows from a job title or time served, and never changes anyone's place. People ask for it themselves, with at least one published post in that discipline. "Not yet" always comes with a reason, which only that person, reviewers and admins can read, and people can ask again whenever they like.
+- A checkmark recognises one discipline after someone looked at the work. It never follows from a job title or time served, and never changes anyone's place. People ask for it themselves, or a reviewer or admin gives it without being asked. Either way there is at least one published post in that discipline. "Not yet" always comes with a reason, which only that person, reviewers and admins can read, and people can ask again whenever they like.
 - A Smile thanks one post. It is never totalled per person.
 - Anyone can give one, without an account, and take it back. The number shows only inside an opened post, and not at all before the first Smile. Authors see it beside each of their posts in My work, and can't Smile at their own. Nobody sees who smiled.
 - The interface is in English first, with Indonesian one tap away. What people write stays in their own language.
@@ -36,7 +36,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 | Make someone an admin, or stop that | No | No | Yes, never themselves |
 | Request verification | Yes | Yes | Yes |
 | Choose which disciplines a reviewer looks after | No | No | Yes |
-| Approve, reject or revoke a verification | No | Assigned disciplines, never their own | Yes, no exception |
+| Give a verification (asked or not), reject or revoke it | No | Assigned disciplines, never their own | Yes, no exception |
 | Hide someone else's post | No | No | Yes |
 | Manage disciplines, tags, clients, settings | No | Yes | Yes |
 

@@ -1,3 +1,4 @@
+import { disciplineName } from '~/data/disciplines'
 import { useLanguage } from '~/i18n'
 
 const signs = {
@@ -52,12 +53,12 @@ const seal = Array.from({ length: 120 }, (_, i) => {
 
 /**
  * Marks one discipline that was reviewed. Never a mark on the person as a whole.
- * One eye, and a Senyum mouth that ends as a check, so it winks.
+ * One eye, and a Senyum mouth that ends as a check, so it winks. `Meaning` explains it.
  */
-export function Tick() {
-  const { t } = useLanguage()
+export function Tick({ of }: { of: string }) {
+  const { lang, t } = useLanguage()
   return (
-    <svg className="tick" viewBox="0 0 24 24" role="img" aria-label={t.people.verified}>
+    <svg className="tick" data-of={disciplineName(of, lang)} viewBox="0 0 24 24" role="img" aria-label={t.people.verified}>
       <path className="seal" d={`M${seal}Z`} />
       <rect className="eye" x="6.7" y="6.6" width="3.5" height="3.5" rx="1.05" />
       <path className="check" pathLength="1" d="M6.6 12.6c.6 4.3 4.9 5.4 7.2 2.2l4.3-6.4" />
