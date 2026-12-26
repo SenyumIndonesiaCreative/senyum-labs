@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Person } from '~/data/types'
-import { cover, faceState, isDarkOnTop, mixColour, pictureState } from '~/garis/engine'
+import { cover, faceState, isDarkOnTop, lowBrightness, mixColour, pictureState } from '~/garis/engine'
 import { calm, clamp, lerp, pageY, show, span, type Scene } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
-import { drawnFrom, portraitOf, type Portrait } from '~/lib/media'
+import { finishedIn, largePicture, portraitOf, type Portrait } from '~/lib/media'
 import { publishedPosts } from '~/lib/portfolio'
 import { useVisitOrder, visitOrder } from '~/lib/use-visit-order'
 import { HereLink } from './here-link'
@@ -50,10 +50,13 @@ function act(scrolled: number): number {
 /** The most the drawing moves in a second, so even a hard flick plays each change at a speed one can follow. */
 const PACE = 0.42
 
+/** How sharp the work is kept, because it fills the screen. */
+const SHARP = 2048
+
 interface Guest {
   person: Person
   face: Portrait
-  /** Their newest picture. */
+  /** Their newest photo or design, large enough for a whole screen. Empty when all they have moves. */
   work: readonly string[]
 }
 
@@ -76,15 +79,20 @@ interface Parts {
 /**
  * One tall scroll and one drawing that keeps changing: a face, the lines it is
  * made of, something that person made, and the Senyum smile. The first guest is
- * whoever this visit's order puts first, so everyone gets the same chance.
+ * whoever this visit's order puts first, so everyone gets the same chance. The
+ * work comes from the first of them who has a photo or a design. When nobody
+ * does, the lines go back into the portrait.
  */
 function openingScene(
   { place, says, who, bar }: Parts,
   guests: Guest[],
   onFacing: (p: Person) => void,
-  onLead: (p: Person) => void,
+  /** Whose work it is, or nobody's when there is none to show. */
+  onLead: (p: Person | null) => void,
 ): Scene {
-  let lead = 0
+  const withWork = (from: number) => guests.findIndex((g, n) => n >= from && g.work.length > 0)
+  let lead = Math.max(0, withWork(0))
+  let bare = false
   let at = 0
   let mix = 0
   let wait = 0
@@ -107,11 +115,15 @@ function openingScene(
       // The lines can only gather into a portrait that has come in.
       if (isAwake() && faceState(guests[at]!.face) !== 'loading') loose = Math.max(0, loose - dt / 2.2)
       // The story needs the first guest's picture. If it can't be read, someone else opens the page.
-      if (q < 0.02 && pictureState(guests[lead]!.work) === 'failed' && lead + 1 < guests.length) {
-        lead++
-        onLead(guests[lead]!.person)
-        goHome = true
-        mix ||= 0.001
+      if (!bare && pictureState(guests[lead]!.work, SHARP) === 'failed') {
+        const other = q < 0.02 ? withWork(lead + 1) : -1
+        bare = other < 0
+        if (!bare) {
+          lead = other
+          goHome = true
+          mix ||= 0.001
+        }
+        onLead(bare ? null : guests[lead]!.person)
       }
       if (q > 0.05 && at !== lead) {
         mix ||= 0.001
@@ -147,7 +159,7 @@ function openingScene(
       const o = 1 - span(q, 0.04, 0.08)
       who.style.opacity = String(o)
       who.style.visibility = o > 0.01 ? 'visible' : 'hidden'
-      const onPicture = q > 0.545 && q < 0.8 && pageY() < place.high - h
+      const onPicture = !bare && q > 0.545 && q < 0.8 && pageY() < place.high - h
       bar?.classList.toggle('light', onPicture && isDarkOnTop(guests[lead]!.work))
       // The story is over and scrolls away. The people below it need the strength now.
       return !past || q !== real
@@ -182,7 +194,7 @@ function openingScene(
         zoom: Math.exp(z * Math.log(9)),
         edge: 1,
       }
-      if (q < 0.42) {
+      if (q < 0.42 || (bare && q < 0.76)) {
         view.draw({
           ...near,
           loose: span(loose, 0, 1),
@@ -195,8 +207,10 @@ function openingScene(
           ...near,
           mix: span(q, 0.42, 0.58),
           foot: span(q, 0.52, 0.62) * 0.95 * (1 - span(q, 0.72, 0.76)),
+          // On a bright picture the shade starts higher, so the white words stay readable.
+          footAt: lerp(0.5, 0.34, span(lowBrightness(first.work), 0.4, 0.75)),
           a: { face: first.face, rect },
-          b: { picture: first.work, fill: span(q, 0.5, 0.63), rect: full },
+          b: { picture: first.work, size: SHARP, fill: span(q, 0.5, 0.63), rect: full },
         })
       } else {
         const g = Math.min(tall ? w * 1.05 : w * 0.46, h * (tall ? 0.5 : 0.86))
@@ -204,10 +218,13 @@ function openingScene(
         view.draw({
           ...base,
           mix: span(q, 0.78, 0.94),
-          relief: 9,
+          relief: bare ? lerp(11, 9, sun) : 9,
+          edge: 1,
           paper: mixColour('#f4f4f1', '#f2b441', sun),
           faint: mixColour('#d2d2cd', '#d99a24', sun),
-          a: { picture: first.work, fill: 1 - span(q, 0.76, 0.86), rect: full },
+          a: bare
+            ? { face: first.face, rect }
+            : { picture: first.work, size: SHARP, fill: 1 - span(q, 0.76, 0.86), rect: full },
           b: { smile: true, rect: tall ? [w / 2, h * 0.33, g, g] : [w * 0.74, h * 0.5, g, g] },
         })
       }
@@ -222,26 +239,21 @@ export function Opening() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const who = useRef<HTMLAnchorElement>(null)
   const [facing, setFacing] = useState<Person>()
-  const [lead, setLead] = useState<Person>()
+  /** Whose work the opening shows. Nobody's when there is none, and unknown until the page is awake. */
+  const [lead, setLead] = useState<Person | null>()
 
   // The guests are fixed when the page opens. Stirring the directory later doesn't restart the story.
   useEffect(() => {
     const guests = visitOrder().flatMap((person) => {
       const posts = publishedPosts(person.username)
       if (!posts.length) return []
-      return {
-        person,
-        face: portraitOf(person),
-        // Whether Google's picture is black is known a moment later.
-        get work() {
-          return drawnFrom(posts)
-        },
-      }
+      const work = finishedIn(posts)
+      return { person, face: portraitOf(person), work: work ? largePicture(work) : [] }
     })
     if (!guests.length) return
     const bar = document.querySelector<HTMLElement>('.bar')
     setFacing(guests[0]!.person)
-    setLead(guests[0]!.person)
+    setLead(guests.find((g) => g.work.length)?.person ?? null)
     const box = story.current!
     const says = [...box.querySelectorAll<HTMLElement>('.say')]
     const button = box.querySelector<HTMLElement>('.s0 .pill')!
@@ -297,11 +309,11 @@ export function Opening() {
           </Rise>
           <p>{m.closerBody}</p>
         </div>
-        <div className="say s2">
+        <div className={lead === null ? 'say s2 back cut' : 'say s2'}>
           <Rise as="h2" late>
             {m.then}
           </Rise>
-          <p>{m.thenBody((lead ?? order[0]!).name)}</p>
+          <p>{lead === null ? m.thenBack : m.thenBody((lead ?? order[0]!).name)}</p>
         </div>
         <div className="say s3">
           <Rise as="h2" late>

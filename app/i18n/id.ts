@@ -18,6 +18,7 @@ export const id: Messages = {
     closerBody: 'Dari dekat, kami semua digambar dengan garis yang sama. Tidak ada yang dapat jatah lebih.',
     then: 'Lihat ke mana garis itu pergi.',
     thenBody: (name) => `Menjadi sesuatu buatan ${name}. Setiap karya di sini berawal dari orang yang layak dikenal.`,
+    thenBack: 'Kembali menjadi seseorang. Setiap karya di sini berawal dari orang yang layak dikenal.',
     family: 'Kami menyebutnya kekeluargaan.',
     familyBody:
       'Menjadi keluarga dengan orang yang tidak sedarah. Saling mengajari, saling pinjam charger, dan senyum duluan.',

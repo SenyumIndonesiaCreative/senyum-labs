@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { filesOf, postFrom, type PostRow } from '~/data/rows'
 import { isOpen } from '~/data/source'
 import { asPost, fromLink, lacks, LinkError, type WorkFile, type WorkWords } from '~/house/posts'
-import { drawn, drawnFrom, framesOf, hangStills, isDark, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
+import { drawn, drawnFrom, finishedIn, framesOf, hangStills, isDark, largePicture, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
 import { isBlack } from '~/lib/media/cover'
 import { best, isFlat } from '../scripts/stills.ts'
 import { moved } from '~/lib/use-order'
@@ -143,6 +143,17 @@ describe('the cover of something that plays', () => {
     const [sound, first, second] = [{ ...of('audio'), plain: true as const }, of('photo', 'one'), of('photo', 'two')]
     expect(drawnFrom([{ media: [sound] }, { media: [first] }, { media: [second] }])).toBe(picture(first))
     expect(drawnFrom([])).toEqual([])
+  })
+  it('lets the opening show a photo or a design, never a video or a picture that stands for one', () => {
+    const design = of('other', 'design')
+    const clips = [[video], [photo, video], [of('gif')], [photo, of('audio')], [{ ...design, plain: true as const }]]
+    const wall = (...posts: MediaRef[][]) => finishedIn(posts.map((media) => ({ media })))
+    expect(wall(...clips)).toBeUndefined()
+    expect(wall()).toBeUndefined()
+    expect(wall(...clips, [photo], [design])).toBe(photo)
+    expect(wall(...clips, [design], [photo])).toBe(design)
+    expect(wall([video, photo, design])).toBe(photo)
+    expect(largePicture(photo)[0]).toMatch(/=w2048$/)
   })
   it('knows a black picture from a night with a light in it', () => {
     const black = new Uint8ClampedArray(16 * 16 * 4).fill(6)

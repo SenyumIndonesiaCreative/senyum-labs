@@ -28,6 +28,12 @@ export function picture(ref: MediaRef): readonly string[] {
   return urls
 }
 
+const thrifty = () =>
+  typeof navigator !== 'undefined' && (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+/** The same for a picture that fills the whole screen. A visitor who saves data gets the usual one. */
+export const largePicture = (ref: MediaRef): readonly string[] =>
+  thrifty() ? picture(ref) : providerFor(ref).imageUrls(ref, 2048)
+
 /** Something to watch, hear or leaf through, which only the media host itself can show. */
 export const opens = (ref: MediaRef) => ref.type === 'video' || ref.type === 'audio' || ref.type === 'other'
 
@@ -42,6 +48,6 @@ export const linksIn = (text: string): string[] =>
     .filter(Boolean)
 
 export { drive, portraitOf, sample }
-export { drawn, drawnFrom, framesOf, isDark, linesFor, whenLooked, type Frame } from './cover'
+export { drawn, drawnFrom, finishedIn, framesOf, isDark, linesFor, whenLooked, type Frame } from './cover'
 export type { Portrait } from './sample'
 export type * from './types'

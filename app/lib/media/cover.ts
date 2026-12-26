@@ -104,3 +104,14 @@ export function framesOf(files: readonly MediaRef[]): Frame[] {
   if (files.length === 2 && !opens(first!) && opens(second!)) return [{ file: second!, cover: first! }]
   return files.map((file) => ({ file, cover: file }))
 }
+
+const moves = ({ type }: MediaRef) => type === 'video' || type === 'gif' || type === 'audio'
+
+/**
+ * The newest photo or design on someone's wall. Never a video, nor a picture that only stands for one:
+ * those look soft when they fill the screen.
+ */
+export const finishedIn = (posts: readonly { media: readonly MediaRef[] }[]): MediaRef | undefined =>
+  posts
+    .flatMap(({ media }) => framesOf(media))
+    .find(({ file, cover }) => !moves(file) && !moves(cover) && !cover.plain)?.cover
