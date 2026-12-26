@@ -18,14 +18,25 @@ const find = (id: string) => disciplines.find((d) => d.id === id)
 export const disciplineName = (id: string, lang: Lang) => find(id)?.name[lang] ?? id
 /** Everything a post is, in one line, in the order its author chose. */
 export const disciplineNames = (ids: readonly string[], lang: Lang) => ids.map((id) => disciplineName(id, lang)).join(', ')
+/** What someone's frame has to know about a discipline to choose which ones it names. */
+interface OnFrame {
+  id: string
+  verified: boolean
+}
 /**
  * What fits on a frame without covering the face: up to four, or the first three
- * and how many more there are. The ones with a checkmark come first, so none hides
- * behind that number while there is room. It never changes anyone's place among
- * the others. A person's own page has them all.
+ * and how many more there are. The ones with a checkmark come first, and then the
+ * ones with the most of this person's own posts. It only chooses among one person's
+ * disciplines: people are never compared, and nothing shows the number. A person's
+ * own page has them all.
  */
-export function onFrame<T>(all: readonly T[], checked: (it: T) => boolean): { first: readonly T[]; more: number } {
-  const sorted = [...all.filter(checked), ...all.filter((it) => !checked(it))]
+export function onFrame<T extends OnFrame>(
+  all: readonly T[],
+  published: readonly { disciplines: readonly string[] }[],
+): { first: readonly T[]; more: number } {
+  const posts = (d: T) => published.filter((p) => p.disciplines.includes(d.id)).length
+  // Whatever is equal stays in the order this person chose.
+  const sorted = all.toSorted((a, b) => Number(b.verified) - Number(a.verified) || posts(b) - posts(a))
   const first = sorted.length > 4 ? sorted.slice(0, 3) : sorted
   return { first, more: all.length - first.length }
 }

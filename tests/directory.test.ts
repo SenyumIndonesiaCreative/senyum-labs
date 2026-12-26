@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { disciplines, onFrame } from '~/data/disciplines'
 import { people } from '~/data/people'
@@ -54,17 +55,30 @@ describe('equal visibility', () => {
 })
 
 describe('a frame', () => {
+  /** Disciplines by letter, with a star for a checkmark, and what each post is. Ends with how many more there are. */
+  const shown = (does: string, posts: string[] = []) => {
+    const { first, more } = onFrame(
+      does.split(' ').map((d) => ({ id: d[0]!, verified: d.endsWith('*') })),
+      posts.map((p) => ({ disciplines: p.split(' ') })),
+    )
+    return [...first.map((d) => d.id), more]
+  }
   it('names a few disciplines and counts the rest, so the face stays in sight', () => {
-    const none = () => false
-    expect(onFrame([1, 2, 3, 4], none)).toEqual({ first: [1, 2, 3, 4], more: 0 })
-    expect(onFrame([1, 2, 3, 4, 5, 6, 7, 8], none)).toEqual({ first: [1, 2, 3], more: 5 })
+    expect(shown('a b c d')).toEqual(['a', 'b', 'c', 'd', 0])
+    expect(shown('a b c d e f g h')).toEqual(['a', 'b', 'c', 5])
   })
 
-  it('names the ones with a checkmark first, and keeps the rest in their own order', () => {
-    const checked = (...list: number[]) => (n: number) => list.includes(n)
-    expect(onFrame([1, 2, 3, 4], checked(3))).toEqual({ first: [3, 1, 2, 4], more: 0 })
-    expect(onFrame([1, 2, 3, 4, 5, 6, 7], checked(2, 7))).toEqual({ first: [2, 7, 1], more: 4 })
-    expect(onFrame([1, 2, 3, 4, 5, 6], checked(2, 3, 5, 6))).toEqual({ first: [2, 3, 5], more: 3 })
+  it('names the ones with a checkmark first, then the ones with the most posts', () => {
+    expect(shown('a b c* d')).toEqual(['c', 'a', 'b', 'd', 0])
+    expect(shown('a b c d e f', ['e', 'd e', 'd e', 'b'])).toEqual(['e', 'd', 'b', 3])
+    // A checkmark counts for more than any number of posts, and posts decide among the checkmarks.
+    expect(shown('a* b c* d e', ['c', 'b', 'b', 'b'])).toEqual(['c', 'a', 'b', 2])
+    expect(shown('a* b* c* d* e*', ['e', 'd', 'd'])).toEqual(['d', 'e', 'a', 2])
+  })
+
+  it('never decides who comes first', () => {
+    const order = readFileSync('app/lib/order.ts', 'utf8') + readFileSync('app/lib/use-visit-order.ts', 'utf8')
+    expect(order).not.toMatch(/verified|disciplines|posts/i)
   })
 })
 

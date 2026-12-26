@@ -21,6 +21,7 @@ export function Frame({
   name,
   disciplines,
   checkmarks = [],
+  published = [],
   batch,
   children,
 }: {
@@ -28,6 +29,8 @@ export function Frame({
   name: string
   disciplines: string[]
   checkmarks?: string[]
+  /** Their posts that visitors can see. */
+  published?: readonly { disciplines: readonly string[] }[]
   batch?: Person['batch'] | null
   children?: ReactNode
 }) {
@@ -88,7 +91,10 @@ export function Frame({
     },
     1.6e6,
   )
-  const does = onFrame(disciplines, (d) => checkmarks.includes(d))
+  const does = onFrame(
+    disciplines.map((id) => ({ id, verified: checkmarks.includes(id) })),
+    published,
+  )
   return (
     <div className="frame up" data-empty={portrait ? undefined : ''} ref={arrive}>
       <div className="sheet">
@@ -100,9 +106,9 @@ export function Frame({
         {disciplines.length > 0 && (
           <ul className="does">
             {does.first.map((d) => (
-              <li key={d}>
-                {shortName(d, lang)}
-                {checkmarks.includes(d) && <Tick />}
+              <li key={d.id}>
+                {shortName(d.id, lang)}
+                {d.verified && <Tick />}
               </li>
             ))}
             {does.more > 0 && (
