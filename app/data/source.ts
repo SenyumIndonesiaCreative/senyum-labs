@@ -7,3 +7,5 @@ export { people } from './samples/people'
 export { posts } from './samples/posts'
 /** Whether visitors see real people. */
 export const isOpen: boolean = false
+/** What a chat shows for a shared page, by address. Sample people don't have any. */
+export const cards: Readonly<Record<string, string>> = {}

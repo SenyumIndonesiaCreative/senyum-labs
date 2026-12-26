@@ -20,6 +20,14 @@ export interface Size {
   height: number
 }
 
+export interface PlayerSize extends Size {
+  /**
+   * How much of the player's top right corner has to be covered, so that nobody finds a button there
+   * that leads away. Counted before it is drawn smaller. 0 when that part is cut off anyway.
+   */
+  wayOut: number
+}
+
 export type LinkProblem = 'empty' | 'not-supported' | 'folder' | 'google-doc' | 'no-file-id'
 
 export type ParseResult =
@@ -41,7 +49,8 @@ export interface MediaProvider {
    * What is higher than the place is cut off evenly above and below. That only happens with `trim`,
    * for a video that has the same shape as its place.
    */
-  playerSize(place: Size, touch: boolean, trim: boolean): Size
+  playerSize(place: Size, touch: boolean, trim: boolean): PlayerSize
+  /** The file at the media host. Only for its author: visitors are never sent there (DPT, 2026-12-27). */
   externalUrl(ref: MediaRef): string
   /** The file itself. A browser may not show it, so only the build asks for it. */
   fileUrl(ref: MediaRef): string

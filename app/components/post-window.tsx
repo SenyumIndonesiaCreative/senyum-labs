@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { disciplineNames } from '~/data/disciplines'
 import type { PageOwner, Post } from '~/data/types'
 import { pictureState, type Rect } from '~/garis/engine'
@@ -15,10 +16,13 @@ import { calm, clamp, isDrawing, lerp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
 import { carry, layerOf, spotOf, type Spot } from '~/lib/carry'
-import { drawn, framesOf, opens, providerFor, shapeOf, type Frame, type MediaRef } from '~/lib/media'
+import { drawn, framesOf, opens, playsAlone, providerFor, shapeOf, type Frame, type MediaRef } from '~/lib/media'
 import { EASE } from '~/lib/motion'
+import { titleOf } from '~/lib/portfolio'
+import { QUIET, scrollSteps } from '~/lib/scroll-steps'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
+import { ShareButton } from './share-button'
 import { Smiles } from './smiles'
 
 const onWall = (id: string) => document.querySelector<HTMLElement>(`.tile[data-post="${CSS.escape(id)}"]`)
@@ -119,49 +123,99 @@ function meltScene(frame: RefObject<HTMLElement | null>, melt: RefObject<Melt | 
   }
 }
 
-/** On a touch screen, the picture can be pushed aside to turn, or pulled down to put it back. */
-function swipes(root: HTMLElement, pic: HTMLElement, turn: (by: number) => void, close: () => void): () => void {
+/** What a hand can do with the open post right now. */
+interface Hand {
+  /** To the next picture, and after the last one to the next post. */
+  turn: (by: number) => void
+  /** To the next picture of the same post, side by side. */
+  slide: (by: number) => void
+  close: () => void
+  /** Whether the same post has a picture on that side. */
+  beside: (by: number) => boolean
+  files: number
+}
+
+/** Pictures of one post stand this far apart. The same as `--apart` in garis.css. */
+const APART = 24
+
+/**
+ * A finger pushes the pictures of a post along, one by one, and after the last one the next post comes.
+ * Pulled down, the post goes back to the wall. A mouse can drag the pictures too.
+ * A wheel or a touchpad only moves between the pictures of this post.
+ */
+function gestures(root: HTMLElement, pic: HTMLElement, hand: RefObject<Hand>): () => void {
   const leaf = root.querySelector<HTMLElement>('.leaf')!
   const veil = root.querySelector<HTMLElement>('.veil')!
   const quit = new AbortController()
   const on = { signal: quit.signal }
-  let pull: { x: number; y: number; at: number; way?: 'x' | 'y' } | undefined
+  const wide = () => pic.classList.contains('wide')
+
+  /** The pictures follow a finger. Where there is no other picture, the one that is there only gives a little. */
+  const lean = (dx: number) => {
+    const room = pic.clientWidth + APART
+    const next = !!dx && hand.current.beside(dx < 0 ? 1 : -1)
+    pic.style.setProperty('--drag', next ? `${clamp(dx, -room, room)}px` : '0px')
+    pic.style.translate = next || !dx ? '' : `${dx * 0.3}px 0`
+  }
+  const rest = () => {
+    root.classList.remove('pull')
+    leaf.style.translate = pic.style.translate = veil.style.opacity = ''
+    pic.style.removeProperty('--drag')
+  }
+
+  let pull: { id: number; x: number; y: number; at: number; mouse: boolean; words: boolean; way?: 'x' | 'y' } | undefined
   const end = (e: PointerEvent) => {
-    if (!pull) return
-    const { way, x, y, at } = pull
+    if (!pull || e.pointerId !== pull.id) return
+    const { way, x, y, at, mouse } = pull
     const dx = e.clientX - x
     const dy = e.clientY - y
     const quick = performance.now() - at < 260
     pull = undefined
-    root.classList.remove('pull')
-    leaf.style.translate = pic.style.translate = veil.style.opacity = ''
-    if (e.type === 'pointercancel') return
+    pic.classList.remove('held')
+    const by = dx < 0 ? 1 : -1
+    const far = Math.abs(dx) > Math.min(70, pic.clientWidth * 0.2) || (quick && Math.abs(dx) > 30)
+    const beside = hand.current.beside(by)
+    // The next picture takes over right where the finger let go.
+    if (e.type === 'pointerup' && way === 'x' && far && beside) hand.current.slide(by)
+    rest()
+    if (e.type === 'pointercancel' || mouse) return
+    if (way === 'x' && far && !beside) hand.current.turn(by)
     if (way === 'y' && (dy > 120 || (quick && dy > 40))) {
       leaf.style.translate = `0 ${dy}px`
-      close()
+      hand.current.close()
     }
-    if (way === 'x' && (Math.abs(dx) > 70 || (quick && Math.abs(dx) > 30))) turn(dx < 0 ? 1 : -1)
   }
-  pic.addEventListener(
+  leaf.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.pointerType === 'mouse' || !e.isPrimary || pic.classList.contains('wide') || (e.target as Element).closest('a, button')) return
-      pull = { x: e.clientX, y: e.clientY, at: performance.now() }
-      pic.setPointerCapture(e.pointerId)
+      const el = e.target as Element
+      const mouse = e.pointerType === 'mouse'
+      const words = !pic.contains(el)
+      if (!e.isPrimary || e.button || wide() || el.closest(words ? 'a, button' : 'a')) return
+      if (mouse && (words || hand.current.files < 2)) return
+      pull = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), mouse, words }
     },
     on,
   )
-  pic.addEventListener(
+  leaf.addEventListener(
     'pointermove',
     (e) => {
-      if (!pull) return
+      if (!pull || e.pointerId !== pull.id) return
       const dx = e.clientX - pull.x
       const dy = e.clientY - pull.y
       if (!pull.way && Math.hypot(dx, dy) > 8) {
         pull.way = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+        // Up and down belongs to the words when they are what is touched, and means nothing to a mouse.
+        if (pull.way === 'y' && (pull.words || pull.mouse)) {
+          pull = undefined
+          return
+        }
         root.classList.add('pull')
+        if (pull.mouse) pic.classList.add('held')
+        // From here on it is a push. Letting go above the play button doesn't press it.
+        leaf.setPointerCapture(e.pointerId)
       }
-      if (pull.way === 'x') pic.style.translate = `${dx * 0.3}px 0`
+      if (pull.way === 'x') lean(dx)
       if (pull.way === 'y') {
         const d = dy > 0 ? dy : dy * 0.15
         leaf.style.translate = `0 ${d}px`
@@ -170,9 +224,40 @@ function swipes(root: HTMLElement, pic: HTMLElement, turn: (by: number) => void,
     },
     on,
   )
-  pic.addEventListener('pointerup', end, on)
-  pic.addEventListener('pointercancel', end, on)
-  return () => quit.abort()
+  leaf.addEventListener('pointerup', end, on)
+  leaf.addEventListener('pointercancel', end, on)
+  // Without this, a browser may carry off a copy of the picture instead.
+  pic.addEventListener('dragstart', (e) => e.preventDefault(), on)
+
+  const feel = scrollSteps()
+  let settle: ReturnType<typeof setTimeout> | undefined
+  leaf.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || pull || wide() || hand.current.files < 2) return
+      // Shift turns a wheel sideways, and not every browser says so.
+      const sideways = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)
+      // Up and down over the words scrolls the words.
+      if (!sideways && !pic.contains(e.target as Node)) return
+      // A push to the side would also leave the page in some browsers.
+      e.preventDefault()
+      const line = e.deltaMode ? 40 : 1
+      const { step, by } = feel((sideways && e.deltaX ? e.deltaX : e.deltaY) * line, e.timeStamp, pic.clientWidth)
+      clearTimeout(settle)
+      if (step && hand.current.beside(step)) hand.current.slide(step)
+      if (step || !by) rest()
+      else {
+        root.classList.add('pull')
+        lean(hand.current.beside(Math.sign(by)) ? -by : -by * 0.5)
+        settle = setTimeout(rest, QUIET)
+      }
+    },
+    { ...on, passive: false },
+  )
+  return () => {
+    clearTimeout(settle)
+    quit.abort()
+  }
 }
 
 interface Props {
@@ -238,38 +323,45 @@ function Place({ at, of }: { at: number; of: number }) {
 function Still({
   frame: { file, cover },
   alt,
+  here,
+  near,
   playing,
   onPlay,
 }: {
   frame: Frame
   alt: string
+  /** The one to look at. */
+  here: boolean
+  /** Next to it, so its picture is fetched ahead of time. */
+  near: boolean
   playing: boolean
   onPlay: () => void
 }) {
   const { t } = useLanguage()
   const [ratio, setRatio] = useState(() => ratioOf(cover))
+  const wanted = useRef(false)
+  wanted.current ||= near
   return (
-    <div className="shot" style={{ '--ratio': ratio } as CSSProperties}>
-      <MediaImage
-        media={cover}
-        alt={alt}
-        decoding="sync"
-        onLoad={({ currentTarget: { naturalWidth: w, naturalHeight: h } }) => {
-          if (shapeOf(cover) || !w || !h) return
-          turnedOut.set(cover.fileId, w / h)
-          setRatio(w / h)
-        }}
-        fallback={
-          opens(file) ? null : (
-            <div className="lost">
-              <p>{t.post.noPicture}</p>
-              <a className="pill" href={providerFor(file).externalUrl(file)} target="_blank" rel="noreferrer">
-                {t.post.openFile}
-              </a>
-            </div>
-          )
-        }
-      />
+    <div className={here ? 'shot here' : 'shot'} inert={!here} style={{ '--ratio': ratio } as CSSProperties}>
+      {wanted.current && (
+        <MediaImage
+          media={cover}
+          alt={alt}
+          decoding="sync"
+          onLoad={({ currentTarget: { naturalWidth: w, naturalHeight: h } }) => {
+            if (shapeOf(cover) || !w || !h) return
+            turnedOut.set(cover.fileId, w / h)
+            setRatio(w / h)
+          }}
+          fallback={
+            opens(file) ? null : (
+              <div className="lost">
+                <p>{t.post.tryLater}</p>
+              </div>
+            )
+          }
+        />
+      )}
       {opens(file) && (
         <button
           type="button"
@@ -291,9 +383,23 @@ function Still({
 }
 
 /** The media host's own player. In a small place it is laid out larger and drawn smaller, so that its buttons fit. */
-function Player({ media, wide, onReady }: { media: MediaRef; wide: boolean; onReady: () => void }) {
+function Player({
+  media,
+  wide,
+  onReady,
+  onNook,
+  children,
+}: {
+  media: MediaRef
+  wide: boolean
+  onReady: () => void
+  /** Tells whether a corner covers the way to the media host. If so, `children` stand on it. */
+  onNook: (is: boolean) => void
+  children: ReactNode
+}) {
   const { t } = useLanguage()
   const place = useRef<HTMLDivElement>(null)
+  const [nook, setNook] = useState(0)
   const ready = useRef(onReady)
   ready.current = onReady
   useEffect(() => {
@@ -313,6 +419,9 @@ function Player({ media, wide, onReady }: { media: MediaRef; wide: boolean; onRe
       el.style.setProperty('--wide', `${size.width}px`)
       el.style.setProperty('--tall', `${size.height}px`)
       el.style.setProperty('--fit', String(width / size.width))
+      const covered = Math.ceil((size.wayOut * width) / size.width)
+      setNook(covered)
+      onNook(covered > 0)
     }
     fit()
     const size = new ResizeObserver(fit)
@@ -326,8 +435,15 @@ function Player({ media, wide, onReady }: { media: MediaRef; wide: boolean; onRe
         title={t.post.play[media.type as 'video']}
         allow="autoplay; fullscreen"
         allowFullScreen
+        // Nothing in here can open another page. So visitors stay, whatever the media host puts in its player.
+        sandbox="allow-scripts allow-same-origin allow-presentation"
         onLoad={onReady}
       />
+      {nook > 0 && (
+        <div className="nook" style={{ '--nook': `${nook}px` } as CSSProperties}>
+          {children}
+        </div>
+      )}
     </div>
   )
 }
@@ -337,6 +453,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const { lang, t } = useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLDivElement>(null)
+  const reel = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const words = useRef<HTMLDivElement>(null)
   const melt = useRef<Melt | null>(null)
@@ -352,6 +469,8 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const [playing, setPlaying] = useState('')
   // What plays comes in once it is there. Until then, the picture stays.
   const [ready, setReady] = useState(false)
+  // Whether the player has a corner of the page on it. The button for the whole screen stands there.
+  const [nook, setNook] = useState(false)
   const { wide, widen, shrink } = useWide(frame)
 
   useScene(canvas, () => meltScene(frame, melt), 1.6e6)
@@ -372,7 +491,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     let flying: ReturnType<typeof fly> | undefined
     if (tile && image && !calm.matches) {
       const leaf = el.querySelector<HTMLElement>('.leaf')!
-      const place = pic.querySelector('.shot')!
+      const place = pic.querySelector('.shot.here')!
       const from = spotOf(tile)
       leaf.style.cssText = 'transition:none;transform:none'
       const to = spotOf(place)
@@ -421,7 +540,11 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     const swap = () => {
       if (gone) return
       if (isDrawing() && melt.current && melt.current.f < 0.1) setTimeout(swap, 40)
-      else setPictured(shot)
+      else {
+        // The drawing covers it, so nothing has to slide.
+        reel.current!.classList.remove('slip')
+        setPictured(shot)
+      }
     }
     void next
       .decode()
@@ -476,7 +599,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     el.classList.remove('in')
     el.style.pointerEvents = 'none'
     const image = tile?.querySelector('img')
-    const place = pic.querySelector('.shot')
+    const place = pic.querySelector('.shot.here')
     const back =
       tile && image && place
         ? fly(el, image, spotOf(place), spotOf(tile), at ? place.querySelector('img') : undefined)
@@ -504,18 +627,25 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     const next = posts[(here + by + posts.length) % posts.length]
     if (next && next.id !== post.id) onTurn(next)
   }
-  const hand = useRef({ turn, close: onClose })
-  hand.current = { turn, close: onClose }
-  useEffect(
-    () =>
-      swipes(
-        dialog.current!,
-        frame.current!,
-        (by) => hand.current.turn(by),
-        () => hand.current.close(),
-      ),
-    [],
-  )
+  /** The pictures already stand side by side, so there is nothing to melt. */
+  const slide = (by: number) => {
+    const next = { post, at: at + by }
+    showing.current = next
+    melt.current = null
+    frame.current!.classList.remove('melt')
+    reel.current!.classList.add('slip')
+    reel.current!.parentElement!.animate({ '--blur-edge': ['44px', '44px', '0px'], offset: [0.12, 0.5, 1] }, 800)
+    shrink()
+    // Right away, so that they glide on from where the hand left them.
+    flushSync(() => {
+      setPlaying('')
+      setSpot({ id: post.id, at: next.at })
+      setPictured(next)
+    })
+  }
+  const hand = useRef<Hand>(null!)
+  hand.current = { turn, slide, close: onClose, beside: (by) => !!frames[at + by], files }
+  useEffect(() => gestures(dialog.current!, frame.current!, hand), [])
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight') turn(1)
     if (e.key === 'ArrowLeft') turn(-1)
@@ -524,11 +654,37 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const kit = [...told.gear, ...told.software].join(', ')
   const plays = playing === key
   const { file: current, cover } = frameOf(shot)
+
+  const play = () => {
+    setReady(false)
+    setPlaying(key)
+  }
+  // A video starts by itself once its picture has arrived, but only where it may be heard.
+  const arrived = keyOf(pictured) === key && !closing
+  useEffect(() => {
+    if (!arrived || !playsAlone(current)) return
+    const wait = setTimeout(play, 850)
+    return () => clearTimeout(wait)
+  }, [arrived, key])
+
+  const resize = (
+    <button
+      type="button"
+      className="orb widen"
+      aria-label={wide ? t.post.small : t.post.wide}
+      autoFocus={wide}
+      onClick={() => (wide ? shrink() : void widen(ratioOf(current) > 1))}
+    >
+      <Sign of={wide ? 'small' : 'wide'} />
+    </button>
+  )
+
+  const strip = framesOf(pictured.post.media)
   return (
     <dialog
       className="post"
       ref={dialog}
-      aria-label={[person.name, post.client].filter(Boolean).join(', ')}
+      aria-label={titleOf(person, post)}
       style={{ '--stage': stageFor(post) } as CSSProperties}
       onKeyDown={keys}
       onCancel={(e) => {
@@ -540,38 +696,40 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
       <div className="veil" onClick={onClose} />
       <div className="leaf">
         <div
-          className={['big-pic', plays && 'plays', plays && ready && 'ready', plays && wide && 'wide'].filter(Boolean).join(' ')}
+          className={['big-pic', files > 1 && 'many', plays && 'plays', plays && ready && 'ready', plays && wide && 'wide'].filter(Boolean).join(' ')}
           ref={frame}
           style={{ '--shape': ratioOf(plays ? current : cover) } as CSSProperties}
         >
-          <Still
-            key={keyOf(pictured)}
-            frame={frameOf(pictured)}
-            alt={[
-              disciplineNames(pictured.post.disciplines, lang),
-              pictured.post.client,
-              framesOf(pictured.post.media).length > 1 &&
-                t.post.ofFiles(pictured.at + 1, framesOf(pictured.post.media).length),
-            ]
-              .filter(Boolean)
-              .join(', ')}
-            playing={plays}
-            onPlay={() => {
-              setReady(false)
-              setPlaying(key)
-            }}
-          />
+          <div className="strip" key={pictured.post.id}>
+            <div className="reel slip" ref={reel} style={{ '--at': pictured.at } as CSSProperties}>
+              {strip.map((it, i) => (
+                <div className="slide" key={it.file.fileId}>
+                  <Still
+                    frame={it}
+                    here={i === pictured.at}
+                    near={Math.abs(i - pictured.at) < 2}
+                    alt={[
+                      disciplineNames(pictured.post.disciplines, lang),
+                      pictured.post.client,
+                      strip.length > 1 && t.post.ofFiles(i + 1, strip.length),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                    playing={plays}
+                    onPlay={play}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
           <canvas ref={canvas} aria-hidden="true" />
           {plays && (
-            // Only Google Drive itself can show these. It comes in when someone asks for it, never before.
-            <Player media={current} wide={wide} onReady={() => setReady(true)} />
+            // Only Google Drive itself can show these. It comes in when a post with a video opens, or when someone asks for it.
+            <Player key={key} media={current} wide={wide} onReady={() => setReady(true)} onNook={setNook}>
+              {resize}
+            </Player>
           )}
-          {plays && wide && (
-            <button type="button" className="orb widen" aria-label={t.post.small} autoFocus onClick={shrink}>
-              <Sign of="small" />
-            </button>
-          )}
-          {files > 1 && !plays && (
+          {files > 1 && !(plays && wide) && (
             <div className="pips" aria-hidden="true">
               {frames.map(({ file }, i) => (
                 <i key={file.fileId} className={i === at ? 'on' : undefined} />
@@ -606,6 +764,14 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
           </div>
           <div className="foothold">
             {preview ? action : <Smiles post={told} />}
+            {!preview && (
+              <ShareButton
+                small
+                title={titleOf(person, post)}
+                path={`/people/${person.username}/${post.id}`}
+                label={t.share.post}
+              />
+            )}
             {(posts.length > 1 || files > 1) && (
               <div className="turns">
                 <button
@@ -629,16 +795,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             )}
           </div>
         </div>
-        {plays && !wide && (
-          <button
-            type="button"
-            className="orb widen"
-            aria-label={t.post.wide}
-            onClick={() => void widen(ratioOf(current) > 1)}
-          >
-            <Sign of="wide" />
-          </button>
-        )}
+        {plays && !nook && !wide && resize}
         <button type="button" className="orb shut" aria-label={t.post.close} onClick={onClose}>
           <Sign of="shut" />
         </button>

@@ -113,6 +113,16 @@ Two keys make this work. DPT put them in Supabase's Vault, and they are never in
 
 To replace one, open Vault in Supabase, and edit the secret with the same name.
 
+## Shared links
+
+- A chat such as WhatsApp reads the title, words and picture of a page from its built HTML (`app/lib/meta.ts`). `scripts/cards.ts` makes that picture for every person and every published post while the site is built, and `house.json` says which one belongs to which address. All other pages have `public/og.jpg`.
+- `scripts/card` is a small page that draws one card with the site's own lines. The build opens it in Chrome, which GitHub's machines have. On another computer, `CHROME` can say where a browser is.
+- A card is named after what is on it. The same card is taken from the live site instead of being made again, and a changed card gets a new address, because chats remember a picture by its address. After changing how cards look, raise `LOOK` in `scripts/cards.ts`.
+- A post's card holds a small copy of its picture. It leaves the site with the post. When Google gives no picture, the link shows its author's card until the next build. Without any card it shows `og.jpg`. A card never stops the build.
+- WhatsApp [leaves out a picture of more than 600 KB](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/). Cards are about 150 KB.
+- Shared and canonical addresses end in a slash (`app/lib/address.ts`), because GitHub Pages sends every other spelling there first.
+- `app/lib/share.ts` opens the phone's own list of apps, and copies the link on a computer or wherever there is no such list.
+
 ## Portraits
 
 A photo becomes a portrait on the person's own device (`app/portrait`), so the photo itself is never sent anywhere.
@@ -133,17 +143,19 @@ The site stores the provider, file ID, original link and media type. It builds p
 
 1. Two Drive image addresses, tried in turn. Google documents neither.
 2. Drive's embedded preview, which Google supports.
-3. A link to the file.
+3. A friendly message. Visitors are never sent to Google Drive (DPT, 2026-12-27). Only authors get a link to their own file, while they prepare a post.
 
 The line drawings also need to read a picture's bytes. DPT's test on 2026-12-24 (Chrome on a Mac, two files) showed that both addresses display a picture, but only the first one, `lh3.googleusercontent.com`, lets the lines read it. So it stays first in `imageUrls`, and the second is only good for a plain picture. Samsung Internet on DPT's Android phone gave the same result for pictures. Google can change this at any time, because it [doesn't officially support](https://piunikaweb.com/blog/this-hack-might-save-your-broken-google-drive-embeds) showing files this way, so the plain fallback stays.
 
-Videos need more care. On that phone, a video in Drive's preview did not work, while a video of the same size played in Chrome on the Mac. The test page showed the preview only about 160 px wide on a phone, by mistake. In a real post it plays on that phone (DPT, 2026-12-25). A site can't see what happens inside the preview, so it can't notice the failure. So a video shows its own picture first. Pressing play opens Drive's preview. Its address ends in `autoplay=1`, which Google doesn't document but follows, so a second tap isn't needed. The picture stays until the preview has loaded. Sound and PDFs work the same way. DPT didn't want a "Watch in Google Drive" link beside it (2026-12-26), so the link to the file only shows when a file has no picture and nothing to play.
+Videos need more care. On that phone, a video in Drive's preview did not work, while a video of the same size played in Chrome on the Mac. The test page showed the preview only about 160 px wide on a phone, by mistake. In a real post it plays on that phone (DPT, 2026-12-25). A site can't see what happens inside the preview, so it can't notice the failure. So a video shows its own picture first. Drive's preview comes in when someone presses play, or by itself when a post with a video opens. Its address ends in `autoplay=1`, which Google doesn't document but follows, so a second tap isn't needed. The picture stays until the preview has loaded. Sound and PDFs only open when pressed. DPT didn't want a "Watch in Google Drive" link beside it (2026-12-26), and on 2026-12-27 the last link for visitors went too.
 
 Google picks the picture of a video, and often that is its first moment: black. DPT didn't want lines there (2026-12-25), so `scripts/stills.ts` takes a picture from the video itself while the site is built. It looks at six moments, keeps the one with the most to see, and leaves it in `stills/` with the site, like the portraits. Nothing is uploaded and nothing is stored in the database. A video is only opened once: the next build takes the picture from the live site. When it can't be made, our own lines take its place, and the build goes on.
 
 Google's player cuts off its own buttons when it is small. On 2026-12-25 its layout was measured in a real browser: on a touch screen it has a second row of buttons up to 480 px wide, and that row needs those 480 px. In every other case there is one row, and it needs 640 px, or a little more for a long video. Whatever its size, it wants to be 300 px high. So `playerSize` in `app/lib/media/drive.ts` says how large to lay it out, and `Player` draws it smaller. When Google changes its player, measure again there.
 
 On a phone the player is also laid out 320 px higher than the video, and its place cuts 160 px off above and below. That takes away the "pop-out" button (12 to 52 px from the top) and the second row with sound, captions, speed, settings and full screen (up to 84 px from the bottom). Play, ten seconds back and on, the time and the progress line (100 px and more from the bottom) stay. The video keeps its place, because Google puts it in the middle. This needs a video whose size is known, and it isn't done in full screen, where everything stays within reach.
+
+Google's "pop-out" button opens the file in Drive. It can't be taken out of the player, so two things keep it away. Wherever it isn't cut off, a corner of the page covers it (`.nook`, as large as `wayOut` in `playerSize` says), and our own full-screen button stands there. And the preview runs in a `sandbox` without pop-ups, so nothing inside it can open another page. That also goes for links in a PDF.
 
 Google refuses to play the file itself in a page of our own: Chrome, Firefox and Safari's engine all got a 403 (2026-12-26). A player with our own buttons would need copies of the videos, and DPT chose to keep Google's player.
 

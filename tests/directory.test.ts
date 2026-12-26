@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { disciplines, onFrame } from '~/data/disciplines'
+import { disciplines } from '~/data/disciplines'
+import { onFrame } from '~/data/on-frame'
 import { people } from '~/data/people'
 import { batchesOf, emptyFilter, filterPeople, readFilter, writeFilter } from '~/lib/directory'
 import { shuffle } from '~/lib/order'

@@ -11,7 +11,7 @@ export const samples: MediaProvider = {
   parse: () => ({ ok: false, problem: 'not-supported' }),
   imageUrls: (ref) => [address(ref.fileId)],
   embedUrl: (ref) => address(ref.fileId),
-  playerSize: (place) => place,
+  playerSize: (place) => ({ ...place, wayOut: 0 }),
   externalUrl: (ref) => address(ref.fileId),
   fileUrl: (ref) => address(ref.fileId),
 }

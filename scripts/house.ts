@@ -6,6 +6,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { batchFrom, disciplineFrom, postFrom, WHOLE_POST, type DisciplineRow, type House, type PostRow, type ProfileRow } from '../app/data/rows.ts'
 import type { Lang } from '../app/data/types.ts'
 import { PROJECT, PUBLIC_KEY } from '../app/house/address.ts'
+import { cardsFor } from './cards.ts'
 import { measure, stillsFor } from './stills.ts'
 
 const project = process.env.VITE_SUPABASE_URL ?? PROJECT
@@ -46,7 +47,7 @@ async function keep(person: ProfileRow, part: 'photo' | 'relief'): Promise<strin
 }
 
 await rm(file, { force: true })
-for (const old of [shelf, 'stills']) await rm(`public/${old}`, { recursive: true, force: true })
+for (const old of [shelf, 'stills', 'cards']) await rm(`public/${old}`, { recursive: true, force: true })
 
 const settings = process.env.HOUSE === 'samples' ? undefined : await ask('/rest/v1/settings?select=people_open')
 const [setting] = settings ? ((await settings.json()) as { people_open: boolean }[]) : []
@@ -85,6 +86,8 @@ if (!setting?.people_open) {
   const files = posts.flatMap((p) => p.media)
   await measure(files)
   const stills = await stillsFor(files)
-  await writeFile(file, JSON.stringify({ at, disciplines, people, posts, stills } satisfies House))
+  const house: House = { at, disciplines, people, posts, stills }
+  house.cards = await cardsFor(house)
+  await writeFile(file, JSON.stringify(house))
   console.log(`Real people: ${people.length}. Posts: ${posts.length}. As of ${at}.`)
 }

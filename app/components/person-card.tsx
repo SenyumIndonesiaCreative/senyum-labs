@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router'
-import { onFrame, shortName } from '~/data/disciplines'
+import { shortName } from '~/data/disciplines'
+import { onFrame } from '~/data/on-frame'
 import type { Person } from '~/data/types'
 import { cover, expectPicture, faceState, pictureState } from '~/garis/engine'
 import { calm, clamp, hovers, isLive, lerp, pageY, scrollPace, show, span, type Scene, windowHigh } from '~/garis/stage'

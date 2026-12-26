@@ -40,7 +40,9 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - While any filter is on, "Reset filters" takes the place of the hint beside the count and clears them all at once. Nothing below it moves.
 - The check is a small seal with one eye and a Senyum mouth. It turns by one wave, signs itself again and blinks.
 - Going from a frame to a person carries the portrait along. Going back returns to the same spot with the same filter.
-- On a touch screen, a post turns with a swipe and closes when pulled down.
+- The pictures of one post stand side by side. A finger, a dragged mouse, a mouse wheel or two fingers on a touchpad move them along, one at a time, and they come and go through soft edges. A wheel never leaves the post (`app/lib/scroll-steps.ts` says what counts as one push). The arrows melt one picture into the next, as before.
+- On a touch screen, a swipe after the last picture goes on to the next post, and a post closes when pulled down. A finger on a playing video belongs to Google's player, so there the words below it take the swipe too.
+- A video starts by itself once its post is open, but only with its sound (DPT, 2026-12-26). When a browser won't allow that, it waits for a press on play.
 - Every scene in the opening holds still for about a screen and a half of scrolling, and a hard flick still plays each change at a speed one can follow.
 - Text can't be selected, so nothing gets highlighted while playing with the page. Only the story of a post can, to copy it.
 - With reduced motion, everything changes without movement.
@@ -58,6 +60,12 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - One photo followed by one video, sound or PDF is a cover: they count as one, on the wall and in the window.
 - Google often gives a video a black picture. Nobody sees a black square: the site takes a better picture from the video itself (`scripts/stills.ts`). Until it is there, quiet contour lines on paper take its place, always the same ones for the same file (`app/lib/media/cover.ts`).
 - The filters on the people page stay on one line from 821 px up. With more than five disciplines they use the short names from the cards, and the row scrolls when it is still too long.
+
+## Shared links
+
+- Everyone's card has the same layout: the logo, the name, and what someone does beside their portrait in lines, or what a post is beside the work itself. The work is always whole. A long name gets smaller, never cut off.
+- A card never shows a batch, a checkmark, a number of posts or Smiles. It stays in a chat for good, and a checkmark can be taken back.
+- The Share button is an arrow that leaves its tray. When the link is copied, the arrow flies out and a check is drawn in its place.
 
 ## Making things
 

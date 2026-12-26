@@ -42,6 +42,11 @@ const ONE_ROW = 680
 const LOWEST = 300
 /** This much from the top and the bottom goes the "pop-out" button, and the whole second row. Play and the time stay. */
 const CUT = 160
+/**
+ * The "pop-out" button in the top right corner opens the file in Google Drive. It ends 56 px from the right
+ * and 52 px from the top. What covers it has a round corner, so it is a little larger.
+ */
+const POP_OUT = 64
 
 export const drive: MediaProvider = {
   id: 'google-drive',
@@ -52,12 +57,16 @@ export const drive: MediaProvider = {
     `https://lh3.googleusercontent.com/d/${ref.fileId}=w${width}`,
     withKey(`https://drive.google.com/thumbnail?id=${ref.fileId}&sz=w${width}`, ref),
   ],
-  // It is only asked for after a tap on play, so a video or a sound starts right away instead of waiting for a second tap.
+  // It is only asked for when a video or a sound should start, so it starts right away instead of waiting for a second tap.
   embedUrl: (ref) =>
     withKey(`https://drive.google.com/file/d/${ref.fileId}/preview${ref.type === 'video' || ref.type === 'audio' ? '?autoplay=1' : ''}`, ref),
   // Measured in Google's own player on 2026-12-26. See "Google Drive" in docs/02-architecture.md.
   playerSize: ({ width, height }, touch, trim) => {
-    const at = (wide: number, more = 0) => ({ width: wide, height: Math.round((wide * height) / width) + more })
+    const at = (wide: number, more = 0) => ({
+      width: wide,
+      height: Math.round((wide * height) / width) + more,
+      wayOut: more ? 0 : POP_OUT,
+    })
     if (touch && trim && width < ONE_ROW) {
       const tall = at(TWO_ROWS, 2 * CUT)
       // Only an upright player has the second row that is cut off here.

@@ -13,6 +13,7 @@ import { PersonPortrait } from './person-portrait'
 import { takeLift } from './portrait'
 import { PostWindow } from './post-window'
 import { Rise } from './rise'
+import { ShareButton } from './share-button'
 import type { FromWall } from './tile'
 import { Wall } from './wall'
 
@@ -91,10 +92,13 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
     <section className="desk">
       <PersonPortrait person={person} side={side} from={lift} behind={!!open && settled} />
       <div className="id" ref={side}>
-        <HereLink className="backto up" ref={arrive} to="/#people" onClick={back}>
-          <Sign of="back" />
-          {t.person.back}
-        </HereLink>
+        <div className="ways up" ref={arrive}>
+          <HereLink className="backto" to="/#people" onClick={back}>
+            <Sign of="back" />
+            {t.person.back}
+          </HereLink>
+          {!preview && <ShareButton title={person.name} path={home} label={t.share.person(firstName)} />}
+        </div>
         <Rise as="h1">
           {firstName} <br />
           {restOfName.join(' ')}
