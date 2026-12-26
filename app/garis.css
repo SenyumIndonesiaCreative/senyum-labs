@@ -2021,17 +2021,17 @@ html.held {
   border-radius: var(--corner);
 }
 /* While they move, they come and go through soft edges. A picture at rest has none. */
-@property --soft {
+@property --blur-edge {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
 }
 .many .strip {
-  mask-image: linear-gradient(90deg, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
-  transition: --soft 0.4s;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--blur-edge), #000 calc(100% - var(--blur-edge)), transparent);
+  transition: --blur-edge 0.4s;
 }
 .pull .many .strip {
-  --soft: 44px;
+  --blur-edge: 44px;
 }
 .reel {
   --apart: 24px;
@@ -2539,10 +2539,48 @@ html.held {
   background: var(--paper);
   animation: pop 0.8s 0.2s var(--spring) backwards;
 }
-.wide .widen {
-  right: auto;
-  left: calc(14px + env(safe-area-inset-left));
-  top: calc(14px + env(safe-area-inset-top));
+/* A corner of the page grows over the player's own corner, where Google puts a button that leads to Google Drive. */
+.player:has(.nook) {
+  border-top-right-radius: 0;
+}
+.nook {
+  --page: var(--paper);
+  --turn: 22px;
+  position: absolute;
+  z-index: 1;
+  right: -1px;
+  top: -1px;
+  width: calc(max(var(--nook), 56px) + env(safe-area-inset-right));
+  height: calc(max(var(--nook), 56px) + env(safe-area-inset-top));
+  border-bottom-left-radius: var(--turn);
+  background: var(--page);
+}
+.nook::before,
+.nook::after {
+  content: "";
+  position: absolute;
+  width: var(--turn);
+  height: var(--turn);
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--turn) - 0.5px), var(--page) var(--turn));
+}
+.nook::before {
+  right: 100%;
+  top: 0;
+}
+.nook::after {
+  right: 0;
+  top: 100%;
+}
+.nook .widen {
+  right: 6px;
+  top: 4px;
+}
+.wide .nook {
+  --page: #000;
+}
+.wide .nook .widen {
+  right: calc(6px + env(safe-area-inset-right));
+  top: calc(6px + env(safe-area-inset-top));
 }
 @media (hover: hover) {
   .widen:hover svg {

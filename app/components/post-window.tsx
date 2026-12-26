@@ -356,10 +356,7 @@ function Still({
           fallback={
             opens(file) ? null : (
               <div className="lost">
-                <p>{t.post.noPicture}</p>
-                <a className="pill" href={providerFor(file).externalUrl(file)} target="_blank" rel="noreferrer">
-                  {t.post.openFile}
-                </a>
+                <p>{t.post.tryLater}</p>
               </div>
             )
           }
@@ -386,9 +383,23 @@ function Still({
 }
 
 /** The media host's own player. In a small place it is laid out larger and drawn smaller, so that its buttons fit. */
-function Player({ media, wide, onReady }: { media: MediaRef; wide: boolean; onReady: () => void }) {
+function Player({
+  media,
+  wide,
+  onReady,
+  onNook,
+  children,
+}: {
+  media: MediaRef
+  wide: boolean
+  onReady: () => void
+  /** Tells whether a corner covers the way to the media host. If so, `children` stand on it. */
+  onNook: (is: boolean) => void
+  children: ReactNode
+}) {
   const { t } = useLanguage()
   const place = useRef<HTMLDivElement>(null)
+  const [nook, setNook] = useState(0)
   const ready = useRef(onReady)
   ready.current = onReady
   useEffect(() => {
@@ -408,6 +419,9 @@ function Player({ media, wide, onReady }: { media: MediaRef; wide: boolean; onRe
       el.style.setProperty('--wide', `${size.width}px`)
       el.style.setProperty('--tall', `${size.height}px`)
       el.style.setProperty('--fit', String(width / size.width))
+      const covered = Math.ceil((size.wayOut * width) / size.width)
+      setNook(covered)
+      onNook(covered > 0)
     }
     fit()
     const size = new ResizeObserver(fit)
@@ -421,8 +435,15 @@ function Player({ media, wide, onReady }: { media: MediaRef; wide: boolean; onRe
         title={t.post.play[media.type as 'video']}
         allow="autoplay; fullscreen"
         allowFullScreen
+        // Nothing in here can open another page. So visitors stay, whatever the media host puts in its player.
+        sandbox="allow-scripts allow-same-origin allow-presentation"
         onLoad={onReady}
       />
+      {nook > 0 && (
+        <div className="nook" style={{ '--nook': `${nook}px` } as CSSProperties}>
+          {children}
+        </div>
+      )}
     </div>
   )
 }
@@ -448,6 +469,8 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const [playing, setPlaying] = useState('')
   // What plays comes in once it is there. Until then, the picture stays.
   const [ready, setReady] = useState(false)
+  // Whether the player has a corner of the page on it. The button for the whole screen stands there.
+  const [nook, setNook] = useState(false)
   const { wide, widen, shrink } = useWide(frame)
 
   useScene(canvas, () => meltScene(frame, melt), 1.6e6)
@@ -611,7 +634,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     melt.current = null
     frame.current!.classList.remove('melt')
     reel.current!.classList.add('slip')
-    reel.current!.parentElement!.animate({ '--soft': ['44px', '44px', '0px'], offset: [0.12, 0.5, 1] }, 800)
+    reel.current!.parentElement!.animate({ '--blur-edge': ['44px', '44px', '0px'], offset: [0.12, 0.5, 1] }, 800)
     shrink()
     // Right away, so that they glide on from where the hand left them.
     flushSync(() => {
@@ -643,6 +666,18 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     const wait = setTimeout(play, 850)
     return () => clearTimeout(wait)
   }, [arrived, key])
+
+  const resize = (
+    <button
+      type="button"
+      className="orb widen"
+      aria-label={wide ? t.post.small : t.post.wide}
+      autoFocus={wide}
+      onClick={() => (wide ? shrink() : void widen(ratioOf(current) > 1))}
+    >
+      <Sign of={wide ? 'small' : 'wide'} />
+    </button>
+  )
 
   const strip = framesOf(pictured.post.media)
   return (
@@ -690,12 +725,9 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
           <canvas ref={canvas} aria-hidden="true" />
           {plays && (
             // Only Google Drive itself can show these. It comes in when a post with a video opens, or when someone asks for it.
-            <Player media={current} wide={wide} onReady={() => setReady(true)} />
-          )}
-          {plays && wide && (
-            <button type="button" className="orb widen" aria-label={t.post.small} autoFocus onClick={shrink}>
-              <Sign of="small" />
-            </button>
+            <Player key={key} media={current} wide={wide} onReady={() => setReady(true)} onNook={setNook}>
+              {resize}
+            </Player>
           )}
           {files > 1 && !(plays && wide) && (
             <div className="pips" aria-hidden="true">
@@ -763,16 +795,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             )}
           </div>
         </div>
-        {plays && !wide && (
-          <button
-            type="button"
-            className="orb widen"
-            aria-label={t.post.wide}
-            onClick={() => void widen(ratioOf(current) > 1)}
-          >
-            <Sign of="wide" />
-          </button>
-        )}
+        {plays && !nook && !wide && resize}
         <button type="button" className="orb shut" aria-label={t.post.close} onClick={onClose}>
           <Sign of="shut" />
         </button>

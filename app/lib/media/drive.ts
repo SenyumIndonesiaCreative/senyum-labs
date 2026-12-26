@@ -42,6 +42,8 @@ const ONE_ROW = 680
 const LOWEST = 300
 /** This much from the top and the bottom goes the "pop-out" button, and the whole second row. Play and the time stay. */
 const CUT = 160
+/** The "pop-out" button in the top right corner opens the file in Google Drive. It ends this far from both edges. */
+const POP_OUT = 56
 
 export const drive: MediaProvider = {
   id: 'google-drive',
@@ -57,7 +59,11 @@ export const drive: MediaProvider = {
     withKey(`https://drive.google.com/file/d/${ref.fileId}/preview${ref.type === 'video' || ref.type === 'audio' ? '?autoplay=1' : ''}`, ref),
   // Measured in Google's own player on 2026-12-26. See "Google Drive" in docs/02-architecture.md.
   playerSize: ({ width, height }, touch, trim) => {
-    const at = (wide: number, more = 0) => ({ width: wide, height: Math.round((wide * height) / width) + more })
+    const at = (wide: number, more = 0) => ({
+      width: wide,
+      height: Math.round((wide * height) / width) + more,
+      wayOut: more ? 0 : POP_OUT,
+    })
     if (touch && trim && width < ONE_ROW) {
       const tall = at(TWO_ROWS, 2 * CUT)
       // Only an upright player has the second row that is cut off here.

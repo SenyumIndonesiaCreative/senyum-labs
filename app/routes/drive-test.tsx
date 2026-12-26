@@ -262,11 +262,6 @@ export default function DriveTest() {
                     </div>
                   </div>
                 </div>
-                <p>
-                  <a className="pill line" href={drive.externalUrl(item.ref)} target="_blank" rel="noreferrer">
-                    {m.open}
-                  </a>
-                </p>
               </div>
             )}
           </section>
