@@ -3,6 +3,7 @@ import { filesOf, mediaFrom, WHOLE_POST, type PostRow } from '~/data/rows'
 import type { Lang, Post } from '~/data/types'
 import { drive, type LinkProblem, type MediaRef } from '~/lib/media'
 import { ask, check, house, type Problem } from '.'
+import type { Kind } from './lists'
 
 /** A Google Drive file in a post, with what Google said about it last. */
 export interface WorkFile {
@@ -105,11 +106,11 @@ export const saveWork = (id: string | undefined, w: WorkWords): Promise<string> 
     in_files: w.files.map(({ media }) => ({ id: media.fileId, url: media.originalUrl })),
   })
 
-/** What people here use most, to choose from. */
-export async function commonKit(): Promise<Record<'gear' | 'software', string[]>> {
+/** What people here use most and who they worked for, to choose from. */
+export async function commonNames(): Promise<Record<Kind, string[]>> {
   const rows = await ask('common_kit')
   const of = (kind: string) => rows.filter((r) => r.kind === kind).map((r) => r.name)
-  return { gear: of('gear'), software: of('software') }
+  return { gear: of('gear'), software: of('software'), client: of('client') }
 }
 
 export type Lack = Extract<

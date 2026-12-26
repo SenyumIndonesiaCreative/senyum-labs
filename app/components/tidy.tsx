@@ -159,7 +159,7 @@ function Spellings({ onDone }: { onDone: () => Promise<void> }) {
                 {s.name}
                 <small>
                   {m.posts(s.posts.length)}
-                  {!s.suggested && kind !== 'client' && `, ${m.hushed}`}
+                  {!s.suggested && `, ${m.hushed}`}
                 </small>
               </>
             ),
@@ -183,18 +183,16 @@ function Spellings({ onDone }: { onDone: () => Promise<void> }) {
             >
               {n > 0 && into.trim() ? m.change(n) : m.changeNone}
             </button>
-            {kind !== 'client' && (
-              <button
-                type="button"
-                className="pill line"
-                disabled={busy}
-                onClick={() => void run(() => ask('suggest_names', { in_kind: kind, in_names: picked, yes: hushed }))}
-              >
-                {hushed ? m.suggest : m.hush}
-              </button>
-            )}
+            <button
+              type="button"
+              className="pill line"
+              disabled={busy}
+              onClick={() => void run(() => ask('suggest_names', { in_kind: kind, in_names: picked, yes: hushed }))}
+            >
+              {hushed ? m.suggest : m.hush}
+            </button>
           </div>
-          {kind !== 'client' && <p className="help">{hushed ? m.suggestHint : m.hushHint}</p>}
+          <p className="help">{hushed ? m.suggestHint : m.hushHint}</p>
         </div>
       </div>
       <Trouble problem={problem} />
