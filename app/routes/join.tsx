@@ -379,6 +379,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
           name={words.name?.trim() ?? ''}
           disciplines={words.disciplines}
           checkmarks={me.checkmarks}
+          published={hung}
           batch={me.status === 'approved' ? me.batch : null}
         >
           {open && <Mover room={dark} />}
