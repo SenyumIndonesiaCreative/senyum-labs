@@ -6,7 +6,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { batchFrom, disciplineFrom, postFrom, WHOLE_POST, type DisciplineRow, type House, type PostRow, type ProfileRow } from '../app/data/rows.ts'
 import type { Lang } from '../app/data/types.ts'
 import { PROJECT, PUBLIC_KEY } from '../app/house/address.ts'
-import { stillsFor } from './stills.ts'
+import { measure, stillsFor } from './stills.ts'
 
 const project = process.env.VITE_SUPABASE_URL ?? PROJECT
 const key = process.env.VITE_SUPABASE_KEY ?? PUBLIC_KEY
@@ -82,7 +82,9 @@ if (!setting?.people_open) {
     })
   }
   if (!people.length) throw new Error('The house is open, but nobody is in it.')
-  const stills = await stillsFor(posts.flatMap((p) => p.media))
+  const files = posts.flatMap((p) => p.media)
+  await measure(files)
+  const stills = await stillsFor(files)
   await writeFile(file, JSON.stringify({ at, disciplines, people, posts, stills } satisfies House))
   console.log(`Real people: ${people.length}. Posts: ${posts.length}. As of ${at}.`)
 }

@@ -4,7 +4,7 @@ import { people } from '~/data/people'
 import { posts } from '~/data/posts'
 import type { Post } from '~/data/types'
 import { sample } from '~/lib/media'
-import { inRows, portfolioTabs, publishedPosts, rowsFor } from '~/lib/portfolio'
+import { portfolioTabs, publishedPosts } from '~/lib/portfolio'
 
 const post = (id: string, disciplines: string | string[], status: Post['status'] = 'published'): Post => ({
   id,
@@ -56,28 +56,6 @@ describe('published posts', () => {
   it('are found the same way with and without the shelf', () => {
     for (const p of people) expect(publishedPosts(p.username)).toEqual(publishedPosts(p.username, [...posts]))
     expect(publishedPosts('nobody')).toEqual([])
-  })
-})
-
-describe('the wall', () => {
-  it('fits a handful of posts on one screen', () => {
-    // 1440 x 860: the wall is about 900 wide and 748 high.
-    for (let n = 1; n <= 12; n++) expect(748 / rowsFor(n, 900, 748, 170)).toBeGreaterThanOrEqual(170)
-  })
-
-  it('keeps growing instead of shrinking the pictures when there are many posts', () => {
-    const rows = rowsFor(60, 900, 748, 170)
-    expect(rows * 170).toBeGreaterThan(748)
-    expect(900 / (60 / rows)).toBeGreaterThan(120)
-  })
-
-  it('hangs every post once, in order, with no empty row', () => {
-    for (let n = 1; n <= 40; n++) {
-      const items = Array.from({ length: n }, (_, i) => i)
-      const rows = inRows(items, rowsFor(n, 900, 748, 170))
-      expect(rows.flat()).toEqual(items)
-      expect(rows.every((r) => r.length > 0)).toBe(true)
-    }
   })
 })
 

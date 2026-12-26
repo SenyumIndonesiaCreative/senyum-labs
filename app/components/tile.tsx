@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { disciplineNames } from '~/data/disciplines'
 import type { Post } from '~/data/types'
@@ -7,7 +7,8 @@ import { calm, clamp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
-import { drawn, framesOf, isDark } from '~/lib/media'
+import { drawn, framesOf, isDark, shapeOf } from '~/lib/media'
+import { frameShape } from '~/lib/shapes'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
 
@@ -103,6 +104,8 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
     <Link
       ref={tile}
       className={done ? 'tile done' : 'tile up'}
+      // Times a hundred, because shares that add up to less than one would leave a part of the row empty.
+      style={{ '--share': 100 * frameShape(shapeOf(first)) } as CSSProperties}
       data-late={late || undefined}
       to={to}
       state={{ fromWall: true } satisfies FromWall}
