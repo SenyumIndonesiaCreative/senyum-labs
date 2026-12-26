@@ -1,41 +1,68 @@
 name: Site
-on: workflow_dispatch
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # The database asks for this one when people change something that visitors see.
+  workflow_dispatch:
+
+# One at a time for the site itself: a newer request waits, and takes the place of any other that waits.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
+
 jobs:
-  webkit:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Takes a picture from a video when Google only has a black one. Without it the site is built anyway.
+      - run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg)
+        continue-on-error: true
+        timeout-minutes: 4
       - run: npm run build
-      - run: |
-          (node scripts/preview.mjs &)
-          mkdir /tmp/t && cd /tmp/t && npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps webkit >/dev/null 2>&1
-          export WHO=$(ls $OLDPWD/build/client/people/*/index.html | xargs grep -l moves-too | head -1 | xargs dirname | xargs basename)
-          cat > t.mjs <<'X'
-          import { webkit, devices } from 'playwright'
-          const b = await webkit.launch(); const own = 'http://localhost:4173/senyum-labs/'; const live = 'https://senyumindonesiacreative.github.io/senyum-labs/'
-          const one = async (name, base, opt, touch) => {
-            const c = await b.newContext(opt); await c.addInitScript(() => sessionStorage.setItem('senyum-labs:met', '1'))
-            const p = await c.newPage(); let n = 0; p.on('pageerror', (e) => console.log('PARTS', name, 'ERROR', String(e).slice(0, 200)))
-            const shot = async () => { const s = await p.screenshot({ type: 'jpeg', quality: 45, scale: 'css' }); console.log('SHOT', name + n++, s.toString('base64')) }
-            const press = (l) => (touch ? l.tap() : l.click())
-            const box = (l) => p.evaluate(() => Object.fromEntries(['.leaf', '.big-pic', '.words', '.nook'].map((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return [q, r && [r.x, r.y, r.right, r.bottom].map(Math.round).join(' ')] }))).then((x) => console.log('PARTS', name, l, JSON.stringify(x)))
-            await p.goto(base + 'people/'); await p.waitForTimeout(5000); await shot()
-            await p.goto(base + 'people/' + process.env.WHO + '/'); await p.waitForTimeout(8000); await shot()
-            const many = await p.evaluate(() => [...document.querySelectorAll('.tile')].find((t) => !t.querySelector('.moves-too'))?.dataset.post)
-            await press(p.locator(`.tile[data-post="${many}"]`)); await p.waitForTimeout(3000); await box('post'); await shot()
-            if (!touch) { const r = await p.locator('.big-pic').boundingBox(); await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.wheel(0, 100); await p.waitForTimeout(1500); console.log('PARTS', name, 'after wheel, at', await p.evaluate(() => document.querySelector('.reel')?.style.getPropertyValue('--at')), 'files', await p.locator('.pips i').count()); await shot() }
-            await press(p.locator('.shut')); await p.waitForTimeout(2000)
-            await press(p.locator('.tile').filter({ has: p.locator('.moves-too') }).first()); await p.waitForTimeout(6000); await box('video'); await shot()
-            await c.close()
-          }
-          const pc = { viewport: { width: 1280, height: 800 } }
-          await Promise.all([['own', own, pc], ['old', live, pc], ['ip', own, devices['iPhone 15'], true]].map((a) => one(...a).catch((e) => console.log('PARTS', a[0], String(e).slice(0, 300)))))
-          process.exit(0)
-          X
-          timeout 150 node t.mjs
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/client
+          include-hidden-files: true
+
+  # Tries to break the access rules, on a throwaway copy of the database.
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx supabase db start
+      - run: npx supabase test db
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, database]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
