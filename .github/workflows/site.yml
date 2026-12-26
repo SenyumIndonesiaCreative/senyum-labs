@@ -1,62 +1,68 @@
 name: Site
-on: workflow_dispatch
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # The database asks for this one when people change something that visitors see.
+  workflow_dispatch:
+
+# One at a time for the site itself: a newer request waits, and takes the place of any other that waits.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Takes a picture from a video when Google only has a black one. Without it the site is built anyway.
+      - run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg)
+        continue-on-error: true
+        timeout-minutes: 4
       - run: npm run build
-      - run: |
-          grep -l moves-too build/client/people/*/index.html | head -3
-          tar czf site.tgz build scripts/preview.mjs package.json
-      - uses: actions/upload-artifact@v7
-        with: { name: site, path: site.tgz, retention-days: 1 }
-  chrome:
-    needs: build
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/client
+          include-hidden-files: true
+
+  # Tries to break the access rules, on a throwaway copy of the database.
+  database:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - uses: actions/download-artifact@v8
-        with: { name: site }
-      - run: |
-          tar xzf site.tgz && (node scripts/preview.mjs & ) && mkdir /tmp/t && cd /tmp/t && npm init -y >/dev/null && npm i playwright-core >/dev/null 2>&1
-          export WHO=$(ls $OLDPWD/build/client/people/*/index.html | xargs grep -l moves-too | head -1 | xargs dirname | xargs basename)
-          cat > t.mjs <<'X'
-          import { chromium } from 'playwright-core'
-          const b = await chromium.launch({ channel: 'chrome', headless: false, args: ['--autoplay-policy=document-user-activation-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
-          const url = `http://localhost:4173/senyum-labs/people/${process.env.WHO}/`
-          const one = async (name, w, h, touch) => {
-            const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, ...(touch && { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' }) })
-            await c.addInitScript(() => sessionStorage.setItem('senyum-labs:met', '1'))
-            const p = await c.newPage(); let n = 0
-            const shot = async () => { const s = await p.screenshot({ type: 'jpeg', quality: 50 }); console.log('SHOT', name + n++, s.toString('base64')) }
-            const press = (l) => (touch ? l.tap() : l.click())
-            const pages = []; c.on('page', (x) => pages.push(x.url()))
-            const look = async (l) => {
-              console.log('PARTS', name, l, 'nook', await p.evaluate(() => { const r = document.querySelector('.nook')?.getBoundingClientRect(); return r && [r.x, r.y, r.right, r.bottom].map(Math.round).join(' ') }))
-              for (const f of p.frames().slice(1)) {
-                const box = await (await f.frameElement()).boundingBox().catch(() => null)
-                const own = await f.evaluate(() => { const v = document.querySelector('video'); return { host: location.host, video: v && `time ${v.currentTime.toFixed(1)} paused ${v.paused} muted ${v.muted}`, w: innerWidth, links: [...document.querySelectorAll('a[href]')].map((a) => a.href.slice(0, 80)), pops: [...document.querySelectorAll('[aria-label],[data-tooltip],[title]')].filter((e) => /pop|new window|open|drive/i.test([e.ariaLabel, e.dataset.tooltip, e.title].join(' '))).map((e) => { const r = e.getBoundingClientRect(); return [e.tagName, e.ariaLabel || e.title || e.dataset.tooltip, r.x | 0, r.y | 0, r.right | 0, r.bottom | 0].join(' ') }) } }).catch(String)
-                console.log('PARTS', name, l, JSON.stringify(box), JSON.stringify(own))
-              }
-            }
-            await p.goto(url); await p.waitForTimeout(7000)
-            const tile = p.locator('.tile').filter({ has: p.locator('.moves-too') }).first(); const id = await tile.getAttribute('data-post')
-            await press(tile); await p.waitForTimeout(8000); await look('post'); await shot()
-            const before = pages.length
-            for (const f of p.frames().slice(1)) await f.evaluate(() => { for (const e of document.querySelectorAll('[aria-label]')) if (/pop|new window/i.test(e.ariaLabel)) e.click() }).catch(() => {})
-            await p.waitForTimeout(1500); console.log('PARTS', name, 'pressed Google\'s button by force, new pages:', pages.slice(before).join(' ') || 'none', 'still at', p.url().slice(-30))
-            await press(p.locator('.widen')); await p.waitForTimeout(2500); await look('whole screen'); await shot()
-            await c.close()
-          }
-          await one('pc', 1280, 800, false).catch((e) => console.log('PARTS', String(e).slice(0, 400)))
-          await one('ph', 390, 844, true).catch((e) => console.log('PARTS', String(e).slice(0, 400)))
-          process.exit(0)
-          X
-          timeout 200 xvfb-run -a node t.mjs
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx supabase db start
+      - run: npx supabase test db
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, database]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
