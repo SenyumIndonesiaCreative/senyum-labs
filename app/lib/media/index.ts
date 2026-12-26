@@ -37,6 +37,18 @@ export const largePicture = (ref: MediaRef): readonly string[] =>
 /** Something to watch, hear or leaf through, which only the media host itself can show. */
 export const opens = (ref: MediaRef) => ref.type === 'video' || ref.type === 'audio' || ref.type === 'other'
 
+/**
+ * A video may start by itself, but never without its sound (DPT, 2026-12-26).
+ * Browsers only allow sound after a visitor has pressed something on the page. So a video that was opened
+ * from the wall starts, and one that was opened from a link waits for a press on play.
+ * It also waits for people who save data, or who asked their device for less movement.
+ */
+export const playsAlone = (ref: MediaRef): boolean =>
+  ref.type === 'video' &&
+  !!navigator.userActivation?.hasBeenActive &&
+  !thrifty() &&
+  !matchMedia('(prefers-reduced-motion: reduce)').matches
+
 /** How wide it is for its height, as far as anyone knows. */
 export const shapeOf = ({ width, height }: MediaRef) => (width && height ? width / height : undefined)
 

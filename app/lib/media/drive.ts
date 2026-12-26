@@ -52,7 +52,7 @@ export const drive: MediaProvider = {
     `https://lh3.googleusercontent.com/d/${ref.fileId}=w${width}`,
     withKey(`https://drive.google.com/thumbnail?id=${ref.fileId}&sz=w${width}`, ref),
   ],
-  // It is only asked for after a tap on play, so a video or a sound starts right away instead of waiting for a second tap.
+  // It is only asked for when a video or a sound should start, so it starts right away instead of waiting for a second tap.
   embedUrl: (ref) =>
     withKey(`https://drive.google.com/file/d/${ref.fileId}/preview${ref.type === 'video' || ref.type === 'audio' ? '?autoplay=1' : ''}`, ref),
   // Measured in Google's own player on 2026-12-26. See "Google Drive" in docs/02-architecture.md.

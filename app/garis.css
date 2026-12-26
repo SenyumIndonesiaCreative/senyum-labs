@@ -2013,6 +2013,55 @@ html.held {
     height 0.9s var(--ease),
     aspect-ratio 0.9s var(--ease);
 }
+/* The pictures of one post stand side by side, and a hand moves them along. */
+.strip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--corner);
+}
+/* While they move, they come and go through soft edges. A picture at rest has none. */
+@property --soft {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.many .strip {
+  mask-image: linear-gradient(90deg, transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
+  transition: --soft 0.4s;
+}
+.pull .many .strip {
+  --soft: 44px;
+}
+.reel {
+  --apart: 24px;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--apart);
+  translate: calc(var(--at) * -1 * (100cqw + var(--apart)) + var(--drag, 0px)) 0;
+}
+.reel.slip {
+  transition: translate 0.75s var(--ease);
+}
+.pull .reel {
+  transition: none;
+}
+.slide {
+  position: relative;
+  flex: none;
+  width: 100cqw;
+  height: 100%;
+}
+@media (hover: hover) {
+  .big-pic.many {
+    cursor: grab;
+  }
+  .big-pic.held,
+  .big-pic.held * {
+    cursor: grabbing;
+  }
+}
 /* Every picture is shown whole, in its own shape. */
 .shot {
   position: absolute;
@@ -2201,7 +2250,7 @@ html.held {
   top: var(--bar);
   width: min(100cqw, (100cqh - var(--bar)) * var(--ratio));
 }
-.big-pic.ready .shot {
+.big-pic.ready .shot.here {
   opacity: 0;
   visibility: hidden;
   transition:
@@ -2255,6 +2304,11 @@ html.held {
 .pips i.on {
   width: 18px;
   opacity: 1;
+}
+/* The buttons of a video are at its bottom, so the dots move up. */
+.plays .pips {
+  bottom: auto;
+  top: calc(50cqh - min(50cqh, 50cqw / var(--shape)) + 14px);
 }
 /* On the wall, a small sign that this one moves or sounds. */
 .moves-too {
@@ -2312,6 +2366,7 @@ html.held {
   object-fit: cover;
 }
 .tale {
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   padding: clamp(18px, 2.4vw, 34px) clamp(16px, 2.4vw, 34px) 10px clamp(22px, 3.2vw, 48px);
@@ -2931,6 +2986,9 @@ html.held {
     height: 100%;
     --bar: 0px;
     --corner: 0px;
+  }
+  .plays .pips {
+    top: 18px;
   }
   /* The two buttons stand at the ends of a bar above what plays, so that nothing covers it. */
   .leaf > .widen {
