@@ -55,8 +55,16 @@ describe('equal visibility', () => {
 
 describe('a frame', () => {
   it('names a few disciplines and counts the rest, so the face stays in sight', () => {
-    expect(onFrame([1, 2, 3, 4])).toEqual({ first: [1, 2, 3, 4], more: 0 })
-    expect(onFrame([1, 2, 3, 4, 5, 6, 7, 8])).toEqual({ first: [1, 2, 3], more: 5 })
+    const none = () => false
+    expect(onFrame([1, 2, 3, 4], none)).toEqual({ first: [1, 2, 3, 4], more: 0 })
+    expect(onFrame([1, 2, 3, 4, 5, 6, 7, 8], none)).toEqual({ first: [1, 2, 3], more: 5 })
+  })
+
+  it('names the ones with a checkmark first, and keeps the rest in their own order', () => {
+    const checked = (...list: number[]) => (n: number) => list.includes(n)
+    expect(onFrame([1, 2, 3, 4], checked(3))).toEqual({ first: [3, 1, 2, 4], more: 0 })
+    expect(onFrame([1, 2, 3, 4, 5, 6, 7], checked(2, 7))).toEqual({ first: [2, 7, 1], more: 4 })
+    expect(onFrame([1, 2, 3, 4, 5, 6], checked(2, 3, 5, 6))).toEqual({ first: [2, 3, 5], more: 3 })
   })
 })
 

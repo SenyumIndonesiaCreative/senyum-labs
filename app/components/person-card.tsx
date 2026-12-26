@@ -228,7 +228,7 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
     if (on) asked.current = setTimeout(open, PAUSE, true)
     else if (!card.current!.matches(':focus-visible')) open(false)
   }
-  const does = onFrame(named.disciplines)
+  const does = onFrame(named.disciplines, (d) => d.verified)
   return (
     <Link
       ref={card}

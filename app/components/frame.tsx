@@ -88,7 +88,7 @@ export function Frame({
     },
     1.6e6,
   )
-  const does = onFrame(disciplines)
+  const does = onFrame(disciplines, (d) => checkmarks.includes(d))
   return (
     <div className="frame up" data-empty={portrait ? undefined : ''} ref={arrive}>
       <div className="sheet">

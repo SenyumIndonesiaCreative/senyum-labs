@@ -20,10 +20,13 @@ export const disciplineName = (id: string, lang: Lang) => find(id)?.name[lang] ?
 export const disciplineNames = (ids: readonly string[], lang: Lang) => ids.map((id) => disciplineName(id, lang)).join(', ')
 /**
  * What fits on a frame without covering the face: up to four, or the first three
- * and how many more there are. A person's own page has them all.
+ * and how many more there are. The ones with a checkmark come first, so none hides
+ * behind that number while there is room. It never changes anyone's place among
+ * the others. A person's own page has them all.
  */
-export function onFrame<T>(all: readonly T[]): { first: readonly T[]; more: number } {
-  const first = all.length > 4 ? all.slice(0, 3) : all
+export function onFrame<T>(all: readonly T[], checked: (it: T) => boolean): { first: readonly T[]; more: number } {
+  const sorted = [...all.filter(checked), ...all.filter((it) => !checked(it))]
+  const first = sorted.length > 4 ? sorted.slice(0, 3) : sorted
   return { first, more: all.length - first.length }
 }
 export const shortName = (id: string, lang: Lang) => find(id)?.short?.[lang] ?? disciplineName(id, lang)
