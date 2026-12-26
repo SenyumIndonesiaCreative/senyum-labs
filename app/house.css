@@ -29,6 +29,14 @@ textarea {
   opacity: 1;
   translate: none;
 }
+/* Google draws a plain button first and a second one over it when it is ready. In one place, nobody sees two. */
+.google > div {
+  display: grid;
+  place-items: start;
+}
+.google > div > * {
+  grid-area: 1 / 1;
+}
 .nobody .soon {
   margin: 0 0 12px;
   font-weight: 500;

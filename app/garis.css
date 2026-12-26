@@ -2797,10 +2797,11 @@ html.held {
     left: 22px;
   }
   .tale {
-    padding: 6px 12px 4px;
+    padding: 6px 12px 10px;
   }
+  /* The last line ends above the soft edge of the foothold. */
   .tale .words {
-    padding: 18px 0 10px;
+    padding: 18px 0 22px;
   }
   .tale .text {
     font-size: 22px;
