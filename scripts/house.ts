@@ -58,6 +58,9 @@ if (!setting?.people_open) {
   const profiles = await all<ProfileRow>('profiles?select=*&status=eq.approved&order=id')
   const rows = await all<PostRow>(`posts?select=${encodeURIComponent(WHOLE_POST)}&order=author,place,created_at.desc,id`)
 
+  const given = await all<{ person: string; discipline: string }>('checkmarks?select=*&order=person,discipline')
+  const checked = new Set(given.map((c) => `${c.person} ${c.discipline}`))
+
   const names = new Map(profiles.map((p) => [p.id, p.username!]))
   const posts = rows.flatMap((row) => {
     const author = names.get(row.author)
@@ -72,8 +75,7 @@ if (!setting?.people_open) {
       name: p.name!,
       intro: p.intro!,
       introLang: p.intro_lang as Lang,
-      // Nobody has a checkmark before Phase 6.
-      disciplines: p.disciplines.map((id) => ({ id, verified: false })),
+      disciplines: p.disciplines.map((id) => ({ id, verified: checked.has(`${p.id} ${id}`) })),
       batch: batchFrom(p.batch!),
       portrait: { photo, relief },
     })

@@ -9,14 +9,17 @@ import { MediaImage } from '~/components/media-image'
 import { Portfolio } from '~/components/portfolio'
 import { Rise } from '~/components/rise'
 import { SmileRoom } from '~/components/smile-room'
+import { Asking, History, LooksAfter, TheirCheckmarks } from '~/components/their-checkmarks'
+import { Trouble } from '~/components/trouble'
 import { disciplineNames } from '~/data/disciplines'
 import { isOpen } from '~/data/source'
 import type { Person } from '~/data/types'
-import { asPerson, ask, everyone, problemOf, type Member, type Problem, type Role } from '~/house'
+import { asPerson, ask, everyone, mayDecide, problemOf, type Member, type Problem, type Role } from '~/house'
 import { asPost, worksOf, type Work } from '~/house/posts'
 import { useMe, usePortrait } from '~/house/use-me'
 import { useLanguage } from '~/i18n'
 import { en } from '~/i18n/en'
+import { useAsk } from '~/house/use-ask'
 import { arrive } from '~/lib/arrive'
 import { isNamed } from '~/lib/directory'
 import { pageMeta } from '~/lib/meta'
@@ -24,32 +27,6 @@ import { soft } from '~/lib/motion'
 import { shuffle, visitSeed } from '~/lib/order'
 
 export const meta = () => pageMeta({ title: en.door.title, description: en.door.description, path: '/door' })
-
-/** Does one thing at a time and says what went wrong. */
-function useAsk(done: () => Promise<void>) {
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<Problem>()
-  const run = async (what: () => Promise<unknown>) => {
-    setBusy(true)
-    setProblem(undefined)
-    try {
-      await what()
-      await done()
-    } catch (e) {
-      setProblem(problemOf(e))
-    }
-    setBusy(false)
-  }
-  return { busy, problem, run }
-}
-const Trouble = ({ problem }: { problem?: Problem }) => {
-  const { t } = useLanguage()
-  return problem ? (
-    <p className="help wrong" role="alert">
-      {t.join.problems[problem]}
-    </p>
-  ) : null
-}
 
 type Batch = Person['batch'] | null
 /** A new batch comes every few months, so its number is written instead of chosen from a list. */
@@ -239,7 +216,7 @@ function Guest({ who, me, onDone }: { who: Member; me: Member; onDone: () => Pro
 }
 
 /** One line per person. It unfolds into what can be changed about them. */
-function Someone({ who, me, onDone }: { who: Member; me: Member; onDone: () => Promise<void> }) {
+function Someone({ who, me, all, onDone }: { who: Member; me: Member; all: readonly Member[]; onDone: () => Promise<void> }) {
   const { t } = useLanguage()
   const m = t.door
   const [open, setOpen] = useState(false)
@@ -314,11 +291,20 @@ function Someone({ who, me, onDone }: { who: Member; me: Member; onDone: () => P
               {m.may}: {m.roles[who.role]}. {who.id === me.id ? m.ownRole : m.adminsOnly}
             </p>
           )}
+          {who.role === 'reviewer' && <LooksAfter who={who} me={me} onDone={onDone} />}
+          <TheirCheckmarks who={who} me={me} onDone={onDone} />
+          <History who={who} all={all} />
           <Trouble problem={problem} />
         </div>
       </div>
     </li>
   )
+}
+
+/** A request, with the work it is about. */
+function Request({ who, discipline, onDone }: { who: Member; discipline: string; onDone: () => Promise<void> }) {
+  const [works] = useWall(who.id)
+  return <Asking who={who} discipline={discipline} works={works} onDone={onDone} />
 }
 
 function Preview({ who }: { who: Member }) {
@@ -375,13 +361,23 @@ function House({ me }: { me: Member }) {
   const seen = all?.find((p) => p.id === params.get('look'))
   if (seen) return <Preview who={seen} />
   const waiting = all?.filter((p) => p.status === 'waiting') ?? []
+  // What someone may do can change while this page is open.
+  const now = all?.find((p) => p.id === me.id) ?? me
+  const requests = (all ?? [])
+    .filter((who) => who.status === 'approved')
+    .flatMap((who) =>
+      who.requests
+        .filter((r) => r.state === 'asked' && who.disciplines.includes(r.discipline) && mayDecide(now, who, r.discipline))
+        .map((r) => ({ who, discipline: r.discipline })),
+    )
   return (
     <section className="hall">
       <header>
         <Rise as="h1">{m.title}</Rise>
         {all && (
           <p className="lead up" ref={arrive} role="status">
-            {waiting.length ? m.waiting(waiting.length) : m.nobody}
+            {waiting.length || !requests.length ? (waiting.length ? m.waiting(waiting.length) : m.nobody) : ''}
+            {requests.length > 0 && <a href="#asking">{m.asking(requests.length)}</a>}
           </p>
         )}
         {late && (
@@ -392,8 +388,18 @@ function House({ me }: { me: Member }) {
         <Trouble problem={problem} />
       </header>
       {waiting.map((who) => (
-        <Guest key={who.id} who={who} me={me} onDone={load} />
+        <Guest key={who.id} who={who} me={now} onDone={load} />
       ))}
+      {requests.length > 0 && (
+        <div className="folk" id="asking">
+          <div className="top">
+            <Rise as="h2">{m.askingTitle}</Rise>
+          </div>
+          {requests.map(({ who, discipline }) => (
+            <Request key={`${who.id} ${discipline}`} who={who} discipline={discipline} onDone={load} />
+          ))}
+        </div>
+      )}
       {all && (
         <div className="folk">
           <div className="top">
@@ -403,7 +409,7 @@ function House({ me }: { me: Member }) {
           {found.length ? (
             <ul>
               {found.map((who) => (
-                <Someone key={who.id} who={who} me={me} onDone={load} />
+                <Someone key={who.id} who={who} me={now} all={all} onDone={load} />
               ))}
             </ul>
           ) : (

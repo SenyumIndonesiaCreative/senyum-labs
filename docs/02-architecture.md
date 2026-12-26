@@ -76,6 +76,14 @@ To try it on a computer (this needs Docker), run `npx supabase start` and put it
 - The address comes from `cf-connecting-ip`, which Cloudflare writes. The start of `x-forwarded-for` is whatever the browser claims, so never trust it.
 - `app/house/smiles.ts` asks with a plain `fetch`, so a visitor doesn't download the client that people with an account use. Smiles never build the site again, and aren't in `house.json`.
 
+## Checkmarks
+
+- `checkmarks` has one row for each checkmark, and visitors may read it. `checkmark_requests` has the latest question and answer for each discipline, only for that person and for reviewers and admins. `looks_after` says where a reviewer may decide. Nobody writes into them directly: the site calls `ask_checkmark`, `answer_checkmark`, `take_checkmark` and `set_looks_after`.
+- Every step is also a line in `events`, with who did it. Only reviewers and admins can read those, so the person sees the reason but not the name.
+- Whoever stops being a reviewer looks after nothing, also when they become one again.
+- The names of disciplines have no foreign key in these tables, because `backup/restore.sh` empties the list of disciplines before it puts a backup back.
+- `scripts/house.ts` reads them while the site is built, so a checkmark shows after 2 to 3 minutes, like everything else.
+
 ## From the database to the site
 
 Visitors never wait for the database. Pages are built ahead with everyone in them:

@@ -8,6 +8,7 @@ import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
 import { arrive, isAwake } from '~/lib/arrive'
 import type { Portrait } from '~/lib/media'
+import { Tick } from './icons'
 import { cardPitch, standing } from './portrait'
 
 /**
@@ -19,12 +20,14 @@ export function Frame({
   portrait,
   name,
   disciplines,
+  checkmarks = [],
   batch,
   children,
 }: {
   portrait?: Portrait
   name: string
   disciplines: string[]
+  checkmarks?: string[]
   batch?: Person['batch'] | null
   children?: ReactNode
 }) {
@@ -94,15 +97,20 @@ export function Frame({
       {children}
       <div className="meta" ref={words}>
         {disciplines.length > 0 && (
-          <p className="does">
-            {does.first.map((d) => shortName(d, lang)).join(', ')}
+          <ul className="does">
+            {does.first.map((d) => (
+              <li key={d}>
+                {shortName(d, lang)}
+                {checkmarks.includes(d) && <Tick />}
+              </li>
+            ))}
             {does.more > 0 && (
-              <>
+              <li>
                 <span aria-hidden="true">+{does.more}</span>
                 <span className="vh">{t.people.more(does.more)}</span>
-              </>
+              </li>
             )}
-          </p>
+          </ul>
         )}
         {name && <h3>{name}</h3>}
         {batch && (

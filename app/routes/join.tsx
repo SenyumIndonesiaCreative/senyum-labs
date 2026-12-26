@@ -5,6 +5,7 @@ import { Choices } from '~/components/choices'
 import { Frame } from '~/components/frame'
 import { HereLink } from '~/components/here-link'
 import { LineField } from '~/components/line-field'
+import { MyCheckmarks } from '~/components/my-checkmarks'
 import { MyWork } from '~/components/my-work'
 import { Portfolio } from '~/components/portfolio'
 import { Mover, PortraitTools } from '~/components/portrait-maker'
@@ -377,6 +378,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
           portrait={portrait}
           name={words.name?.trim() ?? ''}
           disciplines={words.disciplines}
+          checkmarks={me.checkmarks}
           batch={me.status === 'approved' ? me.batch : null}
         >
           {open && <Mover room={dark} />}
@@ -467,6 +469,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
       </div>
     </section>
     {!writing && <MyWork me={me} my={my} done={done && [t.work.done[done], isOpen && (done === 'withdrawn' || done === 'deleted') && t.work.done.leaves].filter(Boolean).join(' ')} />}
+    {me.status === 'approved' && my.works && <MyCheckmarks me={me} setMe={setMe} works={my.works} />}
     </>
   )
 }

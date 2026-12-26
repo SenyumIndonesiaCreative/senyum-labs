@@ -33,6 +33,18 @@ export interface Member {
   lang: Lang
   /** What to change, from whoever sent the page back. */
   note: string | null
+  /** The disciplines with a checkmark, which visitors see. */
+  checkmarks: string[]
+  /** The latest question for each discipline, and its answer. Only for them and for the house. */
+  requests: CheckmarkRequest[]
+  /** Where a reviewer may give checkmarks. Empty for admins, who look after everything. */
+  looksAfter: string[]
+}
+export interface CheckmarkRequest {
+  discipline: string
+  state: 'asked' | 'given' | 'not yet' | 'taken back'
+  /** From whoever looked. Nobody is told who that was, except reviewers and admins, in the history. */
+  note: string | null
 }
 /** What people write themselves. */
 export type Words = Pick<Member, 'username' | 'name' | 'intro' | 'introLang' | 'disciplines'>
@@ -58,6 +70,8 @@ export type Problem =
   | 'too_long'
   | 'too_many'
   | 'not_approved'
+  | 'work_missing'
+  | 'not_yours'
   | 'away'
   | 'unknown'
 
@@ -88,6 +102,8 @@ const named = new Set<string>([
   'too_long',
   'too_many',
   'not_approved',
+  'work_missing',
+  'not_yours',
 ] satisfies Problem[])
 
 export function check(error: PostgrestError | { message: string } | null) {
@@ -106,11 +122,14 @@ export const house = () =>
     auth: { storageKey: SESSION, detectSessionInUrl: false },
   }))
 
-const EVERYTHING = '*, members(*)'
-type Row = Database['public']['Tables']['profiles']['Row'] & {
-  members: Database['public']['Tables']['members']['Row'] | null
+const EVERYTHING = '*, members(*, looks_after(discipline)), checkmarks(discipline), checkmark_requests(*)'
+type Tables = Database['public']['Tables']
+type Row = Tables['profiles']['Row'] & {
+  members: (Tables['members']['Row'] & { looks_after: { discipline: string }[] }) | null
+  checkmarks: { discipline: string }[]
+  checkmark_requests: Tables['checkmark_requests']['Row'][]
 }
-const read = ({ members: m, ...p }: Row): Member => ({
+const read = ({ members: m, checkmarks, checkmark_requests: requests, ...p }: Row): Member => ({
   id: p.id,
   username: p.username,
   name: p.name,
@@ -123,6 +142,13 @@ const read = ({ members: m, ...p }: Row): Member => ({
   role: (m?.role ?? 'contributor') as Role,
   lang: (m?.lang ?? 'en') as Lang,
   note: m?.note ?? null,
+  checkmarks: checkmarks.map((c) => c.discipline),
+  requests: requests.map((r) => ({
+    discipline: r.discipline,
+    state: r.state as CheckmarkRequest['state'],
+    note: r.note,
+  })),
+  looksAfter: m?.looks_after.map((l) => l.discipline) ?? [],
 })
 
 export async function member(id: string): Promise<Member> {
@@ -136,6 +162,32 @@ export async function everyone(): Promise<Member[]> {
   const { data, error } = await house().from('profiles').select(EVERYTHING).order('id')
   check(error)
   return (data as Row[]).map(read)
+}
+
+/** Whether someone may decide about a checkmark. The database asks the same. */
+export const mayDecide = (me: Member, who: Member, discipline: string) =>
+  me.role === 'admin' || (me.role === 'reviewer' && who.id !== me.id && me.looksAfter.includes(discipline))
+
+/** One line of what was decided about someone. */
+export interface Happened {
+  id: number
+  at: string
+  what: string
+  discipline: string | null
+  detail: string | null
+  /** Whoever did it. Nobody, when their account is gone. */
+  actor: string | null
+}
+/** What happened to one person, the newest first. Only reviewers and admins get an answer. */
+export async function historyOf(person: string): Promise<Happened[]> {
+  const { data, error } = await house()
+    .from('events')
+    .select('id, at, what, discipline, detail, actor')
+    .eq('person', person)
+    .order('id', { ascending: false })
+    .limit(200)
+  check(error)
+  return data!
 }
 
 export async function save(id: string, words: Partial<Words> & { portrait?: string }): Promise<Member> {
@@ -230,12 +282,11 @@ export async function deleteAccount(id: string) {
 
 // ---------- As the pages show them ----------
 
-/** Nobody has a checkmark before Phase 6. */
 export const asPerson = (m: Member, portrait: Portrait): PageOwner => ({
   username: m.username ?? '',
   name: m.name ?? '',
   intro: m.intro ?? '',
   introLang: m.introLang,
-  disciplines: m.disciplines.map((id) => ({ id, verified: false })),
+  disciplines: m.disciplines.map((id) => ({ id, verified: m.checkmarks.includes(id) })),
   portrait,
 })
