@@ -42,8 +42,11 @@ const ONE_ROW = 680
 const LOWEST = 300
 /** This much from the top and the bottom goes the "pop-out" button, and the whole second row. Play and the time stay. */
 const CUT = 160
-/** The "pop-out" button in the top right corner opens the file in Google Drive. It ends this far from both edges. */
-const POP_OUT = 56
+/**
+ * The "pop-out" button in the top right corner opens the file in Google Drive. It ends 56 px from the right
+ * and 52 px from the top. What covers it has a round corner, so it is a little larger.
+ */
+const POP_OUT = 64
 
 export const drive: MediaProvider = {
   id: 'google-drive',
