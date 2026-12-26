@@ -1885,6 +1885,7 @@ html.held {
   container-type: size;
   height: 100%;
   aspect-ratio: var(--stage);
+  --bar: 0px;
   max-width: 58vw;
   touch-action: none;
   user-select: none;
@@ -1926,24 +1927,114 @@ html.held {
 .big-pic.melt .shot {
   visibility: hidden;
 }
+/* A dark drop of glass on the picture, light enough to see the picture through it. */
 .play {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: max-content;
-  height: 60px;
-  padding: 0 30px 0 24px;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgb(20 20 18/0.42);
+  -webkit-backdrop-filter: blur(16px) brightness(0.78) saturate(1.3);
+  backdrop-filter: blur(16px) brightness(0.78) saturate(1.3);
   animation: pop 0.8s 0.3s var(--spring) backwards;
+  transition:
+    scale 0.7s var(--spring),
+    translate 0.7s var(--ease),
+    background-color 0.5s,
+    var(--ring);
 }
-/* On a very narrow picture, the sign says enough. */
-@container (max-width: 230px) {
-  .play {
-    gap: 0;
-    padding: 0 21px;
-    font-size: 0;
+/* A finger may land a little beside it. */
+.play::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 99px;
+}
+.play .rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-opacity: 0.38;
+  rotate: -90deg;
+}
+.play .run {
+  stroke-opacity: 1;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 1.05;
+  transition:
+    stroke-dashoffset 0.9s var(--ease),
+    stroke 0.5s;
+}
+.play .rim + svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: transform 0.7s var(--spring);
+}
+.play.reads .rim + svg {
+  fill: none;
+}
+.play:focus-visible {
+  outline-color: #fff;
+}
+.play:focus-visible .run {
+  stroke-dashoffset: 0;
+}
+@media (hover: hover) {
+  .play:hover {
+    scale: 1.08;
+    background: rgb(20 20 18/0.54);
+  }
+  .play:hover .run {
+    stroke-dashoffset: 0;
+  }
+  .play:hover .ring + svg {
+    transform: scale(1.1);
   }
 }
-.play svg,
+.play:active {
+  scale: 0.92;
+}
+.play:active .run {
+  stroke: var(--sun);
+  stroke-dashoffset: 0;
+}
+/* The player is on its way. */
+.plays .play .rim {
+  animation: around 1.1s linear infinite;
+}
+.plays .play .run {
+  stroke: var(--sun);
+  stroke-dashoffset: 0.72;
+}
+.plays .play .rim + svg {
+  transform: scale(0.82);
+}
+@keyframes around {
+  to {
+    rotate: 270deg;
+  }
+}
+@container (max-width: 230px) {
+  .play {
+    width: 64px;
+    height: 64px;
+  }
+}
 .moves-too svg {
   width: 18px;
   height: 18px;
@@ -1960,7 +2051,6 @@ html.held {
 }
 /* What plays keeps its own shape too. On phones, the bar above it holds the buttons. */
 .player {
-  --bar: 0px;
   position: absolute;
   inset: var(--bar) 0 0;
   margin: auto;
@@ -1969,7 +2059,11 @@ html.held {
   border-radius: var(--corner);
   overflow: hidden;
   background: var(--ink);
-  animation: comein 0.7s;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.ready .player {
+  opacity: 1;
 }
 .player iframe {
   display: block;
@@ -1986,12 +2080,20 @@ html.held {
   touch-action: manipulation;
 }
 .big-pic.plays .shot {
+  top: var(--bar);
+  width: min(100cqw, (100cqh - var(--bar)) * var(--ratio));
+}
+.big-pic.ready .shot {
   opacity: 0;
-  transition: opacity 0.5s;
+  visibility: hidden;
+  transition:
+    opacity 0.5s 0.4s,
+    visibility 0s 0.9s;
 }
 /* The whole screen, for as long as someone likes. */
 .big-pic.wide {
   --corner: 0px;
+  --bar: 0px;
   position: fixed;
   inset: 0;
   z-index: 4;
@@ -2004,7 +2106,6 @@ html.held {
   transition: none;
 }
 .wide .player {
-  --bar: 0px;
   width: 100%;
   height: 100%;
   background: #000;
@@ -2144,9 +2245,6 @@ html.held {
   background: linear-gradient(transparent, var(--paper));
   pointer-events: none;
 }
-.tale .word {
-  margin-top: 18px;
-}
 .turns {
   margin-left: auto;
   display: flex;
@@ -2242,9 +2340,6 @@ html.held {
   top: 22px;
   background: var(--paper);
 }
-.above {
-  display: none;
-}
 .widen {
   position: absolute;
   z-index: 2;
@@ -2316,11 +2411,11 @@ html.held {
   opacity: 1;
 }
 /* On one's own post there is nothing to press. */
-.give.own {
+.give.kept {
   animation: rise 0.9s var(--ease);
 }
-.give.own .mouth,
-.give.own .eye {
+.give.kept .mouth,
+.give.kept .eye {
   fill-opacity: 1;
 }
 /* A word from the smile when something didn't work. */
@@ -2688,26 +2783,18 @@ html.held {
     --corner: 27px;
   }
   .big-pic.plays {
+    --bar: 60px;
     height: min(60px + (100vw - 40px) / var(--shape), 74svh);
   }
   .big-pic.wide {
     height: 100%;
+    --bar: 0px;
     --corner: 0px;
   }
-  .player {
-    --bar: 60px;
-  }
-  .above {
-    position: absolute;
-    left: 24px;
-    top: 22px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    animation: comein 0.7s 0.2s backwards;
-  }
-  .big-pic.plays + .tale .word {
-    display: none;
+  /* The two buttons stand at the ends of a bar above what plays, so that nothing covers it. */
+  .leaf > .widen {
+    right: auto;
+    left: 22px;
   }
   .tale {
     padding: 6px 12px 4px;

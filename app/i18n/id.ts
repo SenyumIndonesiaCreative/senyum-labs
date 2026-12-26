@@ -98,7 +98,6 @@ export const id: Messages = {
     previousPicture: 'Gambar sebelumnya',
     ofFiles: (n, of) => `${n} dari ${of}`,
     play: { video: 'Putar videonya', audio: 'Dengarkan', other: 'Lihat isinya' },
-    inDrive: { video: 'Tonton di Google Drive', audio: 'Dengarkan di Google Drive', other: 'Buka di Google Drive' },
   },
   footer: {
     line: 'Selalu ada tempat untuk satu garis lagi.',

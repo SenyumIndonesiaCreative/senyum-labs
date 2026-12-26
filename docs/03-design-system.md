@@ -48,11 +48,12 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 ## The portfolio
 
 - The page is about one person's work: their portrait, their words, their posts. No recommendations.
+- The lines bring the portrait in and then clear up into the photo itself, so visitors see the face clearly (DPT, 2026-12-26). The lines go on behind and around the person. The cards on the people page stay drawn in lines.
 - Every post fits on one desktop screen when there are up to about a dozen. After that the page grows.
 - No text on posts. Pointing shows only the client and what it was made with. On a touch screen, holding does the same.
 - Opening a post shows its story in a window with an address of its own.
 - The wall crops every picture to its frame. The window shows it whole, with its own rounded corners, and one picture melts into the next.
-- A video or a sound has a small play sign on the wall. In the window it waits behind a button, with a link to Google Drive in the words. It plays in its own shape, and one button gives it the whole screen.
+- A video or a sound has a small play sign on the wall. In the window it waits behind one round drop of dark glass, without words. A thin line runs around it when someone points at it, and keeps running while the player is on its way. It plays in its own shape, and one button gives it the whole screen. Nothing links to Google Drive there.
 - One photo followed by one video, sound or PDF is a cover: they count as one, on the wall and in the window.
 - Google often gives a video a black picture. Nobody sees a black square: the site takes a better picture from the video itself (`scripts/stills.ts`). Until it is there, quiet contour lines on paper take its place, always the same ones for the same file (`app/lib/media/cover.ts`).
 - The filters on the people page stay on one line from 821 px up. With more than five disciplines they use the short names from the cards, and the row scrolls when it is still too long.

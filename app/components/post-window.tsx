@@ -11,7 +11,7 @@ import {
 import { disciplineName } from '~/data/disciplines'
 import type { PageOwner, Post } from '~/data/types'
 import { pictureState, type Rect } from '~/garis/engine'
-import { calm, clamp, isLive, lerp, span, type Scene } from '~/garis/stage'
+import { calm, clamp, isDrawing, lerp, span, type Scene } from '~/garis/stage'
 import { useScene } from '~/garis/use-scene'
 import { useLanguage } from '~/i18n'
 import { carry, layerOf, spotOf, type Spot } from '~/lib/carry'
@@ -235,7 +235,17 @@ function Place({ at, of }: { at: number; of: number }) {
 }
 
 /** One picture, whole and with its own corners. A video, a sound or a PDF waits behind a button. */
-function Still({ frame: { file, cover }, alt, onPlay }: { frame: Frame; alt: string; onPlay: () => void }) {
+function Still({
+  frame: { file, cover },
+  alt,
+  playing,
+  onPlay,
+}: {
+  frame: Frame
+  alt: string
+  playing: boolean
+  onPlay: () => void
+}) {
   const { t } = useLanguage()
   const [ratio, setRatio] = useState(() => ratioOf(cover))
   return (
@@ -261,35 +271,54 @@ function Still({ frame: { file, cover }, alt, onPlay }: { frame: Frame; alt: str
         }
       />
       {opens(file) && (
-        <button type="button" className="pill play" onClick={onPlay}>
-          <Sign of="play" />
-          {t.post.play[file.type as 'video']}
+        <button
+          type="button"
+          className={file.type === 'other' ? 'play reads' : 'play'}
+          aria-label={t.post.play[file.type as 'video']}
+          tabIndex={playing ? -1 : undefined}
+          onClick={onPlay}
+        >
+          {/* One line runs around it: once when it is pointed at, and on and on while the player is on its way. */}
+          <svg className="rim" viewBox="0 0 76 76" aria-hidden="true" focusable="false">
+            <circle cx="38" cy="38" r="36.5" />
+            <circle className="run" cx="38" cy="38" r="36.5" pathLength="1" />
+          </svg>
+          <Sign of={file.type === 'other' ? 'page' : 'play'} />
         </button>
       )}
     </div>
   )
 }
 
-/** The media host's own player. In a small place it is laid out larger and drawn smaller, so that all of it stays in sight. */
-function Player({ media }: { media: MediaRef }) {
+/** The media host's own player. In a small place it is laid out larger and drawn smaller, so that its buttons fit. */
+function Player({ media, wide, onReady }: { media: MediaRef; wide: boolean; onReady: () => void }) {
   const { t } = useLanguage()
   const place = useRef<HTMLDivElement>(null)
+  const ready = useRef(onReady)
+  ready.current = onReady
+  useEffect(() => {
+    // Whatever happens to it, the picture never waits in front of it for long.
+    const enough = setTimeout(() => ready.current(), 6000)
+    return () => clearTimeout(enough)
+  }, [])
+  // The whole screen shows every button. So does a video whose shape is a guess: cutting could cost some of its picture.
+  const trim = media.type === 'video' && !wide && !!shapeOf(media)
   useLayoutEffect(() => {
     const el = place.current!
     const finger = matchMedia('(pointer: coarse)')
     const fit = () => {
-      const { clientWidth: w, clientHeight: h } = el
-      if (!w || !h) return
-      const wide = providerFor(media).playerWidth(w, h, finger.matches)
-      el.style.setProperty('--wide', `${wide}px`)
-      el.style.setProperty('--tall', `${Math.round((wide * h) / w)}px`)
-      el.style.setProperty('--fit', String(w / wide))
+      const { clientWidth: width, clientHeight: height } = el
+      if (!width || !height) return
+      const size = providerFor(media).playerSize({ width, height }, finger.matches, trim)
+      el.style.setProperty('--wide', `${size.width}px`)
+      el.style.setProperty('--tall', `${size.height}px`)
+      el.style.setProperty('--fit', String(width / size.width))
     }
     fit()
     const size = new ResizeObserver(fit)
     size.observe(el)
     return () => size.disconnect()
-  }, [media])
+  }, [media, trim])
   return (
     <div className="player" ref={place}>
       <iframe
@@ -297,6 +326,7 @@ function Player({ media }: { media: MediaRef }) {
         title={t.post.play[media.type as 'video']}
         allow="autoplay; fullscreen"
         allowFullScreen
+        onLoad={onReady}
       />
     </div>
   )
@@ -320,6 +350,8 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   const [told, setTold] = useState(post)
   const [pictured, setPictured] = useState(shot)
   const [playing, setPlaying] = useState('')
+  // What plays comes in once it is there. Until then, the picture stays.
+  const [ready, setReady] = useState(false)
   const { wide, widen, shrink } = useWide(frame)
 
   useScene(canvas, () => meltScene(frame, melt), 1.6e6)
@@ -378,7 +410,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     showing.current = shot
     setPlaying('')
     shrink()
-    const cut = calm.matches || !isLive()
+    const cut = calm.matches || !isDrawing()
     if (!cut) melt.current = { from: frameOf(before).cover, to: frameOf(shot).cover, f: 0 }
     let gone = false
     const next = new Image()
@@ -388,7 +420,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     // Swap the sharp picture only once the drawing covers it.
     const swap = () => {
       if (gone) return
-      if (melt.current && melt.current.f < 0.1) setTimeout(swap, 40)
+      if (isDrawing() && melt.current && melt.current.f < 0.1) setTimeout(swap, 40)
       else setPictured(shot)
     }
     void next
@@ -491,14 +523,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
 
   const kit = [...told.gear, ...told.software].join(', ')
   const plays = playing === key
-  const outside = post.media.find(opens)
   const { file: current, cover } = frameOf(shot)
-  const inDrive = told.id === post.id ? (opens(current) ? current : outside) : undefined
-  const driveLink = inDrive && (
-    <a className="word" href={providerFor(inDrive).externalUrl(inDrive)} target="_blank" rel="noreferrer">
-      {t.post.inDrive[inDrive.type as 'video']}
-    </a>
-  )
   return (
     <dialog
       className="post"
@@ -515,7 +540,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
       <div className="veil" onClick={onClose} />
       <div className="leaf">
         <div
-          className={['big-pic', plays && 'plays', plays && wide && 'wide'].filter(Boolean).join(' ')}
+          className={['big-pic', plays && 'plays', plays && ready && 'ready', plays && wide && 'wide'].filter(Boolean).join(' ')}
           ref={frame}
           style={{ '--shape': ratioOf(plays ? current : cover) } as CSSProperties}
         >
@@ -530,12 +555,16 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             ]
               .filter(Boolean)
               .join(', ')}
-            onPlay={() => setPlaying(key)}
+            playing={plays}
+            onPlay={() => {
+              setReady(false)
+              setPlaying(key)
+            }}
           />
           <canvas ref={canvas} aria-hidden="true" />
           {plays && (
             // Only Google Drive itself can show these. It comes in when someone asks for it, never before.
-            <Player media={current} />
+            <Player media={current} wide={wide} onReady={() => setReady(true)} />
           )}
           {plays && wide && (
             <button type="button" className="orb widen" aria-label={t.post.small} autoFocus onClick={shrink}>
@@ -574,7 +603,6 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
                 )}
               </dl>
             )}
-            {driveLink}
           </div>
           <div className="foothold">
             {preview ? action : <Smiles post={told} />}
@@ -601,8 +629,6 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             )}
           </div>
         </div>
-        {/* On phones the words may be out of sight while something plays, so the link moves above it. */}
-        {plays && <div className="above">{driveLink}</div>}
         {plays && !wide && (
           <button
             type="button"

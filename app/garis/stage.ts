@@ -2,7 +2,7 @@
  * One drawing loop for the whole site. Canvases join when their component
  * appears, and only those on screen are drawn.
  */
-import { awaitsFace, draw, flush, prepare, type Drawing } from './engine'
+import { awaitsFace, draw, flush, prepare, renew, type Drawing } from './engine'
 import { clamp, lerp, span } from './maths'
 
 export { clamp, lerp, span }
@@ -275,9 +275,11 @@ let observer: IntersectionObserver | undefined
 let sizes: ResizeObserver | undefined
 const byElement = new WeakMap<Element, Entry>()
 
+const canTry = () => typeof WebGLRenderingContext !== 'undefined'
+
 /** Gets the drawing ready. Settles when it can draw, or when it is clear that it can't. */
 export function start(): Promise<void> {
-  return (started ??= isLive() ? begin() : Promise.resolve())
+  return (started ??= canTry() ? begin() : Promise.resolve())
 }
 
 /** Waits a moment for the first portrait, so the page doesn't open on empty lines. */
@@ -290,15 +292,57 @@ async function firstFace() {
   while (ready && awaitsFace() && performance.now() < until) await pause()
 }
 
-function begin(): Promise<void> {
-  const giveUp = () => {
-    ready = false
-    cancelAnimationFrame(frame)
-    frame = 0
-    // Without this class the pages show plain pictures and all of their text.
-    document.documentElement.classList.remove('live')
-    watchers.forEach((tell) => tell())
+/** Without this class the pages show plain pictures and all of their text. */
+function setLive(live: boolean) {
+  if (live === isLive()) return
+  document.documentElement.classList.toggle('live', live)
+  watchers.forEach((tell) => tell())
+}
+
+/** How often it tries to get the graphics card back before the pages turn plain. */
+const TRIES = 4
+let tries = 0
+/** Which attempt this is. When another one starts, the older one stops. */
+let attempt = 0
+let retry: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * A phone takes the graphics card away whenever it likes, most of all while another
+ * app is in front. The drawings stay as they are for that moment, and go on afterwards.
+ */
+function lost() {
+  ready = false
+  cancelAnimationFrame(frame)
+  frame = tries = 0
+  attempt++
+  clearTimeout(retry)
+  retry = setTimeout(again, 60)
+}
+
+/** The opening is a tall scroll with drawings and a short page without. That can't change under someone's hands. */
+const mayTurnLive = () => isLive() || scrollY < 10 || !document.querySelector('.story')
+
+/** Starts over. In the background nobody would see it, and the device would refuse. */
+async function again() {
+  clearTimeout(retry)
+  if (ready || document.hidden) return
+  const mine = ++attempt
+  try {
+    prepare(lost)
+  } catch {
+    if (++tries < TRIES) retry = setTimeout(again, 500 * tries)
+    else setLive(false)
+    return
   }
+  await renew()
+  if (mine !== attempt || !mayTurnLive()) return
+  ready = true
+  setLive(true)
+  entries.forEach((e) => e.refresh())
+  run()
+}
+
+function begin(): Promise<void> {
   observer = new IntersectionObserver(
     (changes) => {
       for (const c of changes) {
@@ -320,22 +364,30 @@ function begin(): Promise<void> {
   })
   addEventListener('pointermove', follow, { passive: true })
   addEventListener('resize', () => entries.forEach((e) => e.refresh()))
+  document.addEventListener('visibilitychange', () => {
+    tries = 0
+    void again()
+  })
   try {
-    prepare(giveUp)
+    prepare(lost)
   } catch {
-    giveUp()
+    setLive(false)
     return Promise.resolve()
   }
+  if (!mayTurnLive()) return Promise.resolve()
   ready = true
+  setLive(true)
   run()
   return firstFace()
 }
 
 /** Can this page draw at all? False once drawing failed, so components can use plain pictures. */
 export const isLive = () => document.documentElement.classList.contains('live')
+/** Is it drawing right now? Not while the device has taken the graphics card away for a moment. */
+export const isDrawing = () => ready
 
 const watchers = new Set<() => void>()
-/** Calls back when drawing stops working. */
+/** Calls back when drawing stops working, and when it works again. */
 export function onLiveChange(tell: () => void): () => void {
   watchers.add(tell)
   return () => void watchers.delete(tell)
@@ -343,7 +395,7 @@ export function onLiveChange(tell: () => void): () => void {
 
 /** Puts a scene on a canvas. `most` limits its canvas pixels. Returns how to take it off again. */
 export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () => void {
-  if (!isLive()) return () => {}
+  if (!canTry()) return () => {}
   void start()
   const entry: Entry = {
     canvas,
@@ -375,12 +427,20 @@ export function show(canvas: HTMLCanvasElement, scene: Scene, most = 2.6e6): () 
       return hand.dots.map((d) => [d[0] - entry.left, d[1] - entry.top, d[2], d[3]])
     },
   }
+  // The visible canvas can be emptied in the same way, and would come back black.
+  const wiped = () => {
+    entry.context.fillStyle = '#f4f4f1'
+    entry.context.fillRect(0, 0, canvas.width, canvas.height)
+    entry.stale = true
+  }
+  canvas.addEventListener('contextrestored', wiped)
   entries.add(entry)
   byElement.set(canvas, entry)
   observer!.observe(canvas)
   sizes!.observe(canvas)
   run()
   return () => {
+    canvas.removeEventListener('contextrestored', wiped)
     entries.delete(entry)
     observer!.unobserve(canvas)
     sizes!.unobserve(canvas)
