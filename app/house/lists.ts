@@ -19,7 +19,7 @@ export type Kind = (typeof KINDS)[number]
 /** One spelling of a name, as it is on the wall. */
 export interface Spelling {
   name: string
-  /** Whether people are offered it while they write. Clients never are. */
+  /** Whether people are offered it while they write. */
   suggested: boolean
   /** Only published posts. Nobody is told about someone else's drafts. */
   posts: string[]

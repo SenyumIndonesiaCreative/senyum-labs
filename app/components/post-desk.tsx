@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { disciplineName, onOffer } from '~/data/disciplines'
 import type { Lang, PageOwner, Post } from '~/data/types'
 import { ask, problemOf, type Member, type Problem } from '~/house'
-import { asPost, commonKit, lacks, MOST_FILES, type Work } from '~/house/posts'
+import { asPost, commonNames, lacks, MOST_FILES, type Work } from '~/house/posts'
 import { blank, usePost, type Attached, type Paste, type PostDraft } from '~/house/use-post'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
@@ -11,6 +11,7 @@ import { drive, framesOf, isDark, opens, whenLooked } from '~/lib/media'
 import { useOrder } from '~/lib/use-order'
 import { Chips } from './chips'
 import { Choices } from './choices'
+import { ClientField } from './client-field'
 import { Sign } from './icons'
 import { KitField } from './kit-field'
 import { LineField } from './line-field'
@@ -233,8 +234,8 @@ export function PostDesk({
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Problem>()
   const [asked, setAsked] = useState<'delete' | 'leave'>()
-  const [common, setCommon] = useState<Awaited<ReturnType<typeof commonKit>>>({ gear: [], software: [] })
-  useEffect(() => void commonKit().then(setCommon, () => {}), [])
+  const [common, setCommon] = useState<Awaited<ReturnType<typeof commonNames>>>({ gear: [], software: [], client: [] })
+  useEffect(() => void commonNames().then(setCommon, () => {}), [])
 
   const up = !!work?.published
   const lack = lacks(draft.work)
@@ -331,7 +332,13 @@ export function PostDesk({
           common={common.software}
           onChange={(software) => write({ software })}
         />
-        <LineField label={m.client} hint={m.clientHint} value={words.client} max={80} onChange={(client) => write({ client })} />
+        <ClientField
+          label={m.client}
+          hint={m.clientHint}
+          value={words.client}
+          common={common.client}
+          onChange={(client) => write({ client })}
+        />
         <LineField
           label={m.story}
           hint={m.storyHint}

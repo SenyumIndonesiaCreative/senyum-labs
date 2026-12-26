@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(93);
+select plan(107);
 
 -- ---------- A small house ----------
 
@@ -152,7 +152,6 @@ select lives_ok($$select join_names('software', '{Lightroom,lightroom}', 'Adobe 
 select is((tests.post(2)).software, '{Adobe Lightroom}', 'for everyone');
 
 select is((select string_agg(name, ',') from common_kit() where kind = 'gear'), 'Sony A7IV,Tripod', 'names are suggested');
-select throws_ok($$select suggest_names('client', '{Kopi Kita}', false)$$, 'P0001', 'not_now', 'clients never are');
 select throws_ok($$select suggest_names('gear', '{Secret camera}', false)$$, 'P0001', 'not_now', 'and a draft stays secret');
 select lives_ok($$select suggest_names('gear', '{Tripod}', false)$$, 'reviewers can hush a name');
 select throws_ok($$select suggest_names('gear', '{Tripod}', false)$$, 'P0001', 'not_now', 'only once');
@@ -162,13 +161,52 @@ select is((tests.post(1)).gear, '{Tripod,Sony A7IV}', 'posts keep it');
 select lives_ok($$select suggest_names('gear', '{Tripod}', true)$$, 'and it can come back');
 select throws_ok($$select suggest_names('gear', '{Tripod}', true)$$, 'P0001', 'not_now', 'also only once');
 
+-- Clients are suggested too, but nobody hears about one that visitors can't see.
+reset role;
+update posts set client = 'Secret client' where id = (tests.post(3)).id;
+select tests.become('kira');
+select results_eq($$select name from common_kit() where kind = 'client'$$, $$values ('Kopi Kita')$$, 'a client is suggested, without anything from a draft');
+select tests.become('huda');
+select is((select client from posts where id = (tests.post(3)).id), 'Secret client', 'which only its author reads');
+reset role;
+update posts set client = 'KOPI KITA' where id = (tests.post(2)).id;
+insert into posts (id, author, address, disciplines, client, gear, status, published_at) values
+  ('00000000-0000-4000-a000-000000000004', tests.who('kira'), 'four', '{sound}', 'Kopi Kita', '{Mic}', 'published', now()),
+  ('00000000-0000-4000-a000-000000000005', tests.who('huda'), 'five', '{sound}', 'Another, Inc.', '{Mic}', 'published', now());
+select tests.become('kira');
+select results_eq($$select name from common_kit() where kind = 'client'$$, $$values ('Kopi Kita'), ('Another, Inc.')$$, 'the most used first, in the spelling that most posts have');
+reset role;
+update posts set hidden = 'The client asked for it.' where id = (tests.post(5)).id;
+select tests.become('kira');
+select results_eq($$select name from common_kit() where kind = 'client'$$, $$values ('Kopi Kita')$$, 'not from a post that an admin hid');
+reset role;
+update posts set hidden = null where id = (tests.post(5)).id;
+update profiles set status = 'offline' where id = tests.who('huda');
+select tests.become('kira');
+select results_eq($$select name from common_kit() where kind = 'client'$$, $$values ('Kopi Kita')$$, 'or from a page that is offline');
+reset role;
+update profiles set status = 'approved' where id = tests.who('huda');
+select tests.become();
+select throws_ok('select * from common_kit()', '42501', null, 'visitors can''t ask for the list');
+select tests.become('kira');
+select throws_ok($$select suggest_names('client', '{Kopi Kita}', false)$$, '42501', 'not_allowed', 'people can''t hush a client');
+select tests.become('reviewer');
+select throws_ok($$select suggest_names('client', '{Secret client}', false)$$, 'P0001', 'not_now', 'reviewers can''t find one in a draft');
+select lives_ok($$select suggest_names('client', '{Kopi Kita}', false)$$, 'but can hush one');
+select results_eq($$select name from common_kit() where kind = 'client'$$, $$values ('Another, Inc.')$$, 'and nobody is offered it, in any spelling');
+select is((tests.post(1)).client, 'Kopi Kita', 'posts keep it');
+select is((select before from tidied where kind = 'client' and what = 'not suggested'), '{Kopi Kita}', 'and it is written down');
+select lives_ok($$select suggest_names('client', '{Kopi Kita}', true)$$, 'it can come back');
+select throws_ok($$select suggest_names('caption', '{Hello}', false)$$, 'P0001', 'not_now', 'and nothing else can be hushed');
+select is((select count(*) from common_kit() where kind = 'client'), 2::bigint, 'so both are offered again');
+
 -- ---------- What is written down ----------
 
 select is((select (kind, what, before, after, actor)::text from tidied where kind = 'gear' and what = 'joined'),
   (row('gear', 'joined', '{"sony a7 iv"}'::text[], '{"Sony A7IV"}'::text[], tests.who('reviewer')))::text, 'the history says what was joined, and by whom');
 select is((select (before, after)::text from tidied where what = 'renamed'),
   (row('{Videography,Videografi}'::text[], '{Film,Film}'::text[]))::text, 'and what was renamed');
-select is((select before from tidied where what = 'not suggested'), '{Tripod}', 'and what was hushed, as it is written');
+select is((select before from tidied where kind = 'gear' and what = 'not suggested'), '{Tripod}', 'and what was hushed, as it is written');
 select throws_ok('delete from tidied', '42501', null, 'reviewers can''t erase it');
 select throws_ok($$update disciplines set name_en = 'x'$$, '42501', null, 'or change the list without leaving a line');
 select tests.become('kira');
