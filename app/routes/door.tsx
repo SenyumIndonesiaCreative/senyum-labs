@@ -24,11 +24,11 @@ import { en } from '~/i18n/en'
 import { useAsk } from '~/house/use-ask'
 import { arrive } from '~/lib/arrive'
 import { isNamed } from '~/lib/directory'
-import { pageMeta } from '~/lib/meta'
+import { innerMeta } from '~/lib/meta'
 import { soft } from '~/lib/motion'
 import { shuffle, visitSeed } from '~/lib/order'
 
-export const meta = () => pageMeta({ title: en.door.title, description: en.door.description, path: '/door' })
+export const meta = () => innerMeta(en.door.title, en.door.description)
 
 type Batch = Person['batch'] | null
 /** A new batch comes every few months, so its number is written instead of chosen from a list. */

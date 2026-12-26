@@ -2,13 +2,14 @@ import { Portfolio } from '~/components/portfolio'
 import { findPerson } from '~/data/people'
 import { pageMeta } from '~/lib/meta'
 import { publishedPosts, titleOf } from '~/lib/portfolio'
+import { inLanguage, languageOf } from '~/lib/ways'
 import type { Route } from './+types/person'
 import NotFound from './not-found'
 
-export const meta = ({ params }: Route.MetaArgs) => {
+export const meta = ({ params, location }: Route.MetaArgs) => {
   const person = findPerson(params.username)
   if (!person) return [{ title: 'Senyum Labs' }]
-  const home = `/people/${person.username}`
+  const home = inLanguage(`/people/${person.username}`, languageOf(location.pathname))
   const post = publishedPosts(person.username).find((p) => p.id === params.post)
   return post
     ? pageMeta({

@@ -233,7 +233,7 @@ function openingScene(
 }
 
 export function Opening() {
-  const { t } = useLanguage()
+  const { t, way } = useLanguage()
   const order = useVisitOrder()
   const story = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -293,7 +293,7 @@ export function Opening() {
             {m.cta}
           </HereLink>
         </div>
-        <Link className="who" ref={who} to={facing ? `/people/${facing.username}` : '/people'} viewTransition>
+        <Link className="who" ref={who} to={way(facing ? `/people/${facing.username}` : '/people')} viewTransition>
           {facing && (
             <>
               {m.now}{' '}

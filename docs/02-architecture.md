@@ -19,7 +19,11 @@
 
 ## Order and language
 
-Pages are built once for everyone, so the visit's shuffled order and the saved language are applied in the browser before the page is shown. A small script in `app/root.tsx` hides only what would jump, and shows it after 2.5 seconds whatever happens. Without JavaScript the built order and English text are shown. English is the base language: `app/i18n/en.ts` defines the text every other language must have.
+Pages are built once for everyone, so the visit's shuffled order and a visitor's own language are applied in the browser before the page is shown. A small script in `app/root.tsx` hides only what would jump, and shows it after 2.5 seconds whatever happens. Without JavaScript the built order and the language of the address are shown. English is the base language: `app/i18n/en.ts` defines the text every other language must have.
+
+Every public page has two addresses: `/people/ayu` in English, as always, and `/id/people/ayu` in Indonesian. Both are built, with their own words for search engines and chats, and each names the other (`hreflang`). `app/lib/ways.ts` knows which address belongs to which language, and links in the code go through `way()` from `useLanguage()`. A visitor's own choice wins over the address, and the address then follows it, so a copied link shows what its sender saw. Without a choice the address decides. Nothing is guessed from the browser or the country. Both addresses are one route (`id?/…`), so a change of language never starts the page again. `/join`, `/door` and `/drive-test` have one address, follow the visitor's language and carry `noindex`.
+
+`scripts/postbuild.mjs` writes `sitemap.xml` once real people are here. A `robots.txt` would do nothing, because on GitHub Pages it only counts at the top of the domain, so Google gets the sitemap's address in Search Console.
 
 ## Speed
 
