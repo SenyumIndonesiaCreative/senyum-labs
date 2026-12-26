@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Links, Meta, Outlet, PrefetchPageLinks, Scripts, ScrollRestoration, useHref, useLocation } from 'react-router'
 import './app.css'
+import { Meaning } from './components/meaning'
 import { SiteFooter } from './components/site-footer'
 import { SiteHeader } from './components/site-header'
 import { isOpen } from '~/data/source'
@@ -157,6 +158,7 @@ export default function App() {
       </main>
       {(!section || section === 'people') && <Ahead />}
       <SiteFooter slim={section === 'people' ? !!name : section === 'join' || section === 'door'} />
+      <Meaning />
     </LanguageProvider>
   )
 }

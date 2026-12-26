@@ -297,6 +297,9 @@ isOneToOne: false
 "delete_post":
 { Args: { "which": string }; Returns: undefined
                            },
+"give_checkmark":
+{ Args: { "in_discipline": string,"whose": string,"words": string }; Returns: undefined
+                           },
 "hide_post":
 { Args: { "which": string,"words": string }; Returns: undefined
                            },

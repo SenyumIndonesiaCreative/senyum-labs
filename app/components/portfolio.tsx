@@ -76,7 +76,7 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
   const label = (id: string) => (
     <>
       {disciplineName(id, lang)}
-      {person.disciplines.some((d) => d.id === id && d.verified) && <Tick />}
+      {person.disciplines.some((d) => d.id === id && d.verified) && <Tick of={id} />}
     </>
   )
 

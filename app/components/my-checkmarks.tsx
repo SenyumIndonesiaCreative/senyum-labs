@@ -50,7 +50,7 @@ export function MyCheckmarks({ me, setMe, works }: { me: Member; setMe: (me: Mem
             <li key={id} className="up" ref={arrive}>
               <h3>
                 {name}
-                {has && <Tick />}
+                {has && <Tick of={id} />}
               </h3>
               <div>
                 {state && <p className="quiet">{state}</p>}

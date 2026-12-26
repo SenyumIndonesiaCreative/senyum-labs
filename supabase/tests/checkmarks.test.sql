@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(66);
+select plan(85);
 
 -- ---------- A small house ----------
 
@@ -54,6 +54,7 @@ select tests.become();
 select throws_ok($$select ask_checkmark('photography')$$, '42501', null, 'visitors can''t ask');
 select throws_ok($$select answer_checkmark(tests.who('kira'), 'photography', true, null)$$, '42501', null, 'or answer');
 select throws_ok($$select take_checkmark(tests.who('kira'), 'photography', 'x')$$, '42501', null, 'or take one back');
+select throws_ok($$select give_checkmark(tests.who('kira'), 'photography', null)$$, '42501', null, 'or give one');
 select throws_ok($$select set_looks_after(tests.who('kira'), '{photography}')$$, '42501', null, 'or choose who looks after what');
 select throws_ok('select * from checkmark_requests', '42501', null, 'they never see that someone asked');
 select throws_ok('select * from looks_after', '42501', null, 'or who looks after what');
@@ -104,7 +105,7 @@ select lives_ok($$select ask_checkmark('photography')$$, 'a reviewer can ask, li
 select throws_ok($$select answer_checkmark(tests.who('reviewer'), 'photography', true, null)$$, '42501', 'not_yourself', 'but never answers themselves');
 select throws_ok($$select answer_checkmark(tests.who('kira'), 'photography', false, ' ')$$, 'P0001', 'note_missing', '"not yet" needs a few words');
 select throws_ok($$select answer_checkmark(tests.who('kira'), 'photography', null, 'x')$$, 'P0001', 'not_now', 'and an answer is yes or not yet');
-select throws_ok($$select answer_checkmark(tests.who('kira'), 'video', true, null)$$, 'P0001', 'not_now', 'nobody gets what they didn''t ask for');
+select throws_ok($$select answer_checkmark(tests.who('kira'), 'video', true, null)$$, 'P0001', 'not_now', 'an answer needs a question');
 select lives_ok($$select answer_checkmark(tests.who('kira'), 'photography', false, ' Show us two more. ')$$, 'a reviewer can say "not yet"');
 select is_empty('select * from checkmarks', 'and then there is no checkmark');
 reset role;
@@ -158,6 +159,42 @@ select results_eq($$select what, discipline from events where person = tests.who
     ('checkmark given', 'photography'), ('checkmark taken back', 'photography')$$, 'the history keeps every step');
 reset role;
 select isnt((select changed_at from private.site), null, 'and the website is built again');
+
+-- ---------- Giving one without being asked ----------
+
+select tests.become('kira');
+select throws_ok($$select give_checkmark(tests.who('kira'), 'photography', null)$$, '42501', 'not_allowed', 'a contributor can''t give themselves one');
+select throws_ok($$select give_checkmark(tests.who('other'), 'photography', null)$$, '42501', 'not_allowed', 'or anyone else');
+select throws_ok($$select private.give_checkmark(tests.who('kira'), 'photography', null)$$, '42501', 'not_allowed', 'also not through the inner function');
+select tests.become('other');
+select throws_ok($$select give_checkmark(tests.who('kira'), 'photography', null)$$, '42501', 'not_yours', 'a reviewer of something else can''t either');
+select tests.become('reviewer');
+select throws_ok($$select give_checkmark(tests.who('reviewer'), 'photography', null)$$, '42501', 'not_yourself', 'and never to themselves');
+select throws_ok($$select give_checkmark(tests.who('kira'), 'video', null)$$, 'P0001', 'work_missing', 'a draft is not enough');
+select throws_ok($$select give_checkmark(tests.who('huda'), 'photography', null)$$, 'P0001', 'work_missing', 'and the page has to be approved');
+select is(tests.state('huda'), null, 'which leaves nothing behind');
+reset role;
+update private.site set changed_at = null;
+select tests.become('reviewer');
+select lives_ok($$select give_checkmark(tests.who('other'), 'photography', ' Lovely light. ')$$, 'a reviewer can give one to someone who never asked');
+select throws_ok($$select give_checkmark(tests.who('other'), 'photography', null)$$, 'P0001', 'not_now', 'once');
+select lives_ok($$select give_checkmark(tests.who('kira'), 'photography', ' ')$$, 'also after one was taken back');
+reset role;
+select isnt((select changed_at from private.site), null, 'and the website is built again');
+select results_eq($$select what, detail, actor from events where person = tests.who('other') and discipline is not null$$,
+  $$values ('checkmark given', 'Lovely light.', tests.who('reviewer'))$$, 'the history says who gave it');
+select tests.become('other');
+select results_eq($$select state, note from checkmark_requests where person = tests.who('other')$$, $$values ('given', 'Lovely light.')$$, 'the person reads the words');
+select throws_ok($$select ask_checkmark('photography')$$, 'P0001', 'not_now', 'and doesn''t have to ask any more');
+select tests.become('admin');
+select throws_ok($$select give_checkmark(tests.who('kira'), 'sound', null)$$, 'P0001', 'work_missing', 'an admin needs something to look at too');
+select throws_ok('select give_checkmark(null, null, null)', 'P0001', 'work_missing', 'and someone to give it to');
+select ask_checkmark('photography');
+select lives_ok($$select give_checkmark(tests.who('admin'), 'photography', null)$$, 'giving one also answers whoever had asked');
+select take_checkmark(tests.who('admin'), 'photography', 'Again, the long way.');
+reset role;
+delete from checkmarks;
+delete from checkmark_requests;
 
 -- ---------- Admins, and roles that change ----------
 
