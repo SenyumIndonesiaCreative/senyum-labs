@@ -290,6 +290,7 @@ export const en = {
       noCover: 'This file has no picture of its own. Put a photo first, so there is something on your wall.',
       editable: 'Anyone with the link can change or delete this file. In Drive, choose “Viewer” instead of “Editor”.',
       kind: 'What kind of work is it?',
+      kindHint: 'Choose everything that fits. Visitors find it under each of them.',
       gear: 'Gear',
       gearHint: 'Cameras, lenses, lights, a pencil. Press Enter after each one.',
       software: 'Software',

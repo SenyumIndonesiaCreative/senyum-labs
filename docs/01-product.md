@@ -7,7 +7,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 ## Principles
 
 - People come first. There is no site-wide feed, no featured work and no ranking.
-- A post is light: at least one Google Drive link, a discipline, and one gear or one software. A few sentences and a client are welcome, never required. Case studies are optional.
+- A post is light: at least one Google Drive link, one or more disciplines, and one gear or one software. It hangs under each of its disciplines, and none of them counts as the main one. A few sentences and a client are welcome, never required. Case studies are optional.
 - Gear and software are written freely. What published posts use most is offered while someone writes.
 - Nobody approves a post before it goes up. Authors choose the order of their own work, and a new post starts at the front.
 - A checkmark recognises one discipline after a review. It never follows from a job title or time served.

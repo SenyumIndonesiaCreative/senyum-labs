@@ -27,6 +27,7 @@ const row = (more: Partial<PostRow> = {}): PostRow => ({
   author: 'a1',
   address: 'pasar-pagi',
   discipline: 'photography',
+  disciplines: ['photography', 'aerial'],
   caption: 'Pasar pagi.',
   lang: 'id',
   client: null,
@@ -49,6 +50,7 @@ describe('a post from the database', () => {
   it('shows its files in their order, and has no Smiles yet', () => {
     const post = postFrom(row(), 'kira')!
     expect(post).toMatchObject({ id: 'pasar-pagi', author: 'kira', caption: 'Pasar pagi.', gear: ['Fujifilm X-T5'] })
+    expect(post.disciplines).toEqual(['photography', 'aerial'])
     expect(post.media.map((m) => m.fileId)).toEqual([id('a'), id('b')])
     expect(post).not.toHaveProperty('smiles')
     expect(post).not.toHaveProperty('client')
@@ -56,6 +58,7 @@ describe('a post from the database', () => {
   it('is never made from a draft, or from a post without a file', () => {
     expect(postFrom(row({ status: 'draft' }), 'kira')).toBeUndefined()
     expect(postFrom(row({ post_files: [] }), 'kira')).toBeUndefined()
+    expect(postFrom(row({ disciplines: [] }), 'kira')).toBeUndefined()
     expect(filesOf(row({ post_files: [{ place: 0, original_url: '', files: null }] }))).toEqual([])
   })
   it('knows the shape of a picture, and when there is none', () => {
@@ -91,7 +94,7 @@ describe('pasted links', () => {
 describe('what a post still needs', () => {
   const ready: WorkFile = { media: fromLink(`https://drive.google.com/file/d/${id('a')}/view`), ready: true, pictured: true, editable: false }
   const words = (more: Partial<WorkWords> = {}): WorkWords => ({
-    discipline: 'video',
+    disciplines: ['video', 'video-editing'],
     caption: '',
     lang: 'id',
     client: '',
@@ -105,7 +108,7 @@ describe('what a post still needs', () => {
     expect(lacks(words({ gear: ['Pencil'], software: [] }))).toEqual([])
   })
   it('is said one by one', () => {
-    expect(lacks(words({ files: [], discipline: null, software: [] }))).toEqual([
+    expect(lacks(words({ files: [], disciplines: [], software: [] }))).toEqual([
       'files_missing',
       'discipline_missing',
       'kit_missing',

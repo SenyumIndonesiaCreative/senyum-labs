@@ -63,6 +63,7 @@ To try it on a computer (this needs Docker), run `npx supabase start` and put it
 - `posts` holds what someone wrote, `files` what Google said about each Drive file, and `post_files` which files a post shows, in which order. Nobody writes into them directly. The site calls functions such as `save_post` and `publish_post`.
 - A draft saves itself while it is written. A published post changes only with "Save changes", because everybody sees it.
 - The database asks Google about a link (`check_file`), with a key that only it can read. So nobody can claim that a private file is fine, and the key never reaches a browser. Every night it looks again, and after two nights without a file its author is told in My work.
+- `posts.disciplines` is a list, in the order the author chose. `posts.discipline` repeats the first one, and there is a second `save_post` that takes only one. Both are for pages built before 2026-12-26. Nothing in the site uses them, so a later migration can drop them.
 - An address like `/people/ayu/pasar-pagi` is made when a post goes up first, and stays the same after that.
 
 ## Smiles

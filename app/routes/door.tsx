@@ -9,7 +9,7 @@ import { MediaImage } from '~/components/media-image'
 import { Portfolio } from '~/components/portfolio'
 import { Rise } from '~/components/rise'
 import { SmileRoom } from '~/components/smile-room'
-import { disciplineName } from '~/data/disciplines'
+import { disciplineNames } from '~/data/disciplines'
 import { isOpen } from '~/data/source'
 import type { Person } from '~/data/types'
 import { asPerson, ask, everyone, problemOf, type Member, type Problem, type Role } from '~/house'
@@ -119,7 +119,7 @@ function TheirWork({ who }: { who: Member }) {
       <p className="legend">{m.work}</p>
       <ul>
         {works.map((w) => {
-          const name = w.client || w.caption || disciplineName(w.discipline ?? '', lang)
+          const name = w.client || w.caption || disciplineNames(w.disciplines, lang)
           return (
             <li key={w.id}>
               <button

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { SmileMark } from '~/brand/logo'
-import { disciplineName } from '~/data/disciplines'
+import { disciplineNames } from '~/data/disciplines'
 import { ask, type Member } from '~/house'
 import type { Work } from '~/house/posts'
 import type { Works } from '~/house/use-works'
@@ -16,7 +16,7 @@ import { Rise } from './rise'
 function useName() {
   const { lang, t } = useLanguage()
   return (w: Work) =>
-    w.client || w.caption || (w.discipline ? disciplineName(w.discipline, lang) : t.work.unnamed)
+    w.client || w.caption || disciplineNames(w.disciplines, lang) || t.work.unnamed
 }
 
 /** One post as its author finds it back: the picture, and below it how things stand. */

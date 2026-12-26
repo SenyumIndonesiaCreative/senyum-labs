@@ -18,9 +18,11 @@ export const publishedPosts = (username: Person['username'], posts: readonly Pos
 
 /**
  * The tabs of a portfolio: only disciplines with published work, in the order
- * that work appears. What a person says they do never adds a tab by itself.
+ * that work appears. A post that is several things counts for each. What a person says they do never adds a tab by itself.
  */
-export const portfolioTabs = (published: readonly Post[]): string[] => [...new Set(published.map((p) => p.discipline))]
+export const portfolioTabs = (published: readonly Post[]): string[] => [
+  ...new Set(published.flatMap((p) => p.disciplines)),
+]
 
 /**
  * How many rows let every post fit on one screen with frames as close to

@@ -95,14 +95,14 @@ isOneToOne: false
                   ]
                 },"posts": {
                   Row: {
-                    "address": string | null,"author": string,"caption": string | null,"changed_at": string,"client": string | null,"created_at": string,"discipline": string | null,"gear": (string)[],"hidden": string | null,"id": string,"lang": string,"place": number,"published_at": string | null,"software": (string)[],"status": string
+                    "address": string | null,"author": string,"caption": string | null,"changed_at": string,"client": string | null,"created_at": string,"discipline": string | null,"disciplines": (string)[],"gear": (string)[],"hidden": string | null,"id": string,"lang": string,"place": number,"published_at": string | null,"software": (string)[],"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"author": string,"caption"?: string | null,"changed_at"?: string,"client"?: string | null,"created_at"?: string,"discipline"?: string | null,"gear"?: (string)[],"hidden"?: string | null,"id"?: string,"lang"?: string,"place"?: number,"published_at"?: string | null,"software"?: (string)[],"status"?: string
+                    "address"?: string | null,"author": string,"caption"?: string | null,"changed_at"?: string,"client"?: string | null,"created_at"?: string,"discipline"?: never,"disciplines"?: (string)[],"gear"?: (string)[],"hidden"?: string | null,"id"?: string,"lang"?: string,"place"?: number,"published_at"?: string | null,"software"?: (string)[],"status"?: string
                   }
                   Update: {
-                    "address"?: string | null,"author"?: string,"caption"?: string | null,"changed_at"?: string,"client"?: string | null,"created_at"?: string,"discipline"?: string | null,"gear"?: (string)[],"hidden"?: string | null,"id"?: string,"lang"?: string,"place"?: number,"published_at"?: string | null,"software"?: (string)[],"status"?: string
+                    "address"?: string | null,"author"?: string,"caption"?: string | null,"changed_at"?: string,"client"?: string | null,"created_at"?: string,"discipline"?: never,"disciplines"?: (string)[],"gear"?: (string)[],"hidden"?: string | null,"id"?: string,"lang"?: string,"place"?: number,"published_at"?: string | null,"software"?: (string)[],"status"?: string
                   }
                   Relationships: [
                     {
@@ -222,6 +222,8 @@ isOneToOne: false
                            },
 "save_post":
 { Args: { "in_caption": string,"in_client": string,"in_discipline": string,"in_files": Json,"in_gear": (string)[],"in_lang": string,"in_software": (string)[],"which": string }; Returns: string
+                           } |
+{ Args: { "in_caption": string,"in_client": string,"in_disciplines": (string)[],"in_files": Json,"in_gear": (string)[],"in_lang": string,"in_software": (string)[],"which": string }; Returns: string
                            },
 "send_page":
 { Args: Record<PropertyKey, never>; Returns: undefined

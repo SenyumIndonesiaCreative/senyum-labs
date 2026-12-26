@@ -39,7 +39,7 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
 
   const posts = preview?.posts ?? publishedPosts(person.username)
   const tabs = portfolioTabs(posts)
-  const shown = tab ? posts.filter((p) => p.discipline === tab) : posts
+  const shown = tab ? posts.filter((p) => p.disciplines.includes(tab)) : posts
   const [firstName = person.name, ...restOfName] = person.name.split(' ')
 
   // The window outlives its address for a moment, so the picture can fly back to the wall.

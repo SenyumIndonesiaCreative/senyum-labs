@@ -3,7 +3,21 @@ import type { Discipline, Lang } from './types'
 /** The list can grow. The directory only offers those that somebody does. */
 export const disciplines: Discipline[] = [
   { id: 'photography', name: { id: 'Fotografi', en: 'Photography' }, short: { id: 'Foto', en: 'Photo' } },
-  { id: 'video', name: { id: 'Video', en: 'Video' } },
+  {
+    id: 'video',
+    name: { id: 'Videografi', en: 'Videography' },
+    short: { id: 'Video', en: 'Video' },
+  },
+  {
+    id: 'photo-editing',
+    name: { id: 'Editing foto', en: 'Photo editing' },
+    short: { id: 'Edit foto', en: 'Photo edit' },
+  },
+  {
+    id: 'video-editing',
+    name: { id: 'Editing video', en: 'Video editing' },
+    short: { id: 'Edit video', en: 'Video edit' },
+  },
   { id: 'graphic-design', name: { id: 'Desain grafis', en: 'Graphic design' }, short: { id: 'Desain', en: 'Design' } },
   {
     id: 'motion-graphics',
@@ -30,6 +44,8 @@ export const disciplines: Discipline[] = [
 
 const find = (id: string) => disciplines.find((d) => d.id === id)
 export const disciplineName = (id: string, lang: Lang) => find(id)?.name[lang] ?? id
+/** Everything a post is, in one line, in the order its author chose. */
+export const disciplineNames = (ids: readonly string[], lang: Lang) => ids.map((id) => disciplineName(id, lang)).join(', ')
 /**
  * What fits on a frame without covering the face: up to four, or the first three
  * and how many more there are. A person's own page has them all.

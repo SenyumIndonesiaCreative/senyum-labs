@@ -10,6 +10,7 @@ import { arrive } from '~/lib/arrive'
 import { drive, framesOf, isDark, opens, whenLooked } from '~/lib/media'
 import { useOrder } from '~/lib/use-order'
 import { Chips } from './chips'
+import { Choices } from './choices'
 import { Sign } from './icons'
 import { KitField } from './kit-field'
 import { LineField } from './line-field'
@@ -314,18 +315,13 @@ export function PostDesk({
       </header>
       <Pile draft={draft} />
       <div className="written">
-        <div className="many up" ref={arrive}>
-          <p className="legend" aria-hidden="true">
-            {m.kind}
-          </p>
-          <Chips
-            name="kind"
-            label={m.kind}
-            choices={kinds.map((d) => ({ value: d.id, label: disciplineName(d.id, lang) }))}
-            value={words.discipline ?? ''}
-            onChange={(discipline) => write({ discipline })}
-          />
-        </div>
+        <Choices
+          label={m.kind}
+          hint={m.kindHint}
+          choices={kinds.map((d) => ({ value: d.id, label: disciplineName(d.id, lang) }))}
+          value={words.disciplines}
+          onChange={(disciplines) => write({ disciplines })}
+        />
         <KitField label={m.gear} hint={m.gearHint} value={words.gear} common={common.gear} onChange={(gear) => write({ gear })} />
         <KitField
           label={m.software}

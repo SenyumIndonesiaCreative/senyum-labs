@@ -31,7 +31,7 @@ Done when the tests prove that a second Smile is refused and that nothing adds u
 
 DPT approved the plan on 2026-12-24.
 
-1. **My work.** On `/join`, below one's own page: paste Google Drive links, see what Google says about them, add a discipline, gear or software, see the post as visitors will, and publish it. Drafts save themselves. The order is one's own.
+1. **My work.** On `/join`, below one's own page: paste Google Drive links, see what Google says about them, add disciplines, gear or software, see the post as visitors will, and publish it. Drafts save themselves. The order is one's own.
 2. **Seeing it.** Several pictures in one post, each shown whole. A video, a sound or a PDF opens in Google Drive's own preview, with a link to Drive beside it.
 3. **Real people.** The site is built from the database, and built again by itself when something changes.
 4. **Two publishes.** First My work opens for the team while visitors still meet the sample people. Then, on a day DPT chooses, `settings.people_open` is turned on, and the samples and `noindex` leave by themselves.

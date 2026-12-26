@@ -45,7 +45,8 @@ export interface Post {
   /** The last part of its address: /people/<author>/<id>. */
   id: string
   author: Person['username']
-  discipline: Discipline['id']
+  /** At least one, in the order the author chose. None of them counts more than another. */
+  disciplines: Discipline['id'][]
   status: 'draft' | 'published'
   /** At least one. The first is the picture on the wall. */
   media: [MediaRef, ...MediaRef[]]
