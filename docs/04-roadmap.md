@@ -21,8 +21,8 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 
 DPT approved the plan on 2026-12-26.
 
-1. **Checkmarks.** People ask for one on `/join`. Reviewers and admins answer on `/door`, where each person also has their checkmarks and a history. Admins choose which disciplines a reviewer looks after. Then the first publish.
-2. **Tidy lists.** Disciplines, gear, software and clients can be managed on the site. Then the second publish.
+1. **Checkmarks.** People ask for one on `/join`. Reviewers and admins answer on `/door`, where each person also has their checkmarks and a history. Admins choose which disciplines a reviewer looks after. Live since 2026-12-26.
+2. **Tidy lists.** Disciplines, gear, software and clients can be managed on `/door?tidy`. Then the second publish.
 
 Done when the tests prove that a reviewer decides only in their own disciplines and never about themselves, and DPT has given a checkmark on the live site and seen it as a visitor.
 

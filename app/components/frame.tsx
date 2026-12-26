@@ -63,7 +63,8 @@ export function Frame({
               view.refresh()
             }
           }
-          tall = words.current!.offsetHeight
+          // For one frame after the page changed, there may be no words any more.
+          tall = words.current?.offsetHeight ?? tall
           // Small drawings may take turns while they rest. One this large would visibly stutter.
           return !calm.matches || flow > 0 || tall !== before
         },

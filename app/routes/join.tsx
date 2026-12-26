@@ -13,7 +13,7 @@ import { PostDesk } from '~/components/post-desk'
 import { Rise } from '~/components/rise'
 import { SignIn } from '~/components/sign-in'
 import { SmileRoom } from '~/components/smile-room'
-import { disciplineName, disciplines } from '~/data/disciplines'
+import { disciplineName, onOffer } from '~/data/disciplines'
 import { isOpen } from '~/data/source'
 import type { Lang } from '~/data/types'
 import { asPerson, ask, deleteAccount, hang, member, problemOf, signOut } from '~/house'
@@ -101,7 +101,7 @@ function Fields({ me, page }: { me: Member; page: PageDraft }) {
       <Choices
         label={m.disciplines}
         hint={m.disciplinesHint}
-        choices={disciplines.map((d) => ({ value: d.id, label: disciplineName(d.id, lang) }))}
+        choices={onOffer(words.disciplines).map((d) => ({ value: d.id, label: disciplineName(d.id, lang) }))}
         value={words.disciplines}
         onChange={(chosen) => write({ disciplines: chosen })}
       />

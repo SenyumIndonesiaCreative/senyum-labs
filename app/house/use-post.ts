@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { onOffer } from '~/data/disciplines'
 import type { LinkProblem } from '~/lib/media'
 import { linksIn } from '~/lib/media'
 import { problemOf, type Problem } from '.'
@@ -28,7 +29,7 @@ const attached = (file: WorkFile): Attached => ({
 })
 export const blank = (lang: WorkWords['lang'], disciplines: string[]): PostWords => ({
   // Whoever does one thing doesn't have to say so again.
-  disciplines: disciplines.length === 1 ? disciplines : [],
+  disciplines: disciplines.length === 1 && onOffer().some((d) => d.id === disciplines[0]) ? disciplines : [],
   caption: '',
   lang,
   client: '',

@@ -22,6 +22,15 @@ describe('the site and the database', () => {
     expect(known.sort(byId)).toEqual(disciplines.map(({ id, name }) => ({ id, name })).sort(byId))
   })
 
+  it('offer them in the same order, with the same short names', () => {
+    const rows = sql.match(/set place = v\.place[^;]+;/)![0]
+    const word = (quoted: string) => (quoted === 'null' ? undefined : quoted.slice(1, -1))
+    const known = [...rows.matchAll(/\('([^']+)', (\d+), ('[^']+'|null), ('[^']+'|null)\)/g)]
+      .sort((a, b) => Number(a[2]) - Number(b[2]))
+      .map(([, id, , en, local]) => ({ id, en: word(en!), local: word(local!) }))
+    expect(known).toEqual(disciplines.map(({ id, short }) => ({ id, en: short?.en, local: short?.id })))
+  })
+
   it('has no column that could rank or label people', () => {
     const profiles = sql.match(/create table public\.profiles[^;]+;/)![0]
     const columns = [...profiles.matchAll(/^  ([a-z_]+) (?:uuid|text|text\[\]|timestamptz)\b/gm)].map((m) => m[1])

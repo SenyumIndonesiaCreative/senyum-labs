@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { disciplineName, disciplines } from '~/data/disciplines'
+import { disciplineName, onOffer } from '~/data/disciplines'
 import type { Lang, PageOwner, Post } from '~/data/types'
 import { ask, problemOf, type Member, type Problem } from '~/house'
 import { asPost, commonKit, lacks, MOST_FILES, type Work } from '~/house/posts'
@@ -302,8 +302,9 @@ export function PostDesk({
     )
   }
 
-  const own = disciplines.filter((d) => me.disciplines.includes(d.id))
-  const kinds = [...own, ...disciplines.filter((d) => !own.includes(d))]
+  const all = onOffer(words.disciplines)
+  const own = all.filter((d) => me.disciplines.includes(d.id))
+  const kinds = [...own, ...all.filter((d) => !own.includes(d))]
   return (
     <section className="room bench">
       <header>

@@ -5,7 +5,7 @@
  */
 import type { Database } from '../house/database'
 import type { MediaRef, MediaType } from '../lib/media/types'
-import type { Lang, Person, Post } from './types'
+import type { Discipline, Lang, Person, Post } from './types'
 
 type Row<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row']
 
@@ -15,6 +15,16 @@ export type PostRow = Row<'posts'> & {
   post_files: { place: number; original_url: string; files: Row<'files'> | null }[]
 }
 export type ProfileRow = Row<'profiles'>
+export type DisciplineRow = Row<'disciplines'>
+
+export const disciplineFrom = (row: DisciplineRow): Discipline => ({
+  id: row.id,
+  name: { id: row.name_id, en: row.name_en },
+  ...((row.short_en || row.short_id) && {
+    short: { ...(row.short_id && { id: row.short_id }), ...(row.short_en && { en: row.short_en }) },
+  }),
+  ...(!row.offered && { retired: true as const }),
+})
 
 export const batchFrom = (batch: string): Person['batch'] =>
   batch === 'home' || batch === 'friend' ? batch : Number(batch)
@@ -55,6 +65,7 @@ export function postFrom(row: PostRow, author: string): Post | undefined {
 export interface House {
   /** When the database was read. */
   at: string
+  disciplines: Discipline[]
   people: (Person & Required<Pick<Person, 'portrait'>>)[]
   posts: Post[]
   /** By file: a picture from the video itself, where Google's is black. */

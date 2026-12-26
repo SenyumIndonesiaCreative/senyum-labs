@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"disciplines": {
                   Row: {
-                    "created_at": string,"id": string,"name_en": string,"name_id": string
+                    "created_at": string,"id": string,"name_en": string,"name_id": string,"offered": boolean,"place": number,"short_en": string | null,"short_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"name_en": string,"name_id": string
+                    "created_at"?: string,"id": string,"name_en": string,"name_id": string,"offered"?: boolean,"place"?: number,"short_en"?: string | null,"short_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name_en"?: string,"name_id"?: string
+                    "created_at"?: string,"id"?: string,"name_en"?: string,"name_id"?: string,"offered"?: boolean,"place"?: number,"short_en"?: string | null,"short_id"?: string | null
                   }
                   Relationships: [
                     
@@ -221,13 +221,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tidied": {
+                  Row: {
+                    "actor": string | null,"after": (string)[],"at": string,"before": (string)[],"id": number,"kind": string,"what": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor"?: string | null,"after"?: (string)[],"at"?: string,"before"?: (string)[],"id"?: never,"kind": string,"what": string
+                  }
+                  Update: {
+                    "actor"?: string | null,"after"?: (string)[],"at"?: string,"before"?: (string)[],"id"?: never,"kind"?: string,"what"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"unsuggested": {
+                  Row: {
+                    "kind": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"name": string
+                  }
+                  Update: {
+                    "kind"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "answer_checkmark":
+            "add_discipline":
+{ Args: { "in_en": string,"in_id": string,"in_short_en": string,"in_short_id": string }; Returns: string
+                           },
+"answer_checkmark":
 { Args: { "in_discipline": string,"whose": string,"words": string,"yes": boolean }; Returns: undefined
                            },
 "approve_page":
@@ -269,6 +300,9 @@ isOneToOne: false
 "hide_post":
 { Args: { "which": string,"words": string }; Returns: undefined
                            },
+"join_names":
+{ Args: { "in_kind": string,"in_names": (string)[],"into_name": string }; Returns: undefined
+                           },
 "keep_smiles":
 { Args: { "in_visitor": string }; Returns: undefined
                            },
@@ -277,11 +311,22 @@ isOneToOne: false
               "post": string,"times": number
             }[]
                            },
+"names_in_use":
+{ Args: { "in_kind": string }; Returns: {
+              "name": string,"posts": (string)[],"suggested": boolean
+            }[]
+                           },
+"offer_discipline":
+{ Args: { "which": string,"yes": boolean }; Returns: undefined
+                           },
 "order_posts":
 { Args: { "which": (string)[] }; Returns: undefined
                            },
 "publish_post":
 { Args: { "which": string }; Returns: string
+                           },
+"rename_discipline":
+{ Args: { "in_en": string,"in_id": string,"in_short_en": string,"in_short_id": string,"which": string }; Returns: undefined
                            },
 "return_page":
 { Args: { "person": string,"words": string }; Returns: undefined
@@ -317,6 +362,9 @@ isOneToOne: false
                            },
 "smiles_at":
 { Args: { "in_address": string,"in_author": string,"in_visitor"?: string }; Returns: Record<string, unknown>
+                           },
+"suggest_names":
+{ Args: { "in_kind": string,"in_names": (string)[],"yes": boolean }; Returns: undefined
                            },
 "take_checkmark":
 { Args: { "in_discipline": string,"whose": string,"words": string }; Returns: undefined

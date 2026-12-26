@@ -10,12 +10,14 @@ import { Portfolio } from '~/components/portfolio'
 import { Rise } from '~/components/rise'
 import { SmileRoom } from '~/components/smile-room'
 import { Asking, History, LooksAfter, TheirCheckmarks } from '~/components/their-checkmarks'
+import { Tidy } from '~/components/tidy'
 import { Trouble } from '~/components/trouble'
 import { disciplineNames } from '~/data/disciplines'
 import { isOpen } from '~/data/source'
 import type { Person } from '~/data/types'
 import { asPerson, ask, everyone, mayDecide, problemOf, type Member, type Problem, type Role } from '~/house'
 import { asPost, worksOf, type Work } from '~/house/posts'
+import { readDisciplines } from '~/house/lists'
 import { useMe, usePortrait } from '~/house/use-me'
 import { useLanguage } from '~/i18n'
 import { en } from '~/i18n/en'
@@ -347,7 +349,8 @@ function House({ me }: { me: Member }) {
 
   const load = useCallback(async () => {
     // Stirred like everywhere else, also here: nobody is first because of when they came.
-    const next = shuffle(await everyone(), visitSeed())
+    const [people] = await Promise.all([everyone(), readDisciplines().catch(() => {})])
+    const next = shuffle(people, visitSeed())
     await soft(() => setAll(next))
   }, [])
   useEffect(() => {
@@ -360,6 +363,7 @@ function House({ me }: { me: Member }) {
   const found = all?.filter((who) => isNamed(who.name ?? '', query)) ?? []
   const seen = all?.find((p) => p.id === params.get('look'))
   if (seen) return <Preview who={seen} />
+  if (params.has('tidy')) return <Tidy all={all ?? []} />
   const waiting = all?.filter((p) => p.status === 'waiting') ?? []
   // What someone may do can change while this page is open.
   const now = all?.find((p) => p.id === me.id) ?? me
@@ -385,6 +389,11 @@ function House({ me }: { me: Member }) {
             {m.late}
           </p>
         )}
+        <p className="up" ref={arrive}>
+          <HereLink className="word" to="/door?tidy">
+            {t.tidy.open}
+          </HereLink>
+        </p>
         <Trouble problem={problem} />
       </header>
       {waiting.map((who) => (

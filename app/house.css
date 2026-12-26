@@ -1390,7 +1390,71 @@ html.sorting * {
   margin-bottom: 6px !important;
 }
 
+/* ---------- Tidy lists ---------- */
+
+.faceless > button {
+  grid-template-columns: minmax(0, 1fr) auto 24px;
+  min-height: 60px;
+}
+.faceless > .fold {
+  padding-left: 0;
+}
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(20px, 3vw, 48px);
+  max-width: 860px;
+}
+.spellings .chips {
+  margin-top: 18px;
+}
+.spellings > .many {
+  margin-top: 22px;
+}
+.spellings > .many legend {
+  font-size: 20px;
+}
+.spellings > .many small {
+  margin-left: 9px;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.66;
+}
+.spellings > .fold .field {
+  max-width: 560px;
+  padding-top: 18px;
+}
+.spellings > .fold > div {
+  padding-bottom: 6px;
+}
+.spellings > .fold .acts + .help {
+  margin-top: 14px;
+}
+.hall > .past {
+  margin-top: clamp(40px, 5vw, 70px);
+}
+
 @media (max-width: 820px) {
+  .someone.faceless > button {
+    align-content: center;
+    grid-template-columns: minmax(0, 1fr) 20px;
+  }
+  .someone.faceless > button svg {
+    grid-column: 2;
+  }
+  .someone.faceless .called {
+    align-self: center;
+  }
+  .someone.faceless .now:empty {
+    display: none;
+  }
+  .someone.faceless .now {
+    grid-column: 1;
+  }
+  .pairs {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
   .checks li {
     grid-template-columns: minmax(0, 1fr);
     padding: 14px 0;

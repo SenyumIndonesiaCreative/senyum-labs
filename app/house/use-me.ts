@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Portrait } from '~/lib/media'
 import { useLanguage, wasLanguageChosen } from '~/i18n'
+import { readDisciplines } from './lists'
 import { house, member, portraitIn, saveLang, type Member } from '.'
 
 export type Visit =
@@ -25,8 +26,9 @@ export function useMe() {
       who.current = id ?? ''
       if (!id) return setVisit({ state: 'out' })
       setVisit({ state: 'looking' })
-      member(id).then(
-        (me) => !gone && who.current === id && setVisit({ state: 'in', me }),
+      // The list of disciplines may have changed since the site was built. Without an answer, that one still works.
+      Promise.all([member(id), readDisciplines().catch(() => {})]).then(
+        ([me]) => !gone && who.current === id && setVisit({ state: 'in', me }),
         () => {
           if (gone || who.current !== id) return
           who.current = undefined
