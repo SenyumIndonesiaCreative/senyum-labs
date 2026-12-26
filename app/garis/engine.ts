@@ -11,7 +11,7 @@ const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 const FRAG = `#extension GL_OES_standard_derivatives : enable
 precision highp float;
 uniform vec2 uRes, uCorner, uFocus, uAt; // uCorner: where this drawing sits on the sheet
-uniform float uT, uZoom, uPitch, uM, uFillA, uFillB, uFoot, uFootAt, uEdge, uLoose, uStir, uRelief, uFade;
+uniform float uT, uZoom, uPitch, uM, uFillA, uFillB, uFoot, uFootAt, uEdge, uLoose, uStir, uRelief, uFade, uClear;
 uniform vec4 uRectA, uRectB;           // centre x, centre y, width, height
 uniform float uKindA, uKindB;          // 0 nothing, 1 face, 2 picture, 3 smile
 uniform vec3 uPaper, uInk, uFaint;
@@ -89,6 +89,13 @@ void main(){
     vec3 over = texture2D(uPicB, clamp((P/uZoom-uRectB.xy)/uRectB.zw+.5,0.,1.)).rgb;
     col = mix(col, mix(over, uInk*.6, foot*.86), uFade);
   }
+  if(uClear > 0.){
+    // The photo itself, never pushed or bent. The lines go on around the person and stop at their outline.
+    vec2 at = (P-uAt)/uZoom+uFocus;
+    float light, height, person; vec3 none;
+    look(uKindA, uPicA, uFaceA, uReliefA, uRectA, at, light, height, person, none);
+    col = mix(col, mix(uInk, uPaper, light), uClear*step(uKindA,1.5)*max(person, 1.-light));
+  }
   gl_FragColor = vec4(col, 1.);
 }`
 
@@ -118,6 +125,8 @@ export interface Drawing {
   mix?: number
   /** Instead of flowing: how far b's picture has come in over a, 0 to 1. It fades in evenly and no line moves. */
   fade?: number
+  /** How far a's face has cleared up into its own photo, 0 to 1. The lines stay around it. */
+  clear?: number
   /** 1 lets the lines go slack, 0 pulls them into shape. */
   loose?: number
   zoom?: number
@@ -140,6 +149,8 @@ interface Loaded {
   state: State
   textures: WebGLTexture[]
   used: number
+  /** Brings it again, after the device took the graphics card away for a while. */
+  load: () => Promise<WebGLTexture[]>
 }
 
 /** How many stay on the graphics card. Whatever is on screen stays in any case. */
@@ -159,6 +170,8 @@ let canvas: HTMLCanvasElement
 let blank: WebGLTexture
 let largest = 0
 let draws = 0
+/** Goes up each time the graphics card starts over. Textures from before that are gone. */
+let age = 0
 const uniforms: Record<string, WebGLUniformLocation | null> = {}
 const pictures = new Map<string, Loaded>()
 const faces = new Map<string, Loaded>()
@@ -268,18 +281,22 @@ function smilePicture(): ImageData {
   return out
 }
 
-/** Prepares the graphics card. Throws when this device can't draw. */
+/** Prepares the graphics card. Throws when this device can't draw. Afterwards `renew` brings the pictures back. */
 export function prepare(onLost: () => void) {
-  canvas = document.createElement('canvas')
-  const context = canvas.getContext('webgl', {
+  age++
+  // A fresh one each time: a canvas that lost the graphics card may never get it back.
+  const own = document.createElement('canvas')
+  const context = own.getContext('webgl', {
     alpha: false,
     antialias: false,
     preserveDrawingBuffer: true,
     powerPreference: 'high-performance',
   })
   if (!context?.getExtension('OES_standard_derivatives')) throw new Error('WebGL is not available')
+  canvas = own
   gl = context
-  canvas.addEventListener('webglcontextlost', onLost)
+  roomy = 0
+  own.addEventListener('webglcontextlost', () => own === canvas && onLost())
 
   const program = gl.createProgram()
   for (const [kind, source] of [
@@ -311,6 +328,27 @@ export function prepare(onLost: () => void) {
   largest = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number
 }
 
+/** After the graphics card started over, fetches everything again that was on screen, and forgets the rest. */
+export async function renew(): Promise<void> {
+  const then = age
+  const coming: Promise<void>[] = []
+  for (const all of [faces, pictures]) {
+    for (const [key, it] of all) {
+      if (it.state === 'loading') continue
+      if (it.state === 'ready' && draws - it.used < 400) {
+        it.textures = []
+        coming.push(
+          it.load().then(
+            (textures) => void (then === age && (it.textures = textures)),
+            () => void (it.state = 'failed'),
+          ),
+        )
+      } else all.delete(key)
+    }
+  }
+  await Promise.all(coming)
+}
+
 let turns: Promise<void> = Promise.resolve()
 /** Moving a picture to the graphics card takes a moment, so when many arrive together they go one per frame. */
 const myTurn = () => (turns = turns.then(() => new Promise((go) => requestAnimationFrame(() => go()))))
@@ -322,17 +360,22 @@ function ask(from: Map<string, Loaded>, key: string, keep: number, load: () => P
     known.used = draws
     return known
   }
-  const entry: Loaded = { state: 'loading', textures: [], used: draws }
+  const entry: Loaded = { state: 'loading', textures: [], used: draws, load }
   from.set(key, entry)
-  load().then(
-    (textures) => {
-      entry.textures = textures
-      entry.used = draws
-      entry.state = 'ready'
-      tidy(from, keep)
-    },
-    () => (entry.state = 'failed'),
-  )
+  const bring = () => {
+    const then = age
+    load().then(
+      (textures) => {
+        if (then !== age) return bring()
+        entry.textures = textures
+        entry.used = draws
+        entry.state = 'ready'
+        tidy(from, keep)
+      },
+      () => (then === age ? (entry.state = 'failed') : bring()),
+    )
+  }
+  bring()
   return entry
 }
 
@@ -498,6 +541,7 @@ function render({ o, scale, time, W, H, x: left, y: bottom }: Job) {
   one('uPitch', o.pitch * scale)
   one('uM', o.mix ?? 0)
   one('uFade', o.fade ?? 0)
+  one('uClear', o.clear ?? 0)
   one('uFoot', o.foot ?? 0)
   one('uFootAt', o.footAt ?? 0.5)
   one('uEdge', o.edge ?? 0)

@@ -16,7 +16,7 @@ export function Smiles({ post }: { post: Post }) {
   if (gone || waits || (own && !times)) return null
   if (own) {
     return (
-      <p className="give own">
+      <p className="give kept">
         <SmileMark />
         <span aria-hidden="true">
           <Count value={times!} />

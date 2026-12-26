@@ -98,7 +98,6 @@ export const en = {
     previousPicture: 'Previous picture',
     ofFiles: (n: number, of: number) => `${n} of ${of}`,
     play: { video: 'Play the video', audio: 'Listen', other: 'Look inside' },
-    inDrive: { video: 'Watch in Google Drive', audio: 'Listen in Google Drive', other: 'Open in Google Drive' },
   },
   footer: {
     line: 'There is always room for one more line.',

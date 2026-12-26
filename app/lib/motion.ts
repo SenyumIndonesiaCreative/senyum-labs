@@ -74,7 +74,7 @@ export function wakeButtons(): () => void {
   }
   const lean = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || calm.matches) return
-    const button = (e.target as Element).closest?.<HTMLElement>('.pill, .orb') ?? null
+    const button = (e.target as Element).closest?.<HTMLElement>('.pill, .orb, .play') ?? null
     if (pulled !== button) drop()
     pulled = button
     if (!button) return

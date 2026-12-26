@@ -40,6 +40,8 @@ const TWO_ROWS = 480
 const ONE_ROW = 680
 /** Google's player is never lower than this. In a lower place it sticks out. */
 const LOWEST = 300
+/** This much from the top and the bottom goes the "pop-out" button, and the whole second row. Play and the time stay. */
+const CUT = 160
 
 export const drive: MediaProvider = {
   id: 'google-drive',
@@ -50,12 +52,20 @@ export const drive: MediaProvider = {
     `https://lh3.googleusercontent.com/d/${ref.fileId}=w${width}`,
     withKey(`https://drive.google.com/thumbnail?id=${ref.fileId}&sz=w${width}`, ref),
   ],
-  embedUrl: (ref) => withKey(`https://drive.google.com/file/d/${ref.fileId}/preview`, ref),
-  // Measured in Google's own player on 2026-12-25. See "Google Drive" in docs/02-architecture.md.
-  playerWidth: (width, height, touch) => {
-    if (touch && height >= width) return width < ONE_ROW ? TWO_ROWS : width
+  // It is only asked for after a tap on play, so a video or a sound starts right away instead of waiting for a second tap.
+  embedUrl: (ref) =>
+    withKey(`https://drive.google.com/file/d/${ref.fileId}/preview${ref.type === 'video' || ref.type === 'audio' ? '?autoplay=1' : ''}`, ref),
+  // Measured in Google's own player on 2026-12-26. See "Google Drive" in docs/02-architecture.md.
+  playerSize: ({ width, height }, touch, trim) => {
+    const at = (wide: number, more = 0) => ({ width: wide, height: Math.round((wide * height) / width) + more })
+    if (touch && trim && width < ONE_ROW) {
+      const tall = at(TWO_ROWS, 2 * CUT)
+      // Only an upright player has the second row that is cut off here.
+      if (tall.height >= tall.width) return tall
+    }
+    if (touch && height >= width) return at(width < ONE_ROW ? TWO_ROWS : width)
     const least = Math.ceil((LOWEST * width) / height)
-    return Math.max(least, touch && width < ONE_ROW ? TWO_ROWS : ONE_ROW, width < ONE_ROW ? 0 : width)
+    return at(Math.max(least, touch && width < ONE_ROW ? TWO_ROWS : ONE_ROW, width < ONE_ROW ? 0 : width))
   },
   externalUrl: (ref) => withKey(`https://drive.google.com/file/d/${ref.fileId}/view`, ref),
   // `confirm` answers Google's "this file is too large to scan for viruses" ahead of time.

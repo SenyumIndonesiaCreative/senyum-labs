@@ -16,7 +16,7 @@ interface Props {
   behind: boolean
 }
 
-/** The person, drawn into the lines that run behind their whole page. */
+/** The person, in front of the lines that run behind their whole page. The lines bring them in, and then make way for the clear photo. */
 export function PersonPortrait({ person, side, from, behind }: Props) {
   const hidden = useRef(behind)
   hidden.current = behind
@@ -26,6 +26,7 @@ export function PersonPortrait({ person, side, from, behind }: Props) {
     (): Scene => {
       let loose = calm.matches ? 0 : from ? 0.45 : 0.95
       let way = from && !calm.matches ? 1 : 0
+      let clear = calm.matches ? 1 : 0
       let seen = false
       const face = portraitOf(person)
       return {
@@ -35,9 +36,10 @@ export function PersonPortrait({ person, side, from, behind }: Props) {
           seen = true
           loose = Math.max(0, loose - dt / 1.9)
           way = Math.max(0, way - dt / 1.35)
+          if (loose + way < 0.12) clear = Math.min(1, clear + dt / 1.1)
           // As large as this, it would visibly stutter if it took turns while it rests. Behind an open post nobody
           // sees that, and the picture or video in front gets the device to itself.
-          return (!calm.matches && !hidden.current) || loose + way > 0
+          return (!calm.matches && !hidden.current) || loose + way > 0 || clear < 1
         },
         paint(view) {
           const { w, h } = view
@@ -62,6 +64,7 @@ export function PersonPortrait({ person, side, from, behind }: Props) {
             pointer: view.pointer(),
             stir: tall ? 70 : 120,
             loose: span(loose, 0, 1),
+            clear: span(clear, 0, 1),
             a: {
               face,
               rect: place.map((v, i) => lerp(v, from?.rect[i] ?? v, k)) as [number, number, number, number],

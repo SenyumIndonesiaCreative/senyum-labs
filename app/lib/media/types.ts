@@ -15,6 +15,11 @@ export interface MediaRef {
   plain?: true
 }
 
+export interface Size {
+  width: number
+  height: number
+}
+
 export type LinkProblem = 'empty' | 'not-supported' | 'folder' | 'google-doc' | 'no-file-id'
 
 export type ParseResult =
@@ -31,8 +36,12 @@ export interface MediaProvider {
   /** Candidate image addresses, best first. */
   imageUrls(ref: MediaRef, width: number): string[]
   embedUrl(ref: MediaRef): string
-  /** How wide its player has to be laid out for a place of this size, so that every button is in sight. */
-  playerWidth(width: number, height: number, touch: boolean): number
+  /**
+   * How large its player has to be laid out for a place of this size. It is drawn smaller to fit.
+   * What is higher than the place is cut off evenly above and below. That only happens with `trim`,
+   * for a video that has the same shape as its place.
+   */
+  playerSize(place: Size, touch: boolean, trim: boolean): Size
   externalUrl(ref: MediaRef): string
   /** The file itself. A browser may not show it, so only the build asks for it. */
   fileUrl(ref: MediaRef): string
