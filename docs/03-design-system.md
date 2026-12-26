@@ -35,7 +35,8 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Everything that comes on screen for the first time arrives: headings climb out of their own line, the rest rises gently, strings are drawn across. Numbers and labels roll over to their next value.
 - The directory is a crowd: as many people as fit, from two in a row on a phone to nine on a wide screen, all in frames of one size. Whoever is pointed at steps forward, and the others lean aside.
 - Pointing at a frame fades the person's newest work in over the portrait, shows their batch, and opens the button from a thin line. The face never stretches or bends, neither during the fade nor under the pointer. Their words are on their own page.
-- Visitors can look at one batch at a time. The button beside the disciplines unfolds a row of numbers with "Orang Rumah" and "Sahabat Lama" at the end, and wears the chosen one. The people keep the visit's own order.
+- A frame names up to four disciplines, or the first three and "+5" for the rest, so words never cover the face. A person's own page has them all.
+- Visitors can look at one batch at a time. The button beside the disciplines unfolds a row of numbers with "Orang Rumah" and "Sahabat Lama" at the end, and wears the chosen one. The people keep the visit's own order. While everyone is in the same batch, the button stays away.
 - While any filter is on, "Reset filters" takes the place of the hint beside the count and clears them all at once. Nothing below it moves.
 - The check is a small seal with one eye and a Senyum mouth. It turns by one wave, signs itself again and blinks.
 - Going from a frame to a person carries the portrait along. Going back returns to the same spot with the same filter.

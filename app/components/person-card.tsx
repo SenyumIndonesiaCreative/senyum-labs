@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router'
-import { shortName } from '~/data/disciplines'
+import { onFrame, shortName } from '~/data/disciplines'
 import type { Person } from '~/data/types'
 import { cover, expectPicture, faceState, pictureState } from '~/garis/engine'
 import { calm, clamp, hovers, isLive, lerp, pageY, scrollPace, show, span, type Scene, windowHigh } from '~/garis/stage'
@@ -228,6 +228,7 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
     if (on) asked.current = setTimeout(open, PAUSE, true)
     else if (!card.current!.matches(':focus-visible')) open(false)
   }
+  const does = onFrame(named.disciplines)
   return (
     <Link
       ref={card}
@@ -249,12 +250,18 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
       <div className={named === person ? 'meta' : 'meta swap'} ref={words}>
         {close ? (
           <ul className="does">
-            {named.disciplines.map((d) => (
+            {does.first.map((d) => (
               <li key={d.id}>
                 {shortName(d.id, lang)}
                 {d.verified && <Tick />}
               </li>
             ))}
+            {does.more > 0 && (
+              <li>
+                <span aria-hidden="true">+{does.more}</span>
+                <span className="vh">{t.people.more(does.more)}</span>
+              </li>
+            )}
           </ul>
         ) : (
           <p className="does">{named.disciplines.map((d) => shortName(d.id, lang)).join(', ')}</p>

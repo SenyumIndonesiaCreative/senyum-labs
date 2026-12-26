@@ -530,6 +530,12 @@ html:not(.live) canvas:not(.loader) {
     background: var(--sun);
   }
 }
+/* Looks 39 px high and can be pressed over 45. */
+.who::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
 .who:active {
   background: var(--sun);
 }
@@ -1046,12 +1052,17 @@ main > .people:first-child {
   scale: 0.82;
   transform-origin: 0 50%;
   transition:
+    left 0.7s var(--ease),
     opacity 0.3s,
     visibility 0.5s,
     scale 0.6s var(--ease),
     transform 0.5s var(--ease),
     translate 0.7s var(--ease),
     var(--ring);
+}
+/* Without a count beside it, the button lines up with the heading. */
+[data-nobody] > .undo .pill {
+  left: -13px;
 }
 .undo svg {
   width: 18px;
@@ -2501,6 +2512,9 @@ html.held {
   .logo {
     height: 30px;
   }
+  .bar .home {
+    padding: 7px 0;
+  }
   .bar nav a:last-child {
     display: none;
   }
@@ -2726,7 +2740,7 @@ html.held {
     padding: 0;
     margin-top: 4px;
   }
-  .stir .word {
+  .stir .says {
     position: absolute;
     width: 1px;
     height: 1px;
