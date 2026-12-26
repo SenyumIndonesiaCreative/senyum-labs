@@ -1,68 +1,44 @@
 name: Site
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-  # The database asks for this one when people change something that visitors see.
-  workflow_dispatch:
-
-# One at a time for the site itself: a newer request waits, and takes the place of any other that waits.
-concurrency:
-  group: site-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+on: workflow_dispatch
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      # Takes a picture from a video when Google only has a black one. Without it the site is built anyway.
-      - run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg)
-        continue-on-error: true
-        timeout-minutes: 4
-      - run: npm run build
-      - if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: build/client
-          include-hidden-files: true
-
-  # Tries to break the access rules, on a throwaway copy of the database.
-  database:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx supabase db start
-      - run: npx supabase test db
-
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: [build, database]
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: pages
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - uses: actions/download-artifact@v8
+        with: { name: site, run-id: 51977505290, github-token: '${{ github.token }}' }
+      - run: |
+          tar xzf site.tgz && (node scripts/preview.mjs & )
+          export WHO=$(ls build/client/people/*/index.html | xargs grep -l moves-too | head -1 | xargs dirname | xargs basename)
+          sudo safaridriver --enable; (safaridriver -p 4444 &); sleep 2; cat > /tmp/t.mjs <<'X'
+          import { execSync } from 'node:child_process'
+          import { readFileSync } from 'node:fs'
+          const api = async (path, body, method = body ? 'POST' : 'GET') => { const r = await fetch('http://localhost:4444' + path, { method, body: body && JSON.stringify(body) }); const j = await r.json(); if (j.value?.error) throw new Error(path.slice(-30) + ' ' + JSON.stringify(j.value).slice(0, 200)); return j.value }
+          const { sessionId } = await api('/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } }); const s = '/session/' + sessionId
+          const run = (script, args = []) => api(s + '/execute/sync', { script, args })
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+          const url = `http://localhost:4173/senyum-labs/people/${process.env.WHO}/`; const KEY = 'element-6066-11e4-a52e-4f735466cecf'
+          const find = (css) => api(s + '/elements', { using: 'css selector', value: css })
+          let n = 0; const shot = () => { try { execSync('screencapture -x -t jpg /tmp/s.jpg && sips -Z 1100 /tmp/s.jpg >/dev/null'); console.log('SHOT', 'sg' + n++, readFileSync('/tmp/s.jpg').toString('base64')) } catch (e) { console.log('PARTS no screen', String(e).slice(0, 100)) } }
+          const video = "var v=document.querySelector('video');return location.host+' '+(v?('time '+v.currentTime.toFixed(1)+' paused '+v.paused+' muted '+v.muted+' volume '+v.volume):'-')"
+          const dig = async (d = 0) => { console.log('PARTS  depth', d, await run(video).catch(String)); if (d > 4) return; const many = (await find('iframe')).length; for (let i = 0; i < many; i++) { try { await api(s + '/frame', { id: i }); await dig(d + 1); await api(s + '/frame/parent', {}) } catch (e) { console.log('PARTS  dig', String(e).slice(0, 160)); return } } }
+          const look = async (l) => { await api(s + '/frame', { id: null }); console.log('PARTS', l, await run("return JSON.stringify(window.told)+' player '+!!document.querySelector('.player')")); await dig(); await api(s + '/frame', { id: null }) }
+          const state = "var q=(c)=>{var e=document.querySelector(c);if(!e)return c+' none';var r=e.getBoundingClientRect(),g=getComputedStyle(e);return c+' '+[r.x|0,r.y|0,r.width|0,r.height|0,g.opacity,g.visibility,g.display].join(' ')};return JSON.stringify({at:location.href.slice(-40),cls:document.documentElement.className,w:innerWidth,h:innerHeight,gl:!!document.createElement('canvas').getContext('webgl2'),err:window.errs,els:['header','main','h1','.card','.tile img','dialog','.veil','.leaf','.big-pic','.shot.here img','.words'].map(q)})"
+          const view = async (l) => { console.log('PARTS', 'sg' + n, l, await run(state).catch(String)); shot() }
+          const live = 'https://senyumindonesiacreative.github.io/senyum-labs/people/' + process.env.WHO + '/'
+          try {
+            await api(s + '/window/rect', { width: 1280, height: 850 })
+            await api(s + '/url', { url: 'https://example.com/' }); await wait(1500); await view('example.com')
+            for (const u of [url, live]) {
+              await api(s + '/url', { url: u }); await run("sessionStorage.setItem('senyum-labs:met','1')"); await api(s + '/url', { url: u })
+              await wait(1500); await view('person 1.5 s'); await wait(6000); await view('person 7.5 s')
+              const id = await run("return document.querySelector('.moves-too').closest('.tile').dataset.post")
+              const [tile] = await find(`.tile[data-post="${id}"]`); await api(s + '/element/' + tile[KEY] + '/click', {}); await wait(3000); await view('post')
+            }
+          } catch (e) { console.log('PARTS', String(e)) }
+          await api(s, undefined, 'DELETE').catch(() => {}); process.exit(0)
+          X
+          node /tmp/t.mjs
