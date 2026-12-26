@@ -109,7 +109,7 @@ export function Frame({
             {does.first.map((d) => (
               <li key={d.id}>
                 {shortName(d.id, lang)}
-                {d.verified && <Tick />}
+                {d.verified && <Tick of={d.id} />}
               </li>
             ))}
             {does.more > 0 && (

@@ -14,6 +14,27 @@ import { LineField } from './line-field'
 import { MediaImage } from './media-image'
 import { Trouble } from './trouble'
 
+/** What of someone's work a visitor sees in one discipline. */
+const inDiscipline = (works: readonly Work[] | undefined, discipline: string) =>
+  works?.filter((w) => !w.hidden && w.disciplines.includes(discipline))
+
+/** Small pictures of someone's work. Each opens the post. */
+function Covers({ who, works }: { who: Member; works?: readonly Work[] }) {
+  const { lang } = useLanguage()
+  return (
+    <ul className="covers">
+      {works?.map((w) => (
+        <li key={w.id}>
+          <HereLink className="cover" to={`/door?look=${who.id}&open=${w.address}`}>
+            {w.files[0] && <MediaImage media={w.files[0].media} alt="" draggable={false} fallback={<span />} />}
+            <span className="vh">{w.client || w.caption || disciplineNames(w.disciplines, lang)}</span>
+          </HereLink>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** Someone asks for a checkmark: their work in that discipline, and the answer. */
 export function Asking({
   who,
@@ -32,7 +53,7 @@ export function Asking({
   const portrait = usePortrait(who)
   const [words, setWords] = useState('')
   const { busy, problem, run } = useAsk(onDone)
-  const shown = works?.filter((w) => !w.hidden && w.disciplines.includes(discipline))
+  const shown = inDiscipline(works, discipline)
   const answer = (yes: boolean) =>
     void run(() => ask('answer_checkmark', { whose: who.id, in_discipline: discipline, yes, words }))
   return (
@@ -48,16 +69,7 @@ export function Asking({
         </HereLink>
       </header>
       {shown && !shown.length && <p className="help">{m.noWorkHere}</p>}
-      <ul className="covers">
-        {shown?.map((w) => (
-          <li key={w.id}>
-            <HereLink className="cover" to={`/door?look=${who.id}&open=${w.address}`}>
-              {w.files[0] && <MediaImage media={w.files[0].media} alt="" draggable={false} fallback={<span />} />}
-              <span className="vh">{w.client || w.caption || disciplineNames(w.disciplines, lang)}</span>
-            </HereLink>
-          </li>
-        ))}
-      </ul>
+      <Covers who={who} works={shown} />
       <LineField label={m.fewWords} hint={m.fewWordsHint} value={words} max={500} long onChange={setWords} />
       <div className="acts">
         <button type="button" className="pill" disabled={busy || !shown?.length} onClick={() => answer(true)}>
@@ -114,54 +126,103 @@ export function LooksAfter({ who, me, onDone }: { who: Member; me: Member; onDon
   )
 }
 
-/** The checkmarks someone has, and taking one back with a word on why. */
-export function TheirCheckmarks({ who, me, onDone }: { who: Member; me: Member; onDone: () => Promise<void> }) {
+/** The checkmarks someone has, taking one back with a word on why, and giving one without being asked. */
+export function TheirCheckmarks({
+  who,
+  me,
+  works,
+  onDone,
+}: {
+  who: Member
+  me: Member
+  /** Everything on their wall, once it is here. */
+  works?: readonly Work[]
+  onDone: () => Promise<void>
+}) {
   const { lang, t } = useLanguage()
   const m = t.door
   const [chosen, setChosen] = useState<string>()
-  const [why, setWhy] = useState('')
+  const [words, setWords] = useState('')
   const { busy, problem, run } = useAsk(onDone)
-  if (!who.checkmarks.length) return null
-  const it = who.checkmarks.find((d) => d === chosen)
+  const mayGive =
+    who.status === 'approved' ? who.disciplines.filter((d) => !who.checkmarks.includes(d) && mayDecide(me, who, d)) : []
+  const ready = mayGive.filter((d) => inDiscipline(works, d)?.length)
+  const taking = who.checkmarks.find((d) => d === chosen)
+  const giving = ready.find((d) => d === chosen)
+  const choose = (d: string) => {
+    setChosen(d === chosen ? undefined : d)
+    setWords('')
+  }
+  const decide = (what: 'give_checkmark' | 'take_checkmark') =>
+    void run(async () => {
+      await ask(what, { whose: who.id, in_discipline: chosen!, words })
+      setChosen(undefined)
+      setWords('')
+    })
   return (
-    <div className="given">
-      <p className="legend">{t.checkmarks.title}</p>
-      <ul>
-        {who.checkmarks.map((d) => (
-          <li key={d}>
-            <button
-              type="button"
-              className="pill line"
-              aria-pressed={d === chosen}
-              disabled={!mayDecide(me, who, d)}
-              onClick={() => setChosen(d === chosen ? undefined : d)}
-            >
-              {disciplineName(d, lang)}
-              <Tick />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className={it ? 'fold open' : 'fold'} inert={!it}>
-        <div>
-          <LineField label={m.whyHide} hint={m.whyTakeHint} value={why} max={500} long onChange={setWhy} />
-          <button
-            type="button"
-            className="pill"
-            disabled={busy || !it || !why.trim()}
-            onClick={() =>
-              void run(async () => {
-                await ask('take_checkmark', { whose: who.id, in_discipline: it!, words: why })
-                setWhy('')
-              })
-            }
-          >
-            {m.takeCheckmark}
-          </button>
+    <>
+      {who.checkmarks.length > 0 && (
+        <div className="given">
+          <p className="legend">{t.checkmarks.title}</p>
+          <ul>
+            {who.checkmarks.map((d) => (
+              <li key={d}>
+                <button
+                  type="button"
+                  className="pill line"
+                  aria-pressed={d === chosen}
+                  disabled={!mayDecide(me, who, d)}
+                  onClick={() => choose(d)}
+                >
+                  {disciplineName(d, lang)}
+                  <Tick of={d} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className={taking ? 'fold open' : 'fold'} inert={!taking}>
+            <div>
+              <LineField label={m.whyHide} hint={m.whyTakeHint} value={words} max={500} long onChange={setWords} />
+              <button
+                type="button"
+                className="pill"
+                disabled={busy || !taking || !words.trim()}
+                onClick={() => decide('take_checkmark')}
+              >
+                {m.takeCheckmark}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+      {works && mayGive.length > 0 && (
+        <div className="given">
+          <p className="legend">{m.giveOne}</p>
+          <p className="help">{m.giveOneHint}</p>
+          {ready.length > 0 && (
+            <ul>
+              {ready.map((d) => (
+                <li key={d}>
+                  <button type="button" className="pill line" aria-pressed={d === chosen} onClick={() => choose(d)}>
+                    {disciplineName(d, lang)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className={giving ? 'fold open' : 'fold'} inert={!giving}>
+            <div>
+              <Covers who={who} works={giving ? inDiscipline(works, giving) : []} />
+              <LineField label={m.fewWords} hint={m.whyTakeHint} value={words} max={500} long onChange={setWords} />
+              <button type="button" className="pill" disabled={busy || !giving} onClick={() => decide('give_checkmark')}>
+                {m.giveCheckmark}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <Trouble problem={problem} />
-    </div>
+    </>
   )
 }
 

@@ -76,18 +76,19 @@ function BatchChoice({ id, value, onChange }: { id: string; value: Batch; onChan
 }
 
 /** What hangs on someone's wall, also what an admin took down. */
-function useWall(id: string) {
+function useWall(id?: string) {
   const [works, setWorks] = useState<Work[]>()
-  const load = useCallback(async () => setWorks((await worksOf(id)).filter((w) => w.published)), [id])
+  const load = useCallback(async () => {
+    if (id) setWorks((await worksOf(id)).filter((w) => w.published))
+  }, [id])
   useEffect(() => void load().catch(() => {}), [load])
   return [works, load] as const
 }
 
 /** For admins: taking down one post of someone else, with a word on why. */
-function TheirWork({ who }: { who: Member }) {
+function TheirWork({ works, load }: { works?: readonly Work[]; load: () => Promise<void> }) {
   const { lang, t } = useLanguage()
   const m = t.door
-  const [works, load] = useWall(who.id)
   const [chosen, setChosen] = useState<string>()
   const [why, setWhy] = useState('')
   const { busy, problem, run } = useAsk(load)
@@ -232,6 +233,7 @@ function Someone({ who, me, all, onDone }: { who: Member; me: Member; all: reado
   const { busy, problem, run } = useAsk(onDone)
   const name = who.name ?? m.noName
   const inside = who.status === 'approved' || who.status === 'offline'
+  const [works, load] = useWall(opened && inside ? who.id : undefined)
   const mayRole = who.id !== me.id && (me.role === 'admin' || who.role !== 'admin')
   const roles = (['contributor', 'reviewer', 'admin'] as const).filter((r) => me.role === 'admin' || r !== 'admin')
   return (
@@ -274,7 +276,7 @@ function Someone({ who, me, all, onDone }: { who: Member; me: Member; all: reado
               </div>
             </>
           )}
-          {opened && inside && me.role === 'admin' && who.id !== me.id && <TheirWork who={who} />}
+          {inside && me.role === 'admin' && who.id !== me.id && <TheirWork works={works} load={load} />}
           {mayRole ? (
             <div className="many">
               <p className="legend" aria-hidden="true">
@@ -294,7 +296,7 @@ function Someone({ who, me, all, onDone }: { who: Member; me: Member; all: reado
             </p>
           )}
           {who.role === 'reviewer' && <LooksAfter who={who} me={me} onDone={onDone} />}
-          <TheirCheckmarks who={who} me={me} onDone={onDone} />
+          <TheirCheckmarks who={who} me={me} works={works} onDone={onDone} />
           <History who={who} all={all} />
           <Trouble problem={problem} />
         </div>

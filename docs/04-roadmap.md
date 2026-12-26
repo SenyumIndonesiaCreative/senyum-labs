@@ -30,7 +30,7 @@ Done when a person's link and a post's link show the right card in WhatsApp and 
 
 DPT approved the plan on 2026-12-26.
 
-1. **Checkmarks.** People ask for one on `/join`. Reviewers and admins answer on `/door`, where each person also has their checkmarks and a history. Admins choose which disciplines a reviewer looks after. Live since 2026-12-26.
+1. **Checkmarks.** People ask for one on `/join`. Reviewers and admins answer on `/door`, where each person also has their checkmarks and a history. They can also give one there without being asked. Admins choose which disciplines a reviewer looks after. Live since 2026-12-26.
 2. **Tidy lists.** Disciplines, gear, software and clients can be managed on `/door?tidy`. Then the second publish.
 
 Done when the tests prove that a reviewer decides only in their own disciplines and never about themselves, and DPT has given a checkmark on the live site and seen it as a visitor.

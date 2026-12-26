@@ -1200,10 +1200,13 @@ html.sorting * {
     text-underline-offset: 8px;
   }
 }
-.given ul {
+.given ul:not(.covers) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.given .help + ul {
+  margin-top: 14px;
 }
 .given .pill {
   gap: 8px;
