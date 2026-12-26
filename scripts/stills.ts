@@ -76,6 +76,26 @@ async function take(video: MediaRef): Promise<Uint8Array> {
   return new Uint8Array(await picture(from, MOMENTS[one]! * length, '-vf', fit, '-q:v', '4', '-f', 'mjpeg'))
 }
 
+/**
+ * Google doesn't always say how large a video is. Its picture has the same shape, and the wall needs to know
+ * whether it stands or lies. Without an answer it hangs square.
+ */
+export async function measure(files: readonly MediaRef[]): Promise<void> {
+  for (const file of files) {
+    if (file.plain || (file.width && file.height)) continue
+    try {
+      const about = ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0']
+      const { stdout } = await run('ffprobe', [...about, drive.imageUrls(file, 1200)[0]!], { timeout: 30_000 })
+      const [width, height] = stdout.trim().split(',').map(Number)
+      if (!width || !height) throw new Error('It has no picture.')
+      Object.assign(file, { width, height })
+      console.log(`The shape of ${file.fileId}: ${width} x ${height}.`)
+    } catch (e) {
+      console.log(`Nobody knows the shape of ${file.fileId}: ${why(e)}`)
+    }
+  }
+}
+
 /** The path of its own picture within the site, for each video that Google has no good picture of. */
 export async function stillsFor(files: readonly MediaRef[]): Promise<Record<string, string>> {
   await mkdir(`public/${shelf}`, { recursive: true })

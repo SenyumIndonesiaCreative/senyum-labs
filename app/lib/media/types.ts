@@ -8,7 +8,7 @@ export interface MediaRef {
   type: MediaType
   /** Drive adds this to links of some older files. */
   resourceKey?: string
-  /** In pixels, when Google knows. The wall crops every picture, a post shows it whole. */
+  /** In pixels, when Google knows. The wall gives it a frame of about this shape, a post shows it whole. */
   width?: number
   height?: number
   /** True when there is no picture of it, such as a sound. */

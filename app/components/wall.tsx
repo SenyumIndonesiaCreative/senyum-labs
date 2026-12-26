@@ -1,28 +1,35 @@
-import { useCallback, useLayoutEffect, useState, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useState, type CSSProperties, type RefObject } from 'react'
 import type { Post } from '~/data/types'
 import { isAwake } from '~/lib/arrive'
-import { inRows, rowsFor } from '~/lib/portfolio'
+import { shapeOf } from '~/lib/media'
+import { hangUp, type Room } from '~/lib/shapes'
 import { Tile } from './tile'
 
-interface Size {
-  width: number
-  height: number
-  least: number
+interface Size extends Room {
   slim: boolean
 }
+const gapAt = (wide: number) => Math.min(16, Math.max(9, wide / 100))
 /** Before the screen is measured: a guess that is right for most screens. */
-const guess = (count: number) => rowsFor(count, 900, 720, 170)
+const GUESS: Room = { width: 900, height: 720, most: 720, gap: 14, least: 170 }
+/** On a phone the page scrolls anyway, so one tall picture may be higher than what is left of the first screen. */
+const sizeOf = (width: number, height: number, slim: boolean): Size => ({
+  width,
+  height,
+  most: slim ? Math.max(height, innerHeight * 0.8) : height,
+  gap: gapAt(innerWidth),
+  least: slim ? 124 : 170,
+  slim,
+})
 /** What the wall will measure, almost. A right guess saves hanging every picture twice when someone's page opens. */
 function expected(): Size | undefined {
   // The page was built with the other guess, and the first visit has to begin with the same one.
   if (!isAwake()) return undefined
-  const slim = innerWidth <= 820
-  return slim
-    ? { width: innerWidth - 28, height: Math.max(390, innerHeight - 330), least: 124, slim }
-    : { width: innerWidth * 0.627, height: innerHeight - 112, least: 170, slim }
+  return innerWidth <= 820
+    ? sizeOf(innerWidth - 28, Math.max(390, innerHeight - 330), true)
+    : sizeOf(innerWidth * 0.627, innerHeight - 112, false)
 }
 
-/** Hangs every post so that all of them fit on one screen, or as close to it as there are posts. */
+/** Hangs every post in its own shape, so that all of them fit on one screen, or as close to it as there are posts. */
 export function Wall({
   posts,
   to,
@@ -48,7 +55,7 @@ export function Wall({
     const height = slim
       ? Math.max(390, innerHeight - (el.getBoundingClientRect().top + scrollY) - 16)
       : innerHeight - 112
-    const next = { width: el.clientWidth, height, least: slim ? 124 : 170, slim }
+    const next = sizeOf(el.clientWidth, height, slim)
     setSize((old) => (old && old.width === next.width && Math.abs(old.height - height) < 1 ? old : next))
   }, [])
 
@@ -60,7 +67,8 @@ export function Wall({
     return () => removeEventListener('resize', measure)
   }, [measure])
 
-  const rows = size ? rowsFor(posts.length, size.width, size.height, size.least) : guess(posts.length)
+  const room = size ?? GUESS
+  const hung = useMemo(() => hangUp(posts, (post) => shapeOf(post.media[0]), room), [posts, room])
   return (
     <div
       className="wall"
@@ -69,21 +77,26 @@ export function Wall({
       ref={wall}
       style={size?.slim ? { minHeight: size.height } : undefined}
     >
-      {inRows(posts, rows).map((row, i) => (
-        <div className="row" key={i}>
-          {row.map((post) => (
-            <Tile
-              key={post.id}
-              post={post}
-              to={to(post)}
-              turn={posts.indexOf(post)}
-              of={posts.length}
-              seen={seen}
-              late={late}
-            />
-          ))}
-        </div>
-      ))}
+      <div
+        className="wall-rows"
+        style={{ width: `${(100 * hung.width) / room.width}%`, aspectRatio: `${hung.width} / ${hung.height}` }}
+      >
+        {hung.rows.map(({ items, height }, i) => (
+          <div className="row" key={i} style={{ '--share': height } as CSSProperties}>
+            {items.map((post) => (
+              <Tile
+                key={post.id}
+                post={post}
+                to={to(post)}
+                turn={posts.indexOf(post)}
+                of={posts.length}
+                seen={seen}
+                late={late}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
