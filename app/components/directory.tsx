@@ -28,7 +28,7 @@ const brief = offered.length > 5
 /** With everyone in the same batch, that choice would change nothing. */
 const severalBatches = batchesOf(people).length > 1
 
-/** Until Phase 6 nobody real has a checkmark, and then the choice would only hide everyone. */
+/** While nobody has a checkmark, the choice would only hide everyone. */
 const anyVerified = people.some((p) => p.disciplines.some((d) => d.verified))
 
 /** Where everything was before the choice changed. */

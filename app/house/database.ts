@@ -5,7 +5,47 @@ export type Database = {
   
   "public": {
           Tables: {
-            "disciplines": {
+            "checkmark_requests": {
+                  Row: {
+                    "asked_at": string,"decided_at": string | null,"discipline": string,"note": string | null,"person": string,"state": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asked_at"?: string,"decided_at"?: string | null,"discipline": string,"note"?: string | null,"person": string,"state"?: string
+                  }
+                  Update: {
+                    "asked_at"?: string,"decided_at"?: string | null,"discipline"?: string,"note"?: string | null,"person"?: string,"state"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checkmark_requests_person_fkey"
+      columns: ["person"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"checkmarks": {
+                  Row: {
+                    "discipline": string,"person": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "discipline": string,"person": string
+                  }
+                  Update: {
+                    "discipline"?: string,"person"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checkmarks_person_fkey"
+      columns: ["person"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"disciplines": {
                   Row: {
                     "created_at": string,"id": string,"name_en": string,"name_id": string
                   }
@@ -21,14 +61,14 @@ export type Database = {
                   ]
                 },"events": {
                   Row: {
-                    "actor": string | null,"at": string,"detail": string | null,"id": number,"person": string | null,"what": string
+                    "actor": string | null,"at": string,"detail": string | null,"discipline": string | null,"id": number,"person": string | null,"what": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor"?: string | null,"at"?: string,"detail"?: string | null,"id"?: never,"person"?: string | null,"what": string
+                    "actor"?: string | null,"at"?: string,"detail"?: string | null,"discipline"?: string | null,"id"?: never,"person"?: string | null,"what": string
                   }
                   Update: {
-                    "actor"?: string | null,"at"?: string,"detail"?: string | null,"id"?: never,"person"?: string | null,"what"?: string
+                    "actor"?: string | null,"at"?: string,"detail"?: string | null,"discipline"?: string | null,"id"?: never,"person"?: string | null,"what"?: string
                   }
                   Relationships: [
                     
@@ -46,6 +86,26 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"looks_after": {
+                  Row: {
+                    "discipline": string,"person": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "discipline": string,"person": string
+                  }
+                  Update: {
+                    "discipline"?: string,"person"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "looks_after_person_fkey"
+      columns: ["person"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"members": {
                   Row: {
@@ -167,8 +227,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "approve_page":
+            "answer_checkmark":
+{ Args: { "in_discipline": string,"whose": string,"words": string,"yes": boolean }; Returns: undefined
+                           },
+"approve_page":
 { Args: { "in_batch": string,"person": string }; Returns: undefined
+                           },
+"ask_checkmark":
+{ Args: { "in_discipline": string }; Returns: undefined
                            },
 "check_file":
 { Args: { "file": string,"resource_key"?: string }; Returns: {
@@ -231,6 +297,9 @@ isOneToOne: false
 "set_batch":
 { Args: { "in_batch": string,"person": string }; Returns: undefined
                            },
+"set_looks_after":
+{ Args: { "in_disciplines": (string)[],"whose": string }; Returns: undefined
+                           },
 "set_offline":
 { Args: { "away": boolean,"person": string }; Returns: undefined
                            },
@@ -248,6 +317,9 @@ isOneToOne: false
                            },
 "smiles_at":
 { Args: { "in_address": string,"in_author": string,"in_visitor"?: string }; Returns: Record<string, unknown>
+                           },
+"take_checkmark":
+{ Args: { "in_discipline": string,"whose": string,"words": string }; Returns: undefined
                            },
 "withdraw_post":
 { Args: { "which": string }; Returns: undefined

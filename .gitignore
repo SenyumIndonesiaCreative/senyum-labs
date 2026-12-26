@@ -7,6 +7,7 @@ build/
 .DS_Store
 *.log
 /house/
+/supabase/.temp/
 
 # Made while building, from the database
 /app/data/house.json

@@ -10,7 +10,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 - A post is light: at least one Google Drive link, one or more disciplines, and one gear or one software. It hangs under each of its disciplines, and none of them counts as the main one. A few sentences and a client are welcome, never required. Case studies are optional.
 - Gear and software are written freely. What published posts use most is offered while someone writes.
 - Nobody approves a post before it goes up. Authors choose the order of their own work, and a new post starts at the front.
-- A checkmark recognises one discipline after a review. It never follows from a job title or time served.
+- A checkmark recognises one discipline after someone looked at the work. It never follows from a job title or time served, and never changes anyone's place. People ask for it themselves, with at least one published post in that discipline. "Not yet" always comes with a reason, which only that person, reviewers and admins can read, and people can ask again whenever they like.
 - A Smile thanks one post. It is never totalled per person.
 - Anyone can give one, without an account, and take it back. The number shows only inside an opened post, and not at all before the first Smile. Authors see it beside each of their posts in My work, and can't Smile at their own. Nobody sees who smiled.
 - The interface is in English first, with Indonesian one tap away. What people write stays in their own language.
@@ -34,8 +34,9 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 | Make someone a reviewer, or stop that | No | Yes, never themselves | Yes, never themselves |
 | Make someone an admin, or stop that | No | No | Yes, never themselves |
 | Request verification | Yes | Yes | Yes |
+| Choose which disciplines a reviewer looks after | No | No | Yes |
 | Approve, reject or revoke a verification | No | Assigned disciplines, never their own | Yes, no exception |
 | Hide someone else's post | No | No | Yes |
 | Manage disciplines, tags, clients, settings | No | Yes | Yes |
 
-The first six rows are in the database since Phase 3, and posts and hiding them since Phase 4. The rest arrives with its own phase. An admin who hides a post writes why, and its author reads that. Nobody but the author sees a draft, not even an admin.
+The first six rows are in the database since Phase 3, posts and hiding them since Phase 4, and checkmarks since Phase 6. A new reviewer looks after nothing until an admin chooses. The rest arrives with its own phase. An admin who hides a post writes why, and its author reads that. Nobody but the author sees a draft, not even an admin.
