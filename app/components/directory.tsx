@@ -5,7 +5,7 @@ import { people } from '~/data/people'
 import type { Person } from '~/data/types'
 import { calm, windowHigh } from '~/garis/stage'
 import { useLanguage } from '~/i18n'
-import { emptyFilter, filterPeople, isFiltered, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
+import { batchesOf, emptyFilter, filterPeople, isFiltered, readFilter, writeFilter, type DirectoryFilter } from '~/lib/directory'
 import { arrive, isAwake } from '~/lib/arrive'
 import { lookAround, makeRoom } from '~/lib/crowd'
 import { EASE } from '~/lib/motion'
@@ -24,6 +24,9 @@ const offered = disciplines.filter((d) => people.some((p) => p.disciplines.some(
 
 /** With many of them, the same short names as on the cards keep them on one line. */
 const brief = offered.length > 5
+
+/** With everyone in the same batch, that choice would change nothing. */
+const severalBatches = batchesOf(people).length > 1
 
 /** Until Phase 6 nobody real has a checkmark, and then the choice would only hide everyone. */
 const anyVerified = people.some((p) => p.disciplines.some((d) => d.verified))
@@ -145,7 +148,7 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
           <Rise as={heading} id="people-title">
             {m.title}
           </Rise>
-          <p className="up" data-filtered={filtered || undefined} ref={arrive}>
+          <p className="up" data-filtered={filtered || undefined} data-nobody={!shown.size || undefined} ref={arrive}>
             <span className="tally" role="status">
               <Roll text={shown.size ? m.count(shown.size) : ''} />
             </span>{' '}
@@ -162,10 +165,12 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
             </span>
           </p>
         </div>
-        <button type="button" className="pill stir up" ref={arrive} onClick={stir}>
-          <Rows stirred={stirred} />
-          <span className="word">{m.stir}</span>
-        </button>
+        {people.length > 1 && (
+          <button type="button" className="pill stir up" ref={arrive} onClick={stir}>
+            <Rows stirred={stirred} />
+            <span className="says">{m.stir}</span>
+          </button>
+        )}
       </div>
       <form className="tools" role="search" onSubmit={(e) => e.preventDefault()}>
         <div className="up" ref={arrive}>
@@ -177,7 +182,7 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
             onChange={(discipline) => update({ discipline })}
           />
         </div>
-        <Batches value={filter.batch} onChange={(batch) => update({ batch })} />
+        {severalBatches && <Batches value={filter.batch} onChange={(batch) => update({ batch })} />}
         <div className="also">
           {anyVerified && (
             <label className="only up" ref={arrive}>

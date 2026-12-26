@@ -30,4 +30,12 @@ export const disciplines: Discipline[] = [
 
 const find = (id: string) => disciplines.find((d) => d.id === id)
 export const disciplineName = (id: string, lang: Lang) => find(id)?.name[lang] ?? id
+/**
+ * What fits on a frame without covering the face: up to four, or the first three
+ * and how many more there are. A person's own page has them all.
+ */
+export function onFrame<T>(all: readonly T[]): { first: readonly T[]; more: number } {
+  const first = all.length > 4 ? all.slice(0, 3) : all
+  return { first, more: all.length - first.length }
+}
 export const shortName = (id: string, lang: Lang) => find(id)?.short?.[lang] ?? disciplineName(id, lang)

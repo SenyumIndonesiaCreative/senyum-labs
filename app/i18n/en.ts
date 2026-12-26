@@ -34,6 +34,7 @@ export const en = {
     search: 'Find by name',
     clear: 'Clear the name',
     count: (n: number) => (n === 1 ? '1 person.' : `${n} people.`),
+    more: (n: number) => `and ${n} more`,
     none: 'Nobody by that name yet',
     noneFilter: 'Nobody here yet',
     noneBody: 'Try something else, or show everyone again.',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { disciplines } from '~/data/disciplines'
+import { disciplines, onFrame } from '~/data/disciplines'
 import { people } from '~/data/people'
 import { batchesOf, emptyFilter, filterPeople, readFilter, writeFilter } from '~/lib/directory'
 import { shuffle } from '~/lib/order'
@@ -50,6 +50,13 @@ describe('equal visibility', () => {
       expect(p.intro.length).toBeGreaterThanOrEqual(48)
       expect(p.intro.length).toBeLessThanOrEqual(76)
     }
+  })
+})
+
+describe('a frame', () => {
+  it('names a few disciplines and counts the rest, so the face stays in sight', () => {
+    expect(onFrame([1, 2, 3, 4])).toEqual({ first: [1, 2, 3, 4], more: 0 })
+    expect(onFrame([1, 2, 3, 4, 5, 6, 7, 8])).toEqual({ first: [1, 2, 3], more: 5 })
   })
 })
 

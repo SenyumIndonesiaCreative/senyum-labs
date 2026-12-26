@@ -34,6 +34,7 @@ export const id: Messages = {
     search: 'Cari nama',
     clear: 'Hapus nama',
     count: (n) => `${n} orang.`,
+    more: (n) => `dan ${n} lainnya`,
     none: 'Belum ada yang bernama itu',
     noneFilter: 'Belum ada orang di sini',
     noneBody: 'Coba yang lain, atau tampilkan semua orang lagi.',

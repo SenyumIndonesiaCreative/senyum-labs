@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { shortName } from '~/data/disciplines'
+import { onFrame, shortName } from '~/data/disciplines'
 import type { Person } from '~/data/types'
 import { faceState, type Shape } from '~/garis/engine'
 import { calm, span, type Scene } from '~/garis/stage'
@@ -84,6 +84,7 @@ export function Frame({
     },
     1.6e6,
   )
+  const does = onFrame(disciplines)
   return (
     <div className="frame up" data-empty={portrait ? undefined : ''} ref={arrive}>
       <div className="sheet">
@@ -92,7 +93,17 @@ export function Frame({
       </div>
       {children}
       <div className="meta" ref={words}>
-        {disciplines.length > 0 && <p className="does">{disciplines.map((d) => shortName(d, lang)).join(', ')}</p>}
+        {disciplines.length > 0 && (
+          <p className="does">
+            {does.first.map((d) => shortName(d, lang)).join(', ')}
+            {does.more > 0 && (
+              <>
+                <span aria-hidden="true">+{does.more}</span>
+                <span className="vh">{t.people.more(does.more)}</span>
+              </>
+            )}
+          </p>
+        )}
         {name && <h3>{name}</h3>}
         {batch && (
           <p className="from" lang={typeof batch === 'number' ? undefined : 'id'}>
