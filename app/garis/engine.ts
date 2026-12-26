@@ -101,7 +101,7 @@ void main(){
 
 export type Rect = [centreX: number, centreY: number, width: number, height: number]
 export type Colour = [number, number, number]
-export type Size = 512 | 1024
+export type Size = 512 | 1024 | 2048
 
 /** One thing the lines can form. Give at most one of face, picture and smile. */
 export interface Shape {
@@ -175,8 +175,8 @@ let age = 0
 const uniforms: Record<string, WebGLUniformLocation | null> = {}
 const pictures = new Map<string, Loaded>()
 const faces = new Map<string, Loaded>()
-/** What we learned about a picture: how bright its upper part is, 0 to 1, and its width divided by its height. */
-const facts = new Map<string, { top?: number; ratio: number }>()
+/** What we learned about a picture: how bright its upper and lower parts are, 0 to 1, and its width divided by its height. */
+const facts = new Map<string, { top?: number; low?: number; ratio: number }>()
 
 function texture(image: TexImageSource, mipmaps = false, format: number = gl.RGBA): WebGLTexture {
   const t = gl.createTexture()
@@ -225,16 +225,20 @@ async function squeeze(image: ImageBitmap, size: number): Promise<ImageBitmap> {
   return square
 }
 
-function topBrightness(image: ImageBitmap): number {
+function brightness(image: ImageBitmap): { top: number; low: number } {
   const c = document.createElement('canvas')
   c.width = c.height = 8
   const x = c.getContext('2d')!
   x.drawImage(image, 0, 0, 8, 8)
-  // The second and third of eight rows: where the menu sits when the picture fills a wide screen.
-  const d = x.getImageData(0, 1, 8, 2).data
-  let sum = 0
-  for (let i = 0; i < d.length; i += 4) sum += d[i]! * 0.3 + d[i + 1]! * 0.59 + d[i + 2]! * 0.11
-  return sum / (d.length / 4) / 255
+  const mean = (from: number, rows: number) => {
+    const d = x.getImageData(0, from, 8, rows).data
+    let sum = 0
+    for (let i = 0; i < d.length; i += 4) sum += d[i]! * 0.3 + d[i + 1]! * 0.59 + d[i + 2]! * 0.11
+    return sum / (d.length / 4) / 255
+  }
+  // Of eight rows, the second and third are where the menu sits when the picture fills a wide screen, and the
+  // sixth and seventh are where the words stand.
+  return { top: mean(1, 2), low: mean(5, 2) }
 }
 
 /** A soft blur for browsers without canvas filters (Safari): halve the picture until it is tiny, then grow it again. */
@@ -394,9 +398,8 @@ const findPicture = (urls: readonly string[], size: Size) =>
     const whole = await firstBitmap(urls)
     const ratio = whole.width / whole.height
     const image = await squeeze(whole, size)
-    // Only a picture that fills the screen can have the menu on top of it.
-    const top = size === 1024 ? topBrightness(image) : facts.get(urls[0]!)?.top
-    facts.set(urls[0]!, { top, ratio })
+    // Only a picture that fills the screen can have the menu and words on top of it.
+    facts.set(urls[0]!, { ...facts.get(urls[0]!), ...(size >= 1024 && brightness(image)), ratio })
     await myTurn()
     const t = texture(image, true)
     image.close()
@@ -442,6 +445,9 @@ export const awaitsFace = () => {
 
 /** True when the top of the picture is dark enough for white text. */
 export const isDarkOnTop = (urls: readonly string[]) => (facts.get(urls[0] ?? '')?.top ?? 0) < 0.5
+
+/** How bright the picture is behind the words at the bottom, 0 to 1. */
+export const lowBrightness = (urls: readonly string[]) => facts.get(urls[0] ?? '')?.low ?? 0
 
 /** Where a picture has to be drawn to fill a frame without being stretched. */
 export function cover(urls: readonly string[], w: number, h: number, grow = 1): Rect {

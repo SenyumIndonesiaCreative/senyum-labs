@@ -511,6 +511,11 @@ html:not(.live) canvas:not(.loader) {
   color: #fff;
   max-width: min(760px, 60vw);
 }
+/* Without a picture behind them, the words stand on paper, next to the portrait. */
+.s2.back {
+  color: inherit;
+  max-width: min(620px, 46vw);
+}
 .who {
   position: absolute;
   right: var(--pad);
@@ -2623,6 +2628,11 @@ html.held {
   }
   .say h1 {
     font-size: min(11vw, 64px);
+  }
+  .s2.back {
+    top: 104px;
+    bottom: auto;
+    max-width: calc(100% - 2 * var(--pad));
   }
   .s3 {
     top: auto;

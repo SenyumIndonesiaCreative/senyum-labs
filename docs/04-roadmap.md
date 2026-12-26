@@ -63,7 +63,7 @@ Done on 2026-12-24. DPT joined and was approved on a phone. Joining on an iPhone
 DPT chose the Satu Garis concept and asked to move on (2026-12-23), so this phase also moves Phase 1's pages to that look.
 
 1. **Engine.** The concept's line drawing becomes `app/garis`, with one drawing loop for the whole site. Pictures come from `app/lib/media`, so Google Drive can replace the samples without touching the drawings.
-2. **Landing and directory.** Opening story, everyone, the four lines. The opening shows whoever the visit's order puts first, with their own newest post. Filters stay in the address.
+2. **Landing and directory.** Opening story, everyone, the four lines. The opening shows whoever the visit's order puts first, with the newest photo or design of the first person who has one. Filters stay in the address.
 3. **Portfolio.** `/people/<username>` shows the person and all of their published work. Tabs come from published posts (`app/lib/portfolio.ts`).
 4. **Post.** `/people/<username>/<post>` opens the same page with the post's window. Every post is a real file, so its link can be shared.
 5. **Checks.** Tests for tabs, drafts and layout. Pages looked at on desktop and phone sizes, in both languages, with reduced motion, without WebGL, and with pictures that fail to load.

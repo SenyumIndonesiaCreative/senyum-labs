@@ -18,6 +18,8 @@ export const en = {
     then: 'Now see where the lines go.',
     thenBody: (name: string) =>
       `Into something ${name} made. Every piece of work here starts with a person worth knowing.`,
+    /** When there is no photo or design to show, the lines go back into the portrait. */
+    thenBack: 'Back into a person. Every piece of work here starts with a person worth knowing.',
     family: 'We call\u00a0it kekeluargaan.',
     familyBody:
       'It means being family with people you were never related to. We teach each other, borrow each other’s chargers, and smile first.',
