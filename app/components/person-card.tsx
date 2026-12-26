@@ -38,7 +38,7 @@ const inSight = (el: HTMLElement) => {
  * phone, and their newest work fades in.
  */
 export const PersonCard = memo(function PersonCard({ person, turn }: { person: Person; turn: number }) {
-  const { lang, t } = useLanguage()
+  const { lang, t, way } = useLanguage()
   const card = useRef<HTMLAnchorElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const words = useRef<HTMLDivElement>(null)
@@ -235,7 +235,7 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
       ref={card}
       className="card up"
       data-person={person.username}
-      to={`/people/${person.username}`}
+      to={way(`/people/${person.username}`)}
       viewTransition
       state={{ fromCrowd: true }}
       onClick={() => liftFrom(card.current!)}

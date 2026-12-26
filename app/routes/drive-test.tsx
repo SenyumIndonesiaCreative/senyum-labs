@@ -5,9 +5,9 @@ import { useLanguage } from '~/i18n'
 import { en } from '~/i18n/en'
 import { arrive } from '~/lib/arrive'
 import { drive, type LinkProblem, type MediaRef } from '~/lib/media'
-import { pageMeta } from '~/lib/meta'
+import { innerMeta } from '~/lib/meta'
 
-export const meta = () => pageMeta({ title: en.driveTest.title, description: en.driveTest.intro, path: '/drive-test' })
+export const meta = () => innerMeta(en.driveTest.title, en.driveTest.intro)
 
 const TIMEOUT = 20_000
 

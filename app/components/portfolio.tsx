@@ -31,7 +31,7 @@ export interface Preview {
 
 /** One person: the portrait stays on the left, all of their work hangs on the right. */
 export function Portfolio({ person, open, preview }: { person: PageOwner; open?: Post; preview?: Preview }) {
-  const { lang, t } = useLanguage()
+  const { lang, t, way } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const side = useRef<HTMLDivElement>(null)
@@ -56,7 +56,7 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
     }
   }, [])
 
-  const home = preview?.home ?? `/people/${person.username}`
+  const home = preview?.home ?? way(`/people/${person.username}`)
   const to = preview?.to ?? ((post: Post) => `${home}/${post.id}`)
   const close = () => {
     if ((location.state as FromWall | null)?.fromWall) void navigate(-1)

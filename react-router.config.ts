@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import type { Config } from '@react-router/dev/config'
 import type { House } from './app/data/rows'
 import * as samples from './app/data/source'
+import { inLanguage, publicPages } from './app/lib/ways'
 import { basePath } from './site.config.ts'
 
 // The same choice as in vite.config.ts.
@@ -13,10 +14,7 @@ export default {
   ssr: false,
   basename: basePath,
   prerender: [
-    '/',
-    '/people',
-    ...people.map((p) => `/people/${p.username}`),
-    ...posts.filter((p) => p.status === 'published').map((p) => `/people/${p.author}/${p.id}`),
+    ...publicPages({ people, posts }).flatMap((page) => [page, inLanguage(page, 'id')]),
     '/join',
     '/door',
     '/drive-test',

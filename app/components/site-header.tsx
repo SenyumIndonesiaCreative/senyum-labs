@@ -4,6 +4,7 @@ import { Logo } from '~/brand/logo'
 import type { Lang } from '~/data/types'
 import { useLanguage } from '~/i18n'
 import { quietly } from '~/lib/motion'
+import { plainWay } from '~/lib/ways'
 import { HereLink } from './here-link'
 
 const other: Record<Lang, { lang: Lang; name: string; label: string }> = {
@@ -22,7 +23,7 @@ export function SiteHeader() {
 
   useEffect(() => {
     let was = scrollY
-    const inPeople = pathname.startsWith('/people')
+    const inPeople = plainWay(pathname).startsWith('/people')
     // Found once, because looking through the page on every scroll takes longer the more people are on it.
     const story = document.querySelector<HTMLElement>('.story')
     const parts = { people: document.getElementById('people'), lines: document.getElementById('lines') }

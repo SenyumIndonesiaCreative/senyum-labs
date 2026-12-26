@@ -10,6 +10,7 @@ import greetingUrl from './garis/greeting.worker?worker&url'
 import { calm, forgive, start } from './garis/stage'
 import { awakening, wakeUp } from './lib/arrive'
 import { EASE, wakeButtons } from './lib/motion'
+import { languageOf, plainWay } from './lib/ways'
 
 const base = import.meta.env.BASE_URL
 
@@ -25,7 +26,7 @@ var w=window,d=document,c=d.documentElement.classList,calm=matchMedia('(prefers-
 if(w.WebGLRenderingContext)c.add('live');
 c.add('await-order','arriving');
 if(!calm)c.add('moves');
-try{if(localStorage.getItem('${LANG_KEY}')==='id')c.add('await-lang')}catch(e){}
+try{var l=localStorage.getItem('${LANG_KEY}');if(l&&l!==d.documentElement.lang)c.add('await-lang')}catch(e){}
 setTimeout(function(){if(c.contains('started'))return;c.remove('await-order','await-lang','arriving','moves','live');if(g){g.worker.terminate();g.canvas.remove()}},5000);
 if(!navigator.userAgentData||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
 try{brief=!!sessionStorage.getItem('${MET}');sessionStorage.setItem('${MET}','1')}catch(e){}
@@ -40,8 +41,9 @@ g.worker.postMessage({canvas:o,screen:g.screen,brief:brief,calm:calm},[o]);
 const showGreeting = `window.greeting&&document.body.append(greeting.canvas)`
 
 export function Layout({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={languageOf(pathname)} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -132,7 +134,7 @@ function Ahead() {
 export default function App() {
   const { pathname } = useLocation()
   // A post opens over its person, so it is still the same page.
-  const [, section, name] = pathname.split('/')
+  const [, section, name] = plainWay(pathname).split('/')
   const page = `${section}/${name}`
   const main = useRef<HTMLElement>(null)
   const was = useRef(page)

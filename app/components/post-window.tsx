@@ -450,7 +450,7 @@ function Player({
 
 /** One post, opened over the page: its pictures, its story, and what it was made with. */
 export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGone, preview, action }: Props) {
-  const { lang, t } = useLanguage()
+  const { lang, t, way } = useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const reel = useRef<HTMLDivElement>(null)
@@ -768,7 +768,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
               <ShareButton
                 small
                 title={titleOf(person, post)}
-                path={`/people/${person.username}/${post.id}`}
+                path={way(`/people/${person.username}/${post.id}`)}
                 label={t.share.post}
               />
             )}

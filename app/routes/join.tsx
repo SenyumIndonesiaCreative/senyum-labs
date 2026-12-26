@@ -26,10 +26,10 @@ import { isAddress, toAddress, usePage, type PageDraft } from '~/house/use-page'
 import { useLanguage } from '~/i18n'
 import { en } from '~/i18n/en'
 import { arrive } from '~/lib/arrive'
-import { pageMeta } from '~/lib/meta'
+import { innerMeta } from '~/lib/meta'
 import { soft } from '~/lib/motion'
 
-export const meta = () => pageMeta({ title: en.join.title, description: en.join.description, path: '/join' })
+export const meta = () => innerMeta(en.join.title, en.join.description)
 
 const firstName = (name: string | null) => name?.trim().split(' ')[0] ?? ''
 
