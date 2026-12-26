@@ -6,7 +6,9 @@ export interface Discipline {
   id: string
   name: Record<Lang, string>
   /** For the frames in the directory, where every line has to fit. */
-  short?: Record<Lang, string>
+  short?: Partial<Record<Lang, string>>
+  /** Nobody can choose it any more. Pages and posts that have it keep it. */
+  retired?: true
 }
 
 export interface PersonDiscipline {

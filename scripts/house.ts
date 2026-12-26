@@ -3,7 +3,7 @@
 // not see. While the house is closed, or with HOUSE=samples, the sample people stay.
 // When anything goes wrong it stops the build, and the site stays as it was.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
-import { batchFrom, postFrom, WHOLE_POST, type House, type PostRow, type ProfileRow } from '../app/data/rows.ts'
+import { batchFrom, disciplineFrom, postFrom, WHOLE_POST, type DisciplineRow, type House, type PostRow, type ProfileRow } from '../app/data/rows.ts'
 import type { Lang } from '../app/data/types.ts'
 import { PROJECT, PUBLIC_KEY } from '../app/house/address.ts'
 import { stillsFor } from './stills.ts'
@@ -58,6 +58,7 @@ if (!setting?.people_open) {
   const profiles = await all<ProfileRow>('profiles?select=*&status=eq.approved&order=id')
   const rows = await all<PostRow>(`posts?select=${encodeURIComponent(WHOLE_POST)}&order=author,place,created_at.desc,id`)
 
+  const disciplines = (await all<DisciplineRow>('disciplines?select=*&order=place,id')).map(disciplineFrom)
   const given = await all<{ person: string; discipline: string }>('checkmarks?select=*&order=person,discipline')
   const checked = new Set(given.map((c) => `${c.person} ${c.discipline}`))
 
@@ -82,6 +83,6 @@ if (!setting?.people_open) {
   }
   if (!people.length) throw new Error('The house is open, but nobody is in it.')
   const stills = await stillsFor(posts.flatMap((p) => p.media))
-  await writeFile(file, JSON.stringify({ at, people, posts, stills } satisfies House))
+  await writeFile(file, JSON.stringify({ at, disciplines, people, posts, stills } satisfies House))
   console.log(`Real people: ${people.length}. Posts: ${posts.length}. As of ${at}.`)
 }

@@ -4,7 +4,7 @@ import house from './house.json'
 import type { House } from './rows'
 import type { Person } from './types'
 
-const { people: found, posts, stills } = house as unknown as House
+const { disciplines, people: found, posts, stills } = house as unknown as House
 const at = (path: string) => import.meta.env.BASE_URL + path
 
 hangStills(Object.fromEntries(Object.entries(stills).map(([file, path]) => [file, at(path)])))
@@ -13,4 +13,4 @@ const people = found.map(
   ({ portrait, ...p }): Person => ({ ...p, portrait: { photo: at(portrait.photo), relief: at(portrait.relief) } }),
 )
 const isOpen: boolean = true
-export { isOpen, people, posts }
+export { disciplines, isOpen, people, posts }

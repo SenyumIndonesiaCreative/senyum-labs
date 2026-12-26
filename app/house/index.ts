@@ -72,6 +72,10 @@ export type Problem =
   | 'not_approved'
   | 'work_missing'
   | 'not_yours'
+  | 'not_offered'
+  | 'name_missing'
+  | 'name_taken'
+  | 'last_one'
   | 'away'
   | 'unknown'
 
@@ -104,6 +108,10 @@ const named = new Set<string>([
   'not_approved',
   'work_missing',
   'not_yours',
+  'not_offered',
+  'name_missing',
+  'name_taken',
+  'last_one',
 ] satisfies Problem[])
 
 export function check(error: PostgrestError | { message: string } | null) {
