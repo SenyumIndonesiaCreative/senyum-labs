@@ -54,8 +54,8 @@ const grey = async (from: string, at?: number) => {
   return new Uint8Array(pixels)
 }
 
-/** The picture that the site already has from an earlier build, so that a video is only opened once. */
-async function kept(path: string): Promise<Uint8Array | undefined> {
+/** A picture that the site already has from an earlier build, so that nothing is made twice. */
+export async function kept(path: string): Promise<Uint8Array | undefined> {
   const answer = await fetch(siteOrigin + basePath + path, { signal: AbortSignal.timeout(20_000) })
   return answer.ok && answer.headers.get('content-type') === 'image/jpeg'
     ? new Uint8Array(await answer.arrayBuffer())

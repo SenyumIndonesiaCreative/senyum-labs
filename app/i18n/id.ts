@@ -100,6 +100,13 @@ export const id: Messages = {
     ofFiles: (n, of) => `${n} dari ${of}`,
     play: { video: 'Putar videonya', audio: 'Dengarkan', other: 'Lihat isinya' },
   },
+  share: {
+    person: (name) => `Bagikan halaman ${name}`,
+    post: 'Bagikan karya ini',
+    word: 'Bagikan',
+    copied: 'Tautan disalin',
+    failed: 'Tautan belum tersalin',
+  },
   footer: {
     line: 'Selalu ada tempat untuk satu garis lagi.',
     partOf: 'Bagian dari',

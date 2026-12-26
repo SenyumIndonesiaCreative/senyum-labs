@@ -102,6 +102,13 @@ export const en = {
     ofFiles: (n: number, of: number) => `${n} of ${of}`,
     play: { video: 'Play the video', audio: 'Listen', other: 'Look inside' },
   },
+  share: {
+    person: (name: string) => `Share ${name}’s page`,
+    post: 'Share this post',
+    word: 'Share',
+    copied: 'Link copied',
+    failed: 'Couldn’t copy the link',
+  },
   footer: {
     line: 'There is always room for one more line.',
     partOf: 'Part of',

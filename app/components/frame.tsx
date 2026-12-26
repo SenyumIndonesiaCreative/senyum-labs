@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react'
-import { onFrame, shortName } from '~/data/disciplines'
+import { shortName } from '~/data/disciplines'
+import { onFrame } from '~/data/on-frame'
 import type { Person } from '~/data/types'
 import { faceState, type Shape } from '~/garis/engine'
 import { calm, span, type Scene } from '~/garis/stage'

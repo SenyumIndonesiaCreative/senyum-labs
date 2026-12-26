@@ -70,4 +70,6 @@ export interface House {
   posts: Post[]
   /** By file: a picture from the video itself, where Google's is black. */
   stills: Record<string, string>
+  /** By address, such as "ayu" or "ayu/pasar-pagi": what a chat shows when someone shares that page. */
+  cards?: Record<string, string>
 }

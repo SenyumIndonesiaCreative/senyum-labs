@@ -59,6 +59,12 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Google often gives a video a black picture. Nobody sees a black square: the site takes a better picture from the video itself (`scripts/stills.ts`). Until it is there, quiet contour lines on paper take its place, always the same ones for the same file (`app/lib/media/cover.ts`).
 - The filters on the people page stay on one line from 821 px up. With more than five disciplines they use the short names from the cards, and the row scrolls when it is still too long.
 
+## Shared links
+
+- Everyone's card has the same layout: the logo, the name, and what someone does beside their portrait in lines, or what a post is beside the work itself. The work is always whole. A long name gets smaller, never cut off.
+- A card never shows a batch, a checkmark, a number of posts or Smiles. It stays in a chat for good, and a checkmark can be taken back.
+- The Share button is an arrow that leaves its tray. When the link is copied, the arrow flies out and a check is drawn in its place.
+
 ## Making things
 
 - Everything on `/join` that is moved can be carried by its handle, with a mouse, a finger or the arrow keys, and the rest glides aside (`app/lib/use-order.ts`).

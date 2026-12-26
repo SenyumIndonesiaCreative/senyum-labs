@@ -1,7 +1,7 @@
 import { Portfolio } from '~/components/portfolio'
 import { findPerson } from '~/data/people'
 import { pageMeta } from '~/lib/meta'
-import { publishedPosts } from '~/lib/portfolio'
+import { publishedPosts, titleOf } from '~/lib/portfolio'
 import type { Route } from './+types/person'
 import NotFound from './not-found'
 
@@ -12,11 +12,12 @@ export const meta = ({ params }: Route.MetaArgs) => {
   const post = publishedPosts(person.username).find((p) => p.id === params.post)
   return post
     ? pageMeta({
-        title: [person.name, post.client].filter(Boolean).join(', '),
+        title: titleOf(person, post),
         description: post.caption || person.intro,
         path: `${home}/${post.id}`,
+        card: `${person.username}/${post.id}`,
       })
-    : pageMeta({ title: person.name, description: person.intro, path: home })
+    : pageMeta({ title: person.name, description: person.intro, path: home, card: person.username })
 }
 
 export default function PersonPage({ params }: Route.ComponentProps) {

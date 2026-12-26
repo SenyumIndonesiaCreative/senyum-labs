@@ -10,12 +10,21 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 | 4. Publishing (live) | Drive links, checks, previews, reordering, gear and software, drafts, rebuild on publish | A contributor publishes a multi-photo post and a video from a phone |
 | 5. Smile (live) | Button, guest and member Smiles, live counts, abuse limits | The database rejects duplicates, and nothing totals a person's Smiles |
 | 6. Verification and admin | Requests, reviewer queue, history, tag and people management | A reviewer can act only on assigned disciplines and never on themselves |
-| 7. Languages, sharing, search | `/id/` addresses, share cards, sitemap, speed, optional extended project view | Links preview correctly in WhatsApp and Instagram |
+| 7. Languages, sharing, search | `/id/` addresses, share cards, sitemap, speed | Links preview correctly in WhatsApp and Instagram |
 | 8. Motion and polish | Loading signature | Animations stay smooth on a mid-range phone and respect reduced motion |
 
 ## Open from Phase 1
 
 - Run `/drive-test` with a real photo and video on a phone. Pictures passed on 2026-12-24, in Chrome on a Mac and Samsung Internet on Android. A video did not work in Samsung Internet. If the image addresses are unreliable, keep small preview copies with the site and leave the originals in Drive.
+
+## Phase 7 plan
+
+DPT approved the plan on 2026-12-26, without longer project stories: a post already holds ten files and a story.
+
+1. **Share cards and the Share button.** Every person and every post has its own picture and title in a chat.
+2. **Indonesian addresses and Google.** `/id/` pages, a sitemap, and `/join`, `/door` and `/drive-test` stay out of search results. Addresses from before keep working.
+
+Done when a person's link and a post's link show the right card in WhatsApp and in an Instagram message on DPT's phone, in both languages.
 
 ## Phase 6 plan
 

@@ -113,6 +113,16 @@ Two keys make this work. DPT put them in Supabase's Vault, and they are never in
 
 To replace one, open Vault in Supabase, and edit the secret with the same name.
 
+## Shared links
+
+- A chat such as WhatsApp reads the title, words and picture of a page from its built HTML (`app/lib/meta.ts`). `scripts/cards.ts` makes that picture for every person and every published post while the site is built, and `house.json` says which one belongs to which address. All other pages have `public/og.jpg`.
+- `scripts/card` is a small page that draws one card with the site's own lines. The build opens it in Chrome, which GitHub's machines have. On another computer, `CHROME` can say where a browser is.
+- A card is named after what is on it. The same card is taken from the live site instead of being made again, and a changed card gets a new address, because chats remember a picture by its address. After changing how cards look, raise `LOOK` in `scripts/cards.ts`.
+- A post's card holds a small copy of its picture. It leaves the site with the post. When Google gives no picture, the link shows its author's card until the next build. Without any card it shows `og.jpg`. A card never stops the build.
+- WhatsApp [leaves out a picture of more than 600 KB](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/). Cards are about 150 KB.
+- Shared and canonical addresses end in a slash (`app/lib/address.ts`), because GitHub Pages sends every other spelling there first.
+- `app/lib/share.ts` opens the phone's own list of apps, and copies the link on a computer or wherever there is no such list.
+
 ## Portraits
 
 A photo becomes a portrait on the person's own device (`app/portrait`), so the photo itself is never sent anywhere.

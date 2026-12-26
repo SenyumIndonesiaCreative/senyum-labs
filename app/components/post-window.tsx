@@ -17,8 +17,10 @@ import { useLanguage } from '~/i18n'
 import { carry, layerOf, spotOf, type Spot } from '~/lib/carry'
 import { drawn, framesOf, opens, providerFor, shapeOf, type Frame, type MediaRef } from '~/lib/media'
 import { EASE } from '~/lib/motion'
+import { titleOf } from '~/lib/portfolio'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
+import { ShareButton } from './share-button'
 import { Smiles } from './smiles'
 
 const onWall = (id: string) => document.querySelector<HTMLElement>(`.tile[data-post="${CSS.escape(id)}"]`)
@@ -528,7 +530,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
     <dialog
       className="post"
       ref={dialog}
-      aria-label={[person.name, post.client].filter(Boolean).join(', ')}
+      aria-label={titleOf(person, post)}
       style={{ '--stage': stageFor(post) } as CSSProperties}
       onKeyDown={keys}
       onCancel={(e) => {
@@ -606,6 +608,14 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
           </div>
           <div className="foothold">
             {preview ? action : <Smiles post={told} />}
+            {!preview && (
+              <ShareButton
+                small
+                title={titleOf(person, post)}
+                path={`/people/${person.username}/${post.id}`}
+                label={t.share.post}
+              />
+            )}
             {(posts.length > 1 || files > 1) && (
               <div className="turns">
                 <button

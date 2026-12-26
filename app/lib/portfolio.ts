@@ -16,6 +16,10 @@ export const publishedPosts = (username: Person['username'], posts: readonly Pos
     ? (shelves.get(username) ?? [])
     : posts.filter((p) => p.author === username && p.status === 'published')
 
+/** What a post is called, on its window and wherever its link goes. */
+export const titleOf = ({ name }: Pick<Person, 'name'>, { client }: Pick<Post, 'client'>) =>
+  [name, client].filter(Boolean).join(', ')
+
 /**
  * The tabs of a portfolio: only disciplines with published work, in the order
  * that work appears. A post that is several things counts for each. What a person says they do never adds a tab by itself.
