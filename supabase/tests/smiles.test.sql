@@ -37,10 +37,10 @@ update profiles set username = 'kira', intro = 'Hello.', disciplines = '{photogr
   portrait = '00000000-0000-4000-9000-000000000001', status = 'approved' where id = tests.who('kira');
 update profiles set username = 'huda', intro = 'Hello.', disciplines = '{photography}', batch = '7',
   portrait = '00000000-0000-4000-9000-000000000001', status = 'approved' where id = tests.who('huda');
-insert into posts (author, address, discipline, gear, status)
-  select tests.who('kira'), a, 'photography', '{Pencil}', 'published' from unnest(array['one', 'two', 'three', 'four']) a;
-insert into posts (author, address, discipline, gear) values (tests.who('kira'), 'draft', 'photography', '{Pencil}');
-insert into posts (author, address, discipline, gear, status) values (tests.who('huda'), 'hers', 'photography', '{Pencil}', 'published');
+insert into posts (author, address, disciplines, gear, status)
+  select tests.who('kira'), a, '{photography}', '{Pencil}', 'published' from unnest(array['one', 'two', 'three', 'four']) a;
+insert into posts (author, address, disciplines, gear) values (tests.who('kira'), 'draft', '{photography}', '{Pencil}');
+insert into posts (author, address, disciplines, gear, status) values (tests.who('huda'), 'hers', '{photography}', '{Pencil}', 'published');
 update posts set hidden = 'x' where address = 'four';
 
 select tests.connect('{"cf-connecting-ip": "203.0.113.7"}');

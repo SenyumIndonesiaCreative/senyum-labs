@@ -17,6 +17,8 @@ describe('the site and the database', () => {
       id,
       name: { id: local, en },
     }))
+    const renamed = /update public\.disciplines set name_en = '([^']+)', name_id = '([^']+)' where id = '([^']+)';/g
+    for (const [, en, local, id] of sql.matchAll(renamed)) known.find((d) => d.id === id)!.name = { id: local, en }
     expect(known.sort(byId)).toEqual(disciplines.map(({ id, name }) => ({ id, name })).sort(byId))
   })
 

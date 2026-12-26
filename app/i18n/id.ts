@@ -289,6 +289,7 @@ export const id: Messages = {
       noCover: 'File ini tidak punya gambar. Taruh foto di urutan pertama, supaya ada yang tampil di dindingmu.',
       editable: 'Siapa pun yang punya tautannya bisa mengubah atau menghapus file ini. Di Drive, pilih “Pelihat”, bukan “Editor”.',
       kind: 'Ini karya apa?',
+      kindHint: 'Pilih semua yang cocok. Pengunjung bisa menemukannya di setiap pilihan itu.',
       gear: 'Alat',
       gearHint: 'Kamera, lensa, lampu, pensil. Tekan Enter setelah setiap alat.',
       software: 'Software',

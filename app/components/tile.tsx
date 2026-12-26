@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router'
-import { disciplineName } from '~/data/disciplines'
+import { disciplineNames } from '~/data/disciplines'
 import type { Post } from '~/data/types'
 import { cover, pictureState } from '~/garis/engine'
 import { calm, clamp, span, type Scene } from '~/garis/stage'
@@ -122,7 +122,7 @@ export function Tile({ post, to, turn, of, seen, late }: Props) {
     >
       <MediaImage
         media={first}
-        alt={[disciplineName(post.discipline, lang), post.client].filter(Boolean).join(', ')}
+        alt={[disciplineNames(post.disciplines, lang), post.client].filter(Boolean).join(', ')}
         draggable={false}
         decoding="sync"
         // The app itself comes first. Until it is there, nobody sees the pictures.

@@ -6,10 +6,10 @@ import type { Post } from '~/data/types'
 import { sample } from '~/lib/media'
 import { inRows, portfolioTabs, publishedPosts, rowsFor } from '~/lib/portfolio'
 
-const post = (id: string, discipline: string, status: Post['status'] = 'published'): Post => ({
+const post = (id: string, disciplines: string | string[], status: Post['status'] = 'published'): Post => ({
   id,
   author: 'alya-prameswari',
-  discipline,
+  disciplines: [disciplines].flat(),
   status,
   media: [sample(id)],
   caption: 'A story.',
@@ -30,6 +30,12 @@ describe('portfolio tabs', () => {
     expect(tabs([])).toEqual([])
   })
 
+  it('count a post that is several things for each of them', () => {
+    const list = [post('a', ['photography', 'aerial', 'photo-editing']), post('b', ['video', 'aerial'])]
+    expect(tabs(list)).toEqual(['photography', 'aerial', 'photo-editing', 'video'])
+    expect(tabs(list.slice(1))).toEqual(['video', 'aerial'])
+  })
+
   it('ignore drafts', () => {
     expect(tabs([post('a', 'photography'), post('b', 'video', 'draft')])).toEqual(['photography'])
   })
@@ -41,7 +47,7 @@ describe('portfolio tabs', () => {
   it('come from published work only, never from what the profile says', () => {
     for (const p of people) {
       const mine = publishedPosts(p.username)
-      for (const tab of portfolioTabs(mine)) expect(mine.some((x) => x.discipline === tab)).toBe(true)
+      for (const tab of portfolioTabs(mine)) expect(mine.some((x) => x.disciplines.includes(tab))).toBe(true)
     }
   })
 })
@@ -81,7 +87,9 @@ describe('sample posts', () => {
     for (const p of posts) {
       expect(p.id).toMatch(/^[a-z0-9-]+$/)
       expect(people.some((x) => x.username === p.author)).toBe(true)
-      expect(disciplines.some((d) => d.id === p.discipline)).toBe(true)
+      expect(p.disciplines.length).toBeGreaterThan(0)
+      expect(new Set(p.disciplines).size).toBe(p.disciplines.length)
+      for (const id of p.disciplines) expect(disciplines.map((d) => d.id)).toContain(id)
       expect(p.caption.length).toBeGreaterThan(0)
     }
   })

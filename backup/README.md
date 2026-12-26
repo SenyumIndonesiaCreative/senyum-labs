@@ -19,7 +19,7 @@ Never put any of these in a chat, or in this public repository.
 ## Putting a copy back
 
 1. Download `house` from a run in the Actions tab, and unpack it into a folder called `house`.
-2. Make a new Supabase project, and apply every file in `supabase/migrations`, oldest first.
+2. Make a new Supabase project, and apply every file in `supabase/migrations`, oldest first. For a copy made before a migration changed a table, such as `20261226120000` for posts, stop just before that file, do step 3, and apply the rest afterwards.
 3. Set `SUPABASE_PROJECT` (the short code in the project's address), `SUPABASE_DB_PASSWORD` and `SUPABASE_SECRET_KEY` to those of the new project, and run `bash restore.sh`. It stops if there is already someone in the project, and at the end it compares the numbers.
 4. Turn on Google sign-in in the new project, and change the address and key in `app/house/index.ts`.
 

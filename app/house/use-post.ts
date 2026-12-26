@@ -28,7 +28,7 @@ const attached = (file: WorkFile): Attached => ({
 })
 export const blank = (lang: WorkWords['lang'], disciplines: string[]): PostWords => ({
   // Whoever does one thing doesn't have to say so again.
-  discipline: disciplines.length === 1 ? disciplines[0]! : null,
+  disciplines: disciplines.length === 1 ? disciplines : [],
   caption: '',
   lang,
   client: '',
@@ -36,8 +36,8 @@ export const blank = (lang: WorkWords['lang'], disciplines: string[]): PostWords
   software: [],
   files: [],
 })
-const wordsOf = ({ discipline, caption, lang, client, gear, software, files }: Work): PostWords => ({
-  discipline,
+const wordsOf = ({ disciplines, caption, lang, client, gear, software, files }: Work): PostWords => ({
+  disciplines,
   caption,
   lang,
   client,
@@ -52,7 +52,7 @@ const toSave = (words: PostWords): WorkWords => ({
 })
 const print = (words: PostWords) =>
   JSON.stringify([
-    words.discipline,
+    words.disciplines,
     words.caption.trim(),
     words.lang,
     words.client.trim(),

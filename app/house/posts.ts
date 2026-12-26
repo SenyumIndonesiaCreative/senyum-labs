@@ -18,7 +18,7 @@ export interface WorkFile {
 export interface Work {
   id: string
   address: string | null
-  discipline: string | null
+  disciplines: string[]
   caption: string
   lang: Lang
   client: string
@@ -32,7 +32,7 @@ export interface Work {
 }
 export type WorkWords = Pick<
   Work,
-  'discipline' | 'caption' | 'lang' | 'client' | 'gear' | 'software' | 'files'
+  'disciplines' | 'caption' | 'lang' | 'client' | 'gear' | 'software' | 'files'
 >
 export const MOST_FILES = 10
 
@@ -45,7 +45,7 @@ const fileFrom = (row: NonNullable<PostRow['post_files'][number]['files']>, url:
 const read = (row: PostRow): Work => ({
   id: row.id,
   address: row.address,
-  discipline: row.discipline,
+  disciplines: row.disciplines,
   caption: row.caption ?? '',
   lang: row.lang as Lang,
   client: row.client ?? '',
@@ -96,7 +96,7 @@ export const saveWork = (id: string | undefined, w: WorkWords): Promise<string> 
   ask('save_post', {
     // Without an id, the database starts a new draft.
     which: (id ?? null) as string,
-    in_discipline: w.discipline as string,
+    in_disciplines: w.disciplines,
     in_caption: w.caption,
     in_lang: w.lang,
     in_client: w.client,
@@ -122,7 +122,7 @@ export function lacks(w: WorkWords): Lack[] {
   if (!w.files.length) list.push('files_missing')
   else if (w.files.some((f) => !f.ready)) list.push('file_closed')
   else if (!w.files[0]!.pictured) list.push('picture_missing')
-  if (!w.discipline) list.push('discipline_missing')
+  if (!w.disciplines.length) list.push('discipline_missing')
   if (!w.gear.length && !w.software.length) list.push('kit_missing')
   return list
 }
@@ -134,7 +134,7 @@ export function asPost(w: WorkWords & Partial<Pick<Work, 'id' | 'address'>>, aut
     first && {
       id: w.address ?? w.id ?? 'new',
       author,
-      discipline: w.discipline ?? 'other',
+      disciplines: w.disciplines.length ? w.disciplines : ['other'],
       status: 'published',
       media: [first, ...rest],
       caption: w.caption.trim(),

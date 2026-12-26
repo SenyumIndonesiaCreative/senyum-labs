@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { disciplineName } from '~/data/disciplines'
+import { disciplineNames } from '~/data/disciplines'
 import type { PageOwner, Post } from '~/data/types'
 import { pictureState, type Rect } from '~/garis/engine'
 import { calm, clamp, isDrawing, lerp, span, type Scene } from '~/garis/stage'
@@ -548,7 +548,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
             key={keyOf(pictured)}
             frame={frameOf(pictured)}
             alt={[
-              disciplineName(pictured.post.discipline, lang),
+              disciplineNames(pictured.post.disciplines, lang),
               pictured.post.client,
               framesOf(pictured.post.media).length > 1 &&
                 t.post.ofFiles(pictured.at + 1, framesOf(pictured.post.media).length),
@@ -581,7 +581,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
         </div>
         <div className="tale">
           <div className="words" aria-live="polite" ref={words}>
-            <p className={told.caption ? 'kind' : 'text'}>{disciplineName(told.discipline, lang)}</p>
+            <p className={told.caption ? 'kind' : 'text'}>{disciplineNames(told.disciplines, lang)}</p>
             {told.caption && (
               <p className="text" lang={told.lang}>
                 {told.caption}

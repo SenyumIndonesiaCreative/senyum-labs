@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(88);
+select plan(93);
 
 -- ---------- A small house ----------
 
@@ -58,9 +58,9 @@ create function tests.links(variadic names text[]) returns jsonb language sql as
   select jsonb_agg(jsonb_build_object('id', tests.file(n), 'url', 'https://drive.google.com/file/d/' || tests.file(n) || '/view') order by at)
   from unnest(names) with ordinality as l (n, at)
 $$;
-create function tests.write(which uuid default null, discipline text default 'photography', caption text default 'Six in the morning.',
+create function tests.write(which uuid default null, disciplines text[] default '{photography}', caption text default 'Six in the morning.',
   client text default null, gear text[] default '{Fujifilm X-T5}', software text[] default '{}', files jsonb default tests.links('photo'))
-returns uuid language sql as $$ select save_post(which, discipline, caption, 'en', client, gear, software, files) $$;
+returns uuid language sql as $$ select save_post(which, disciplines, caption, 'en', client, gear, software, files) $$;
 -- Remembers a post between two people, whoever may read it.
 create function tests.remember(name text, id uuid) returns void language sql as $$ select set_config('tests.' || name, id::text, true) $$;
 create function tests.post(name text) returns uuid language sql as $$ select current_setting('tests.' || name)::uuid $$;
@@ -99,17 +99,20 @@ select throws_ok($$select check_file(tests.file('photo')) from generate_series(1
 
 -- ---------- Drafts ----------
 
-select lives_ok($$select tests.remember('first', tests.write(files => '[]', gear => '{}', discipline => null, caption => null))$$, 'a draft can start empty');
+select lives_ok($$select tests.remember('first', tests.write(files => '[]', gear => '{}', disciplines => '{}', caption => null))$$, 'a draft can start empty');
 select throws_ok($$select publish_post(tests.post('first'))$$, 'P0001', 'files_missing', 'but can''t go up without a file');
 select lives_ok($$select tests.write(tests.post('first'), files => tests.links('photo', 'secret'))$$, 'a draft may hold a file that isn''t shared yet');
 select throws_ok($$select publish_post(tests.post('first'))$$, 'P0001', 'file_closed', 'but it can''t go up with one');
 select tests.write(tests.post('first'), files => tests.links('song', 'photo'));
 select throws_ok($$select publish_post(tests.post('first'))$$, 'P0001', 'picture_missing', 'the first file needs a picture for the wall');
-select tests.write(tests.post('first'), discipline => null);
+select tests.write(tests.post('first'), disciplines => '{}');
 select throws_ok($$select publish_post(tests.post('first'))$$, 'P0001', 'discipline_missing', 'a post needs a discipline');
 select tests.write(tests.post('first'), gear => '{" "}');
 select throws_ok($$select publish_post(tests.post('first'))$$, 'P0001', 'kit_missing', 'and at least one gear or software');
-select throws_ok($$select tests.write(tests.post('first'), discipline => 'magic')$$, 'P0001', 'unknown_discipline', 'only disciplines from the list');
+select throws_ok($$select tests.write(tests.post('first'), disciplines => '{photography,magic}')$$, 'P0001', 'unknown_discipline', 'only disciplines from the list');
+select throws_ok($$select tests.write(tests.post('first'), disciplines => '{Photography}')$$, 'P0001', 'unknown_discipline', 'written exactly like there');
+select tests.write(tests.post('first'), disciplines => '{aerial,photography,aerial,photo-editing,null}');
+select is((select disciplines from posts where id = tests.post('first')), '{aerial,photography,photo-editing}'::text[], 'a post can be several things, each of them once, in the order they were chosen');
 select throws_ok($$select tests.write(files => tests.links('never-checked'))$$, '23503', null, 'only files that Google was asked about');
 select throws_ok($$select tests.write(files => jsonb_build_array(jsonb_build_object('id', tests.file('photo'), 'url', 'javascript:alert(1)')))$$, '23514', null, 'only links to Google Drive');
 select throws_ok($$select tests.write(files => jsonb_build_array(jsonb_build_object('id', tests.file('photo'), 'url', 'https://drive.google.com.evil.test/x')))$$, '23514', null, 'and nothing that only looks like it');
@@ -161,6 +164,10 @@ select tests.write(tests.post('first'), caption => 'New words.');
 select is((select address from posts where id = tests.post('first')), 'six-in-the-morning', 'an address never changes');
 select throws_ok($$select tests.write(tests.post('first'), files => '[]')$$, 'P0001', 'files_missing', 'a published post stays complete');
 select throws_ok($$select tests.write(tests.post('first'), gear => '{}')$$, '23514', null, 'in every way');
+select throws_ok($$select tests.write(tests.post('first'), disciplines => '{}')$$, '23514', null, 'with at least one discipline');
+select throws_ok($$update posts set disciplines = '{video}'$$, '42501', null, 'and nobody changes those directly');
+select save_post(tests.post('second'), in_discipline => 'video', in_caption => null, in_lang => 'en', in_client => 'Toko Dua', in_gear => '{Fujifilm X-T5}', in_software => '{}', in_files => tests.links('video'));
+select results_eq($$select disciplines, discipline from posts where id = tests.post('second')$$, $$values ('{video}'::text[], 'video')$$, 'a page that was open since before there were several still saves');
 select results_eq($$select name from common_kit() where kind = 'gear'$$, $$values ('Fujifilm X-T5')$$, 'often used gear is suggested');
 select is((select count(*) from common_kit() where kind = 'software'), 1::bigint, 'and two ways to write one name count as one');
 

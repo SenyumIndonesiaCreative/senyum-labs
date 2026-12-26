@@ -36,11 +36,11 @@ export const filesOf = (row: PostRow) =>
 /** A published post as visitors see it. */
 export function postFrom(row: PostRow, author: string): Post | undefined {
   const [first, ...rest] = filesOf(row).map((f) => mediaFrom(f.files, f.original_url))
-  if (row.status !== 'published' || !row.address || !row.discipline || !first) return undefined
+  if (row.status !== 'published' || !row.address || !row.disciplines.length || !first) return undefined
   return {
     id: row.address,
     author,
-    discipline: row.discipline,
+    disciplines: row.disciplines,
     status: 'published',
     media: [first, ...rest],
     caption: row.caption ?? '',
