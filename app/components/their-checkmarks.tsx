@@ -1,3 +1,4 @@
+import { Doing } from './doing'
 import { useEffect, useState } from 'react'
 import { disciplineName, disciplineNames, disciplines } from '~/data/disciplines'
 import { batchFrom } from '~/data/rows'
@@ -72,12 +73,12 @@ export function Asking({
       <Covers who={who} works={shown} />
       <LineField label={m.fewWords} hint={m.fewWordsHint} value={words} max={500} long onChange={setWords} />
       <div className="acts">
-        <button type="button" className="pill" disabled={busy || !shown?.length} onClick={() => answer(true)}>
+        <Doing busy={busy} type="button" className="pill" disabled={!shown?.length} onClick={() => answer(true)}>
           {m.giveCheckmark}
-        </button>
-        <button type="button" className="pill line" disabled={busy || !words.trim()} onClick={() => answer(false)}>
+        </Doing>
+        <Doing busy={busy} type="button" className="pill line" disabled={!words.trim()} onClick={() => answer(false)}>
           {m.notYet}
-        </button>
+        </Doing>
       </div>
       <Trouble problem={problem} />
     </article>
@@ -112,14 +113,15 @@ export function LooksAfter({ who, me, onDone }: { who: Member; me: Member; onDon
         onChange={setPicked}
       />
       <div className="acts">
-        <button
+        <Doing
+          busy={busy}
           type="button"
           className="pill"
-          disabled={busy || same}
+          disabled={same}
           onClick={() => void run(() => ask('set_looks_after', { whose: who.id, in_disciplines: value }))}
         >
           {m.saveLooksAfter}
-        </button>
+        </Doing>
       </div>
       <Trouble problem={problem} />
     </div>
@@ -183,14 +185,15 @@ export function TheirCheckmarks({
           <div className={taking ? 'fold open' : 'fold'} inert={!taking}>
             <div>
               <LineField label={m.whyHide} hint={m.whyTakeHint} value={words} max={500} long onChange={setWords} />
-              <button
+              <Doing
+                busy={busy}
                 type="button"
                 className="pill"
-                disabled={busy || !taking || !words.trim()}
+                disabled={!taking || !words.trim()}
                 onClick={() => decide('take_checkmark')}
               >
                 {m.takeCheckmark}
-              </button>
+              </Doing>
             </div>
           </div>
         </div>
@@ -214,9 +217,15 @@ export function TheirCheckmarks({
             <div>
               <Covers who={who} works={giving ? inDiscipline(works, giving) : []} />
               <LineField label={m.fewWords} hint={m.whyTakeHint} value={words} max={500} long onChange={setWords} />
-              <button type="button" className="pill" disabled={busy || !giving} onClick={() => decide('give_checkmark')}>
+              <Doing
+                busy={busy}
+                type="button"
+                className="pill"
+                disabled={!giving}
+                onClick={() => decide('give_checkmark')}
+              >
                 {m.giveCheckmark}
-              </button>
+              </Doing>
             </div>
           </div>
         </div>

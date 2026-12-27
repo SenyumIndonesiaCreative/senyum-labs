@@ -4,6 +4,7 @@ import './app.css'
 import { Meaning } from './components/meaning'
 import { SiteFooter } from './components/site-footer'
 import { SiteHeader } from './components/site-header'
+import { Thread } from './components/thread'
 import { isOpen } from '~/data/source'
 import { LANG_KEY, LanguageProvider } from './i18n'
 import { greet } from './garis/greet'
@@ -156,6 +157,7 @@ export default function App() {
 
   return (
     <LanguageProvider>
+      <Thread page={page} />
       <SiteHeader />
       <main id="main" ref={main} tabIndex={-1}>
         <Outlet />

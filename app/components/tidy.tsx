@@ -1,3 +1,4 @@
+import { Doing } from './doing'
 import { useCallback, useEffect, useState } from 'react'
 import type { Discipline } from '~/data/types'
 import { ask, problemOf, type Member, type Problem } from '~/house'
@@ -46,9 +47,9 @@ function Names({ it, onDone }: { it?: Discipline; onDone: () => Promise<void> })
         <LineField label={m.shortIndonesian} value={words.shortId} max={14} onChange={write('shortId')} />
       </div>
       <div className="acts">
-        <button type="submit" className="pill" disabled={busy || same || !words.en.trim() || !words.id.trim()}>
+        <Doing busy={busy} type="submit" className="pill" disabled={same || !words.en.trim() || !words.id.trim()}>
           {it ? m.saveNames : m.add}
-        </button>
+        </Doing>
       </div>
       <Trouble problem={problem} />
     </form>
@@ -73,14 +74,14 @@ function OneDiscipline({ it, onDone }: { it: Discipline; onDone: () => Promise<v
           {/* Starts again from what is saved. */}
           <Names key={JSON.stringify([it.name, it.short])} it={it} onDone={onDone} />
           <p className="help">{it.retired ? m.offerHint : m.stopHint}</p>
-          <button
+          <Doing
+            busy={busy}
             type="button"
             className="pill line"
-            disabled={busy}
             onClick={() => void run(() => ask('offer_discipline', { which: it.id, yes: !!it.retired }))}
           >
             {it.retired ? m.offer : m.stop}
-          </button>
+          </Doing>
           <Trouble problem={problem} />
         </div>
       </div>
@@ -175,22 +176,23 @@ function Spellings({ onDone }: { onDone: () => Promise<void> }) {
             {n > 0 && into.trim() ? m.willChange(n, into.trim()) : m.pickMore}
           </p>
           <div className="acts">
-            <button
+            <Doing
+              busy={busy}
               type="button"
               className="pill"
-              disabled={busy || !n || !into.trim()}
+              disabled={!n || !into.trim()}
               onClick={() => void run(() => ask('join_names', { in_kind: kind, in_names: picked, into_name: into }))}
             >
               {n > 0 && into.trim() ? m.change(n) : m.changeNone}
-            </button>
-            <button
+            </Doing>
+            <Doing
+              busy={busy}
               type="button"
               className="pill line"
-              disabled={busy}
               onClick={() => void run(() => ask('suggest_names', { in_kind: kind, in_names: picked, yes: hushed }))}
             >
               {hushed ? m.suggest : m.hush}
-            </button>
+            </Doing>
           </div>
           <p className="help">{hushed ? m.suggestHint : m.hushHint}</p>
         </div>

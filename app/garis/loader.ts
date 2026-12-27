@@ -9,7 +9,7 @@
  * greet.ts is the page's side of it.
  */
 import { LETTERS, SMILE } from '~/brand/paths'
-import { edge, EYES, HIGH, LOW, POINTS } from './smile'
+import { EYES, HIGH, HIGH_U, IN_WORD, LOW, LOW_U, LOW_U_ROUND, POINTS, TIPS, U } from './smile'
 import { clamp, lerp } from './maths'
 
 const INK = '#141412'
@@ -45,30 +45,6 @@ const out = (x: number) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x))
 const part = (t: number, a: number, b: number) => clamp((t - a) / (b - a))
 const spring = (t: number) => (t <= 0 ? 0 : 1 - Math.exp(-5.6 * t) * Math.cos(9.5 * t))
 
-// The edges of the letter u, around its own middle. The smile bends into them point by point.
-const U = { x: 1020.2, y: 211 }
-const LOW_U = edge(
-  'M927.9 115.6L927.9 227C927.9 270.2 948.9 307.1 996.3 307.1C1043.2 307.1 1058.1 275.1 1060.1 233.3L1069.4 235.4C1060.8 261.7 1059 274.5 1061.3 302L1118.5 302C1113.8 276.4 1112.4 264.4 1112.4 238L1112.4 115.6',
-  U.x,
-  U.y,
-)
-/** The same edge without the small foot of the u, which grows only at the very end. */
-const LOW_U_ROUND = edge(
-  'M927.9 115.6L927.9 222C927.9 274 956 307.1 1010 307.1C1072 307.1 1112.4 286 1112.4 232L1112.4 115.6',
-  U.x,
-  U.y,
-)
-const HIGH_U = edge(
-  'M988 115.6L988 222C988 242.2 994.7 259.6 1017.8 259.6C1046 259.6 1052.2 233.2 1052.2 210L1052.2 115.6',
-  U.x,
-  U.y,
-)
-/** Where the eyes end: the two tips of the u. */
-const TIPS = [
-  { x: 957.95 - U.x, y: 145.6 - U.y },
-  { x: 1082.3 - U.x, y: 145.6 - U.y },
-] as const
-
 /** One letter, and how its lines run: from which side, how far apart, and how late. */
 interface Letter {
   shape: Path2D
@@ -77,24 +53,35 @@ interface Letter {
   gap: number
   late: number
 }
+/** Where each letter stands, which way its lines run, and how far apart they are. */
+export const WOVEN = {
+  y: { box: [710, 115, 899, 369], way: -1, gap: 25 },
+  m: { box: [1147, 110, 1432, 302], way: 1, gap: 25 },
+  n: { box: [504, 110, 692, 302], way: -1, gap: 25 },
+  e: { box: [290, 110, 481, 308], way: -1, gap: 25 },
+  S: { box: [59, 59, 270, 308], way: -1, gap: 25 },
+  labs: { box: [1224, 329, 1691, 491], way: 1, gap: 13 },
+} as const
+/** How far the slow wave has thinned out a letter, `late` seconds into a wait. */
+export const thinned = (left: number, late: number) =>
+  Math.max(0, Math.sin(late * 2.6 - (left - 60) * 0.0032)) ** 2 * 0.5
+
 function letters(): { u: Letter; rest: Letter[] } {
-  const letter = (
-    key: keyof typeof LETTERS,
-    box: Letter['box'],
-    way: Letter['way'],
-    late: number,
-    gap = 25,
-  ): Letter => ({ shape: new Path2D(LETTERS[key]), box, way, gap, late })
+  const letter = (key: keyof typeof WOVEN, late: number): Letter => ({
+    shape: new Path2D(LETTERS[key]),
+    ...WOVEN[key],
+    late,
+  })
   return {
-    u: letter('u', [927, 115, 1119, 308], 1, 0),
+    u: { shape: new Path2D(LETTERS.u), box: [927, 115, 1119, 308], way: 1, gap: 25, late: 0 },
     // They grow outwards from the u, on both sides.
     rest: [
-      letter('y', [710, 115, 899, 369], -1, 0.06),
-      letter('m', [1147, 110, 1432, 302], 1, 0.1),
-      letter('n', [504, 110, 692, 302], -1, 0.18),
-      letter('e', [290, 110, 481, 308], -1, 0.28),
-      letter('S', [59, 59, 270, 308], -1, 0.38),
-      letter('labs', [1224, 329, 1691, 491], 1, 0.46, 13),
+      letter('y', 0.06),
+      letter('m', 0.1),
+      letter('n', 0.18),
+      letter('e', 0.28),
+      letter('S', 0.38),
+      letter('labs', 0.46),
     ],
   }
 }
@@ -169,7 +156,7 @@ function drawCorners(c: Pen, W: number, H: number, logo: Place, grown: number, x
 }
 
 /** Plucked: the one line opens into all of them. */
-function drawLines(c: Pen, W: number, H: number, x: number) {
+export function drawLines(c: Pen, W: number, H: number, x: number) {
   const gap = Math.max(15, H / 46)
   const many = Math.ceil(H / 2 / gap)
   for (let i = -many; i <= many; i++) {
@@ -204,7 +191,7 @@ function drawFace(c: Pen, W: number, at: Place, z: number, s: number, turn: numb
   const wide = lerp(W * 1.02, brief ? 184 * z : 250 * s, pull)
   const thick = lerp(2, brief ? 56 * z : 30 * s, pull * pull)
   // Inside the word, the smile is as wide as the u.
-  const fit = turn < 1 ? { k: 1, down: 0 } : { k: 0.84, down: 5 }
+  const fit = turn < 1 ? { k: 1, down: 0 } : IN_WORD
 
   c.save()
   c.translate(at.x, at.y)
@@ -293,7 +280,7 @@ function drawLogo(c: Pen, W: number, H: number, logo: Place, { u, rest }: Return
     c.translate(face.x - U.x * z, face.y - U.y * z)
     c.scale(z, z)
     for (const l of rest) {
-      const wave = idle * Math.max(0, Math.sin(late * 2.6 - (l.box[0] - 60) * 0.0032)) ** 2 * 0.5
+      const wave = idle * thinned(l.box[0], late)
       weave(c, l, Math.min(part(since, l.late, l.late + 0.6), solid, 1 - wave), t + late)
     }
     if (isLetter) weave(c, u, solid, t)

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useNavigation } from 'react-router'
 import { Logo } from '~/brand/logo'
 import type { Lang } from '~/data/types'
 import { useLanguage } from '~/i18n'
 import { quietly } from '~/lib/motion'
+import { useWait } from '~/lib/waiting'
 import { plainWay } from '~/lib/ways'
 import { HereLink } from './here-link'
 
@@ -18,6 +19,7 @@ export function SiteHeader() {
   const { pathname, state } = useLocation()
   const navigate = useNavigate()
   const bar = useRef<HTMLElement>(null)
+  useWait(useNavigation().state !== 'idle')
   const next = other[lang]
   const [, section, someone] = plainWay(pathname).split('/')
   // Someone's page is only about them, so the menu keeps just the way back to everyone.

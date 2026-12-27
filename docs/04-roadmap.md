@@ -17,6 +17,13 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 
 - Run `/drive-test` with a real photo and video on a phone. Pictures passed on 2026-12-24, in Chrome on a Mac and Samsung Internet on Android. A video did not work in Samsung Internet. If the image addresses are unreliable, keep small preview copies with the site and leave the originals in Drive.
 
+## Phase 8 plan
+
+DPT confirmed the plan on 2026-12-27. It has two parts, each published only after DPT's yes, and no database change.
+
+1. **Logo, waits and page changes.** The logo smiles, waits show in it and in the buttons, a line runs from page to page, the large smile looks around, and the portrait on its way to its page is no longer cut off by the work.
+2. **Final check.** Every page in both languages, on phone, tablet and computer, with the keyboard, reduced motion and Safari's engine.
+
 ## Phase 7 plan
 
 DPT approved the plan on 2026-12-26, without longer project stories: a post already holds ten files and a story.

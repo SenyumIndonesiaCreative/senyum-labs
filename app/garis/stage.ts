@@ -100,6 +100,10 @@ const hand = {
   dots: Array.from({ length: 4 }, () => [-999, -999, 0, 0] as [number, number, number, number]),
   moving: false,
 }
+/** Where the pointer was last seen in the window, if it was. */
+export const pointerAt = () => (hand.x > -900 ? { x: hand.x, y: hand.y } : undefined)
+/** This device can hardly keep up with the drawings. */
+export const isStrained = () => quality < 1
 /** True while the lines still swing after the pointer moved. */
 export const pointerMoving = () => hand.moving
 

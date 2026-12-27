@@ -15,6 +15,7 @@ uniform float uT, uZoom, uPitch, uM, uFillA, uFillB, uFoot, uFootAt, uEdge, uLoo
 uniform vec4 uRectA, uRectB;           // centre x, centre y, width, height
 uniform float uKindA, uKindB;          // 0 nothing, 1 face, 2 picture, 3 smile
 uniform vec3 uPaper, uInk, uFaint;
+uniform vec3 uGaze;                    // the smile's eyes: how far they look aside, and how open they are
 uniform vec4 uPtr[4];                  // x, y, push x, push y
 uniform sampler2D uFaceA, uFaceB, uReliefA, uReliefB, uPicA, uPicB, uMark;
 
@@ -42,6 +43,8 @@ void look(float kind, sampler2D pic, sampler2D face, sampler2D relief, vec4 rect
     tone = pow(l,.8)*.92; high = dot(texture2D(pic, c, 6.).rgb, vec3(.2));
   } else {
     vec2 c = clamp(uv,0.,1.);
+    // Everything above the mouth belongs to the eyes. Their middle is at .2414.
+    if(c.y < .42) c = clamp(vec2(c.x-uGaze.x, .2414+clamp((c.y-uGaze.y-.2414)/uGaze.z, -.17, .17)), 0., 1.);
     vec2 g = texture2D(uMark, c).rg*step(abs(uv.x-.5),.5)*step(abs(uv.y-.5),.5);
     tone = 1.-g.x; high = g.y; mask = smoothstep(.0,.5,g.y);
   }
@@ -138,6 +141,8 @@ export interface Drawing {
   edge?: number
   relief?: number
   pointer?: number[][]
+  /** The eyes of the smile: how far they look right and down, as a part of its size, and how open they are. */
+  gaze?: [number, number, number]
   stir?: number
   paper?: Colour
   faint?: Colour
@@ -554,6 +559,7 @@ function render({ o, scale, time, W, H, x: left, y: bottom }: Job) {
   one('uLoose', o.loose ?? 0)
   one('uStir', (o.stir ?? 130) * scale)
   one('uRelief', o.relief ?? 11)
+  gl.uniform3f(uniforms.uGaze!, ...(o.gaze ?? ([0, 0, 1] as const)))
   for (const [name, shape] of [
     ['A', o.a],
     ['B', o.b ?? o.a],

@@ -41,6 +41,9 @@ textarea {
   margin: 0 0 12px;
   font-weight: 500;
 }
+.nobody > .wait {
+  padding: 0 var(--pad);
+}
 .nobody .help {
   margin: 0;
   max-width: 44ch;

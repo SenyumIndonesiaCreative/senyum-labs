@@ -274,19 +274,6 @@ button:focus-visible {
   width: auto;
   overflow: visible;
 }
-.logo .u {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  transition: transform 0.7s var(--spring);
-}
-.home:focus-visible .u {
-  transform: translateY(-14%) rotate(-7deg);
-}
-@media (hover: hover) {
-  .home:hover .u {
-    transform: translateY(-14%) rotate(-7deg);
-  }
-}
 .bar nav {
   display: flex;
   gap: inherit;
@@ -1684,6 +1671,13 @@ main > .people:first-child {
   inset: 0;
   pointer-events: none;
 }
+/* The portrait passes behind the work on its way from the crowd, so the work appears once it is through. */
+.air ~ .wall {
+  transition: opacity 0.5s ease-out;
+}
+.air.passing ~ .wall {
+  opacity: 0;
+}
 .air canvas {
   position: sticky;
   top: 0;
@@ -2821,9 +2815,6 @@ html.held {
 .moves .foot .logo:not(.in) .l {
   transform: translateY(105%);
 }
-.foot .logo .u {
-  transition: transform 0.9s var(--spring);
-}
 .sic .eye {
   transform-box: fill-box;
   transform-origin: 50% 50%;
@@ -2831,11 +2822,6 @@ html.held {
 @media (hover: hover) {
   .sic:hover .eye {
     animation: blink 0.32s ease-in-out;
-  }
-}
-@media (hover: hover) {
-  .foot .logo:hover .u {
-    transform: translateY(-5%) rotate(-5deg);
   }
 }
 @keyframes blink {
@@ -3198,6 +3184,30 @@ html:not([data-go])::view-transition-old(root) {
 html:not([data-go])::view-transition-new(root) {
   animation: comein 0.6s 0.2s both;
 }
+/* The line that runs from page to page (thread.tsx). While it runs, the old page only fades, and the new one opens with it. */
+.thread {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  view-transition-name: thread;
+}
+html[data-thread]:not([data-go])::view-transition-old(root) {
+  animation: fadeout 0.28s ease-out both;
+}
+html[data-thread]:not([data-go])::view-transition-new(root) {
+  animation: comein 0.42s 0.32s ease-in-out both;
+}
+html::view-transition-new(thread) {
+  animation: none;
+}
+@keyframes fadeout {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes goout {
   to {
     opacity: 0;
@@ -3522,4 +3532,97 @@ html:not(.live) {
   .say .w > span {
     transform: none !important;
   }
+}
+
+/* The smile that draws itself (doing.tsx): beside the word of a button that waits, and once for good news. */
+.drawn {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+.drawn path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 58;
+  stroke-dasharray: 1 1.2;
+  animation: smile-again 1.9s 0.5s var(--ease) infinite backwards;
+}
+.drawn rect {
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: eyes-again 1.9s 0.5s infinite backwards;
+}
+.drawn.once path {
+  animation: smile-once 1s 0.75s var(--ease) backwards;
+}
+.drawn.once rect {
+  animation: eyes-once 1.1s 1s var(--ease) backwards;
+}
+.doing {
+  display: inline-flex;
+  width: 20px;
+  animation: doing 0.6s 0.5s var(--ease) backwards;
+}
+.word .doing {
+  margin-right: 8px;
+}
+@keyframes doing {
+  from {
+    width: 0;
+    margin-right: -14px;
+    opacity: 0;
+  }
+}
+@keyframes smile-again {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+  45%,
+  66% {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1.05;
+  }
+}
+@keyframes eyes-again {
+  0%,
+  22%,
+  92%,
+  to {
+    transform: scale(0);
+  }
+  38%,
+  52%,
+  62%,
+  78% {
+    transform: none;
+  }
+  57% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes smile-once {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+}
+@keyframes eyes-once {
+  from {
+    transform: scale(0);
+  }
+  40%,
+  70% {
+    transform: none;
+  }
+  55% {
+    transform: scaleY(0.08);
+  }
+}
+.done-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }

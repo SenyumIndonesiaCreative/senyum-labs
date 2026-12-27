@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react'
+import { Fragment, useEffect, useRef, type CSSProperties } from 'react'
 import { arrive } from '~/lib/arrive'
+import { logoLife } from './logo-life'
 import { LETTERS, SMILE } from './paths'
 import { SIC } from './sic'
 
@@ -20,33 +21,51 @@ const face = (
   </>
 )
 
-/** The Senyum Labs logotype. Its "u" lifts a little when the link around it is pointed at. */
+const order = ['S', 'e', 'n', 'y', 'u', 'm', 'labs'] as const
+
+/** One letter. The "u" also has the smile it can turn into (`logo-life.ts`), hidden until then. */
+const letter = (it: (typeof order)[number]) => (
+  <>
+    <path className={it} fillRule="evenodd" d={LETTERS[it]} />
+    {it === 'u' && (
+      <g className="beam" display="none">
+        <path />
+        <rect />
+        <rect />
+      </g>
+    )}
+  </>
+)
+
+/** The Senyum Labs logotype. Its "u" smiles when the link around it is pointed at, and while the site is waiting. */
 export function Logo() {
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(() => logoLife(svg.current!, svg.current!.closest('a') ?? svg.current!, true), [])
   return (
-    <svg className="logo" viewBox="56 56 1640 438" fill="currentColor" aria-hidden="true" focusable="false">
-      <path d={LETTERS.S + LETTERS.n + LETTERS.y + LETTERS.m + LETTERS.labs} />
-      <path fillRule="evenodd" d={LETTERS.e} />
-      <path className="u" d={LETTERS.u} />
+    <svg className="logo" viewBox="56 56 1640 438" fill="currentColor" aria-hidden="true" focusable="false" ref={svg}>
+      {order.map((it) => (
+        <Fragment key={it}>{letter(it)}</Fragment>
+      ))}
     </svg>
   )
 }
 
-const order = ['S', 'e', 'n', 'y', 'u', 'm', 'labs'] as const
-
-/** The large logotype at the end of the page. Its letters climb up one after another. */
+/** The large logotype at the end of the page. Its letters climb up one after another, and it smiles too. */
 export function LogoInLetters() {
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    const away = arrive(svg.current)
+    const rest = logoLife(svg.current!, svg.current!)
+    return () => {
+      away?.()
+      rest()
+    }
+  }, [])
   return (
-    <svg
-      className="logo"
-      viewBox="56 56 1640 438"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-      ref={arrive}
-    >
-      {order.map((letter, i) => (
-        <g className="l" key={letter} style={{ '--n': i } as CSSProperties}>
-          <path className={letter} fillRule="evenodd" d={LETTERS[letter]} />
+    <svg className="logo" viewBox="56 56 1640 438" fill="currentColor" aria-hidden="true" focusable="false" ref={svg}>
+      {order.map((it, i) => (
+        <g className="l" key={it} style={{ '--n': i } as CSSProperties}>
+          {letter(it)}
         </g>
       ))}
     </svg>
