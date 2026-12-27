@@ -21,7 +21,7 @@ One phase at a time. Each phase gets a short plan, DPT's confirmation, and its o
 
 DPT confirmed the plan on 2026-12-27. It has two parts, each published only after DPT's yes, and no database change.
 
-1. **Logo, waits and page changes.** The logo smiles, waits show in it and in the buttons, a line runs from page to page, the large smile looks around, and the portrait on its way to its page is no longer cut off by the work.
+1. **Logo, waits and page changes.** The logo smiles, waits show in it and in the buttons, a line runs from page to page, the large smile looks around, and the portrait on its way to its page is no longer cut off by the work. Live since 2026-12-27.
 2. **Final check.** Every page in both languages, on phone, tablet and computer, with the keyboard, reduced motion and Safari's engine.
 
 ## Phase 7 plan

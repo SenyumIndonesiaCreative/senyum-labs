@@ -17,7 +17,7 @@ const smileScene = (): Scene => {
   let blink = 2.4
   const place = (w: number, h: number) => {
     const tall = w <= 820
-    const g = tall ? w * 0.9 : Math.min(w * 0.44, h * 0.8)
+    const g = tall ? Math.min(w * 0.9, h * 0.5) : Math.min(w * 0.44, h * 0.8)
     return { tall, rect: [tall ? w / 2 : w * 0.74, tall ? h * 0.3 : h / 2, g, g] as Rect }
   }
   return {
