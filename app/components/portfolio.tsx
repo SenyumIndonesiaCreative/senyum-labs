@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { disciplineName } from '~/data/disciplines'
 import type { PageOwner, Post } from '~/data/types'
@@ -7,8 +7,7 @@ import { arrive, awakening, isAwake } from '~/lib/arrive'
 import { portfolioTabs, publishedPosts } from '~/lib/portfolio'
 import { rehang } from '~/lib/rehang'
 import { Chips } from './chips'
-import { HereLink } from './here-link'
-import { Sign, Tick } from './icons'
+import { Tick } from './icons'
 import { PersonPortrait } from './person-portrait'
 import { takeLift } from './portrait'
 import { PostWindow } from './post-window'
@@ -23,8 +22,6 @@ export interface Preview {
   /** The address of the preview itself, and of a post in it. */
   home: string
   to: (post: Post) => string
-  /** The way back leads to the form. */
-  onBack: () => void
   /** What can be done with the open post. */
   action?: ReactNode
 }
@@ -62,17 +59,6 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
     if ((location.state as FromWall | null)?.fromWall) void navigate(-1)
     else void navigate(home, { replace: true, preventScrollReset: true })
   }
-  // Back to the same spot in the crowd, with the same filter, if that is where the visitor came from.
-  const back = (e: MouseEvent) => {
-    if (preview) {
-      e.preventDefault()
-      return preview.onBack()
-    }
-    if (!(location.state as { fromCrowd?: true } | null)?.fromCrowd) return
-    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-    e.preventDefault()
-    void navigate(-1)
-  }
   const label = (id: string) => (
     <>
       {disciplineName(id, lang)}
@@ -92,13 +78,6 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
     <section className="desk">
       <PersonPortrait person={person} side={side} from={lift} behind={!!open && settled} />
       <div className="id" ref={side}>
-        <div className="ways up" ref={arrive}>
-          <HereLink className="backto" to="/#people" onClick={back}>
-            <Sign of="back" />
-            {t.person.back}
-          </HereLink>
-          {!preview && <ShareButton title={person.name} path={home} label={t.share.person(firstName)} />}
-        </div>
         <Rise as="h1">
           {firstName} <br />
           {restOfName.join(' ')}
@@ -106,6 +85,11 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
         <p className="intro up" ref={arrive} lang={person.introLang}>
           {person.intro}
         </p>
+        {!preview && (
+          <div className="share up" ref={arrive}>
+            <ShareButton title={person.name} path={home} label={t.share.person(firstName)} />
+          </div>
+        )}
         <div className={tabs.length > 1 ? 'work-kinds up' : 'work-kinds single up'} ref={arrive}>
           {tabs.length > 1 ? (
             <Chips

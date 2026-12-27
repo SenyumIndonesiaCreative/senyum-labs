@@ -1,4 +1,4 @@
-import { LogoInLetters, SenyumWordmark } from '~/brand/logo'
+import { LogoInLetters, ParentLogo } from '~/brand/logo'
 import { isOpen } from '~/data/source'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
@@ -28,7 +28,7 @@ export function SiteFooter({ slim }: { slim: boolean }) {
       )}
       <div className="end">
         <span className="sic up" ref={arrive}>
-          {t.footer.partOf} <SenyumWordmark />
+          {t.footer.partOf} <ParentLogo />
         </span>
         {!isOpen && (
           <p className="up" ref={arrive}>

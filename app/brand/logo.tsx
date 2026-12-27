@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { arrive } from '~/lib/arrive'
 import { LETTERS, SMILE } from './paths'
+import { SIC } from './sic'
 
 const face = (
   <>
@@ -61,20 +62,21 @@ export function SmileMark() {
   )
 }
 
-/** The parent brand's wordmark, used only as the small "part of" signature. */
-export function SenyumWordmark() {
+/** The logo of Senyum Indonesia Creative, as the team uses it everywhere. The lights in its lens blink when it is pointed at. */
+export function ParentLogo() {
   return (
     <svg
       className="parent"
-      viewBox="58 56 1420 316"
+      viewBox="0 0 2323 794"
       fill="currentColor"
       role="img"
       aria-label="Senyum Indonesia Creative"
     >
-      <path d={LETTERS.S + LETTERS.n + LETTERS.y} />
-      <path fillRule="evenodd" d={LETTERS.e} />
-      <g transform="translate(81 58)">{face}</g>
-      <path transform="translate(43 0)" d={LETTERS.m} />
+      <path fillRule="evenodd" d={SIC.camera} />
+      {SIC.glints.map((glint) => (
+        <path className="eye" key={glint} d={glint} />
+      ))}
+      <path fillRule="evenodd" d={SIC.words} />
     </svg>
   )
 }

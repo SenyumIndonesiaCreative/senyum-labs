@@ -77,7 +77,6 @@ export const id: Messages = {
     ],
   },
   person: {
-    back: 'Kembali ke semua orang',
     all: 'Semua karya',
     wall: (name) => `Karya ${name}`,
     nothing: 'Dindingnya masih kosong',

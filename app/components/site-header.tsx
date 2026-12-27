@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { Logo } from '~/brand/logo'
 import type { Lang } from '~/data/types'
 import { useLanguage } from '~/i18n'
@@ -15,9 +15,13 @@ const other: Record<Lang, { lang: Lang; name: string; label: string }> = {
 /** Steps aside while scrolling down and comes back on the way up. */
 export function SiteHeader() {
   const { lang, setLang, t } = useLanguage()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  const navigate = useNavigate()
   const bar = useRef<HTMLElement>(null)
   const next = other[lang]
+  const [, section, someone] = plainWay(pathname).split('/')
+  // Someone's page is only about them, so the menu keeps just the way back to everyone.
+  const onPerson = section === 'people' && !!someone
   // The menu keeps a line under the part of the site you are in.
   const [here, setHere] = useState<'people' | 'lines'>()
 
@@ -45,6 +49,14 @@ export function SiteHeader() {
     return () => removeEventListener('scroll', look)
   }, [pathname])
 
+  // Back to the same spot in the crowd, with the same filter, if that is where the visitor came from.
+  const toEveryone = (e: MouseEvent) => {
+    if (!onPerson || !(state as { fromCrowd?: true } | null)?.fromCrowd) return
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    void navigate(-1)
+  }
+
   return (
     <header className="bar" ref={bar}>
       <a className="skip" href="#main">
@@ -54,12 +66,14 @@ export function SiteHeader() {
         <Logo />
       </HereLink>
       <nav aria-label={t.nav.main}>
-        <HereLink to="/#people" aria-current={here === 'people' || undefined}>
+        <HereLink to="/#people" onClick={toEveryone} aria-current={here === 'people' || undefined}>
           {t.nav.people}
         </HereLink>
-        <HereLink to="/#lines" aria-current={here === 'lines' || undefined}>
-          {t.nav.lines}
-        </HereLink>
+        <span className={onPerson ? 'tuck tucked' : 'tuck'}>
+          <HereLink to="/#lines" aria-current={here === 'lines' || undefined}>
+            {t.nav.lines}
+          </HereLink>
+        </span>
       </nav>
       {/* Offers the other language, written in that language. */}
       <button
