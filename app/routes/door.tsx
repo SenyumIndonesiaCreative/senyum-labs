@@ -1,3 +1,6 @@
+import { Wait } from '~/components/wait'
+import { useWait } from '~/lib/waiting'
+import { Doing } from '~/components/doing'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Chips } from '~/components/chips'
@@ -122,22 +125,23 @@ function TheirWork({ works, load }: { works?: readonly Work[]; load: () => Promi
               <p className="help">
                 {m.isHidden}: {it.hidden}
               </p>
-              <button
+              <Doing
+                busy={busy}
                 type="button"
                 className="pill"
-                disabled={busy}
                 onClick={() => void run(() => ask('show_post', { which: it.id }))}
               >
                 {m.showWork}
-              </button>
+              </Doing>
             </>
           ) : (
             <>
               <LineField label={m.whyHide} hint={m.whyHideHint} value={why} max={500} long onChange={setWhy} />
-              <button
+              <Doing
+                busy={busy}
                 type="button"
                 className="pill"
-                disabled={busy || !it || !why.trim()}
+                disabled={!it || !why.trim()}
                 onClick={() =>
                   void run(async () => {
                     await ask('hide_post', { which: it!.id, words: why })
@@ -146,7 +150,7 @@ function TheirWork({ works, load }: { works?: readonly Work[]; load: () => Promi
                 }
               >
                 {m.hideWork}
-              </button>
+              </Doing>
             </>
           )}
         </div>
@@ -185,14 +189,15 @@ function Guest({ who, me, onDone }: { who: Member; me: Member; onDone: () => Pro
           <>
             <BatchChoice id={who.id} value={batch} onChange={setBatch} />
             <div className="acts">
-              <button
+              <Doing
+                busy={busy}
                 type="button"
                 className="pill"
-                disabled={busy || !batch}
+                disabled={!batch}
                 onClick={() => void run(() => ask('approve_page', { person: who.id, in_batch: String(batch) }))}
               >
                 {m.welcome}
-              </button>
+              </Doing>
               <button type="button" className="pill line" aria-expanded={back} onClick={() => setBack(!back)}>
                 {m.giveBack}
               </button>
@@ -200,14 +205,15 @@ function Guest({ who, me, onDone }: { who: Member; me: Member; onDone: () => Pro
             <div className={back ? 'fold open' : 'fold'} inert={!back}>
               <div>
                 <LineField label={m.words} hint={m.wordsHint} value={words} max={500} long onChange={setWords} />
-                <button
+                <Doing
+                  busy={busy}
                   type="button"
                   className="pill"
-                  disabled={busy || !words.trim()}
+                  disabled={!words.trim()}
                   onClick={() => void run(() => ask('return_page', { person: who.id, words }))}
                 >
                   {m.sendWords}
-                </button>
+                </Doing>
               </div>
             </div>
           </>
@@ -255,24 +261,25 @@ function Someone({ who, me, all, onDone }: { who: Member; me: Member; all: reado
             <>
               <BatchChoice key={String(who.batch)} id={`in-${who.id}`} value={batch} onChange={setPicked} />
               <div className="acts">
-                <button
+                <Doing
+                  busy={busy}
                   type="button"
                   className="pill"
-                  disabled={busy || !batch || batch === who.batch}
+                  disabled={!batch || batch === who.batch}
                   onClick={() => void run(() => ask('set_batch', { person: who.id, in_batch: String(batch) }))}
                 >
                   {m.saveBatch}
-                </button>
-                <button
+                </Doing>
+                <Doing
+                  busy={busy}
                   type="button"
                   className="pill line"
-                  disabled={busy}
                   onClick={() =>
                     void run(() => ask('set_offline', { person: who.id, away: who.status === 'approved' }))
                   }
                 >
                   {who.status === 'approved' ? m.takeOffline : m.putBack}
-                </button>
+                </Doing>
               </div>
             </>
           )}
@@ -348,6 +355,8 @@ function House({ me }: { me: Member }) {
   const [query, setQuery] = useState('')
   const [late, setLate] = useState(false)
   useEffect(() => void ask('site_trouble').then(setLate, () => {}), [])
+
+  useWait(!all && !problem)
 
   const load = useCallback(async () => {
     // Stirred like everywhere else, also here: nobody is first because of when they came.
@@ -435,14 +444,7 @@ function House({ me }: { me: Member }) {
 export default function Door() {
   const { t } = useLanguage()
   const { visit, again } = useMe()
-  if (visit.state === 'looking')
-    return (
-      <section className="nobody">
-        <p className="wait" role="status">
-          {t.join.looking}
-        </p>
-      </section>
-    )
+  if (visit.state === 'looking') return <Wait />
   if (visit.state === 'lost')
     return (
       <SmileRoom title={t.join.lost} body={t.join.lostBody}>

@@ -1,3 +1,4 @@
+import { Doing } from './doing'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Darkroom } from '~/house/use-darkroom'
 import { useLanguage } from '~/i18n'
@@ -162,9 +163,9 @@ export function PortraitTools({
       </div>
       <div className="acts">
         {photo && (
-          <button type="button" className="pill" disabled={busy || keeping || !print} onClick={onKeep}>
+          <Doing busy={busy} type="button" className="pill" disabled={keeping || !print} onClick={onKeep}>
             {keeping ? m.keeping : m.keep}
-          </button>
+          </Doing>
         )}
         <PhotoButton line={!!photo || has} onPhoto={(f) => void choose(f)}>
           {photo || has ? m.another : m.choose}

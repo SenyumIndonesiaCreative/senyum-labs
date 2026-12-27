@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import type { PageOwner } from '~/data/types'
 import { faceState } from '~/garis/engine'
 import { calm, clamp, lerp, span, type Scene } from '~/garis/stage'
@@ -27,7 +27,10 @@ function beside(name: Element | null, w: number, box: number, floor: number) {
 export function PersonPortrait({ person, side, from, behind }: Props) {
   const hidden = useRef(behind)
   hidden.current = behind
+  const air = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  /** The portrait has passed behind the work, which can appear now. */
+  const through = () => air.current?.classList.remove('passing')
   useScene(
     canvas,
     (): Scene => {
@@ -43,6 +46,7 @@ export function PersonPortrait({ person, side, from, behind }: Props) {
           seen = true
           loose = Math.max(0, loose - dt / 1.9)
           way = Math.max(0, way - dt / 1.35)
+          if (way < 0.32) through()
           if (loose + way < 0.12) clear = Math.min(1, clear + dt / 1.1)
           // As large as this, it would visibly stutter if it took turns while it rests. Behind an open post nobody
           // sees that, and the picture or video in front gets the device to itself.
@@ -82,8 +86,14 @@ export function PersonPortrait({ person, side, from, behind }: Props) {
     },
     3e6,
   )
+  useEffect(() => {
+    // Whatever happens to the portrait, nobody waits longer than this for the work.
+    const late = setTimeout(through, 2500)
+    return () => clearTimeout(late)
+  }, [])
+
   return (
-    <div className="air">
+    <div className={from ? 'air passing' : 'air'} ref={air}>
       <div className="sheet">
         <PlainPortrait person={person} />
       </div>

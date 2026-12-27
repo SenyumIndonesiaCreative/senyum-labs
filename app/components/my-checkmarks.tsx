@@ -1,3 +1,4 @@
+import { Doing } from './doing'
 import { disciplineName } from '~/data/disciplines'
 import { ask, member, type Member } from '~/house'
 import type { Work } from '~/house/posts'
@@ -62,15 +63,15 @@ export function MyCheckmarks({ me, setMe, works }: { me: Member; setMe: (me: Mem
                 {again && !ready && <p className="quiet">{m.noWork}</p>}
               </div>
               {!has && !asked && ready && (
-                <button
+                <Doing
+                  busy={busy}
                   type="button"
                   className="pill line"
-                  disabled={busy}
                   aria-label={again ? m.askAgainFor(name) : m.askFor(name)}
                   onClick={() => void run(() => ask('ask_checkmark', { in_discipline: id }))}
                 >
                   {again ? m.askAgain : m.ask}
-                </button>
+                </Doing>
               )}
             </li>
           )

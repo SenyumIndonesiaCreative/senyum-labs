@@ -1,3 +1,5 @@
+import { Wait } from '~/components/wait'
+import { Doing } from '~/components/doing'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Chips } from '~/components/chips'
@@ -132,10 +134,10 @@ function Leaving({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
     <div className="leaving">
       <div className="acts">
         {(me.status === 'approved' || me.status === 'offline') && (
-          <button
+          <Doing
+            busy={busy}
             type="button"
             className="word"
-            disabled={busy}
             onClick={() =>
               void run(async () => {
                 await ask('set_offline', { person: me.id, away: me.status === 'approved' })
@@ -145,7 +147,7 @@ function Leaving({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
             }
           >
             {me.status === 'approved' ? m.leaving.offline : m.leaving.online}
-          </button>
+          </Doing>
         )}
         <button type="button" className="word" aria-expanded={sure} onClick={() => setSure(!sure)}>
           {m.leaving.delete}
@@ -158,14 +160,14 @@ function Leaving({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
             <button type="button" className="pill" onClick={() => setSure(false)}>
               {m.leaving.no}
             </button>
-            <button
+            <Doing
+              busy={busy}
               type="button"
               className="pill line"
-              disabled={busy}
               onClick={() => void run(() => deleteAccount(me.id))}
             >
               {m.leaving.yes}
-            </button>
+            </Doing>
           </div>
         </div>
       </div>
@@ -319,9 +321,9 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
             {m.previewBack}
           </button>
           {writing && !missing.length && (
-            <button type="button" className="pill" disabled={sending || dark.busy} onClick={() => void send()}>
+            <Doing busy={sending} type="button" className="pill" disabled={dark.busy} onClick={() => void send()}>
               {sending ? m.sending : m.send}
-            </button>
+            </Doing>
           )}
         </div>
       </>
@@ -404,23 +406,25 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
           )}
           <div className="acts">
             {writing ? (
-              <button
+              <Doing
+                busy={sending}
                 type="button"
                 className="pill"
-                disabled={missing.length > 0 || sending || dark.busy}
+                disabled={missing.length > 0 || dark.busy}
                 onClick={() => void send()}
               >
                 {sending ? m.sending : m.send}
-              </button>
+              </Doing>
             ) : changing ? (
-              <button
+              <Doing
+                busy={sending}
                 type="button"
                 className="pill"
-                disabled={missing.length > 0 || sending || dark.busy}
+                disabled={missing.length > 0 || dark.busy}
                 onClick={() => void keepChanges()}
               >
                 {sending ? m.saving : m.keepChanges}
-              </button>
+              </Doing>
             ) : (
               <button type="button" className="pill" onClick={() => void soft(() => setChanging(true))}>
                 {m.change}
@@ -469,19 +473,9 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
         <Leaving me={me} setMe={setMe} />
       </div>
     </section>
-    {!writing && <MyWork me={me} my={my} done={done && [t.work.done[done], isOpen && (done === 'withdrawn' || done === 'deleted') && t.work.done.leaves].filter(Boolean).join(' ')} />}
+    {!writing && <MyWork me={me} my={my} proud={done === 'published'} done={done && [t.work.done[done], isOpen && (done === 'withdrawn' || done === 'deleted') && t.work.done.leaves].filter(Boolean).join(' ')} />}
     {me.status === 'approved' && my.works && <MyCheckmarks me={me} setMe={setMe} works={my.works} />}
     </>
-  )
-}
-
-function Wait() {
-  return (
-    <section className="nobody">
-      <p className="wait" role="status">
-        {useLanguage().t.join.looking}
-      </p>
-    </section>
   )
 }
 

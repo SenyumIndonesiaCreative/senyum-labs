@@ -1,3 +1,4 @@
+import { Doing } from './doing'
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { disciplineName, onOffer } from '~/data/disciplines'
@@ -330,14 +331,14 @@ export function PostDesk({
     const posts = [...before, post, ...after]
     const back = () => void navigate(-1)
     const go = up ? (
-      <button type="button" className="pill" disabled={busy || !ready || !draft.changed} onClick={keep}>
+      <Doing busy={busy} type="button" className="pill" disabled={!ready || !draft.changed} onClick={keep}>
         {busy ? t.join.saving : m.save}
-      </button>
+      </Doing>
     ) : (
       inside && (
-        <button type="button" className="pill" disabled={busy || !ready} onClick={publish}>
+        <Doing busy={busy} type="button" className="pill" disabled={!ready} onClick={publish}>
           {busy ? m.publishing : m.publish}
-        </button>
+        </Doing>
       )
     )
     return (
@@ -429,14 +430,14 @@ export function PostDesk({
           </p>
           <div className="acts">
             {up ? (
-              <button type="button" className="pill" disabled={busy || !ready || !draft.changed} onClick={keep}>
+              <Doing busy={busy} type="button" className="pill" disabled={!ready || !draft.changed} onClick={keep}>
                 {busy ? t.join.saving : m.save}
-              </button>
+              </Doing>
             ) : (
               inside && (
-                <button type="button" className="pill" disabled={busy || !ready} onClick={publish}>
+                <Doing busy={busy} type="button" className="pill" disabled={!ready} onClick={publish}>
                   {busy ? m.publishing : m.publish}
-                </button>
+                </Doing>
               )
             )}
             <button
@@ -463,9 +464,9 @@ export function PostDesk({
             <div>
               <p>{m.leave}</p>
               <div className="acts">
-                <button type="button" className="pill" disabled={busy || !ready} onClick={keep}>
+                <Doing busy={busy} type="button" className="pill" disabled={!ready} onClick={keep}>
                   {m.save}
-                </button>
+                </Doing>
                 <button type="button" className="pill line" onClick={() => void onDone('')}>
                   {m.leaveYes}
                 </button>
@@ -477,10 +478,10 @@ export function PostDesk({
           <div className="leaving">
             <div className="acts">
               {up && (
-                <button
+                <Doing
+                  busy={busy}
                   type="button"
                   className="word"
-                  disabled={busy}
                   onClick={() =>
                     void run(async () => {
                       await ask('withdraw_post', { which: work!.id })
@@ -489,7 +490,7 @@ export function PostDesk({
                   }
                 >
                   {m.withdraw}
-                </button>
+                </Doing>
               )}
               <button
                 type="button"
@@ -507,10 +508,10 @@ export function PostDesk({
                   <button type="button" className="pill" onClick={() => setAsked(undefined)}>
                     {m.no}
                   </button>
-                  <button
+                  <Doing
+                    busy={busy}
                     type="button"
                     className="pill line"
-                    disabled={busy}
                     onClick={() =>
                       void run(async () => {
                         await draft.stop()
@@ -520,7 +521,7 @@ export function PostDesk({
                     }
                   >
                     {m.yes}
-                  </button>
+                  </Doing>
                 </div>
               </div>
             </div>

@@ -1,3 +1,5 @@
+import { SmileDrawn } from './doing'
+import { useWait } from '~/lib/waiting'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { SmileMark } from '~/brand/logo'
@@ -78,12 +80,13 @@ function Piece({ work, me, way, smiles, movable }: { work: Work; me: Member; way
 }
 
 /** Everything someone made, under their page: what hangs on the wall, and what doesn't yet. */
-export function MyWork({ me, my, done }: { me: Member; my: Works; done?: string }) {
+export function MyWork({ me, my, done, proud }: { me: Member; my: Works; done?: string; proud?: boolean }) {
   const { t } = useLanguage()
   const m = t.work
   const nameOf = useName()
   const { works, setWorks, smiles, lost, load, wayOf } = my
   const [said, setSaid] = useState('')
+  useWait(!works && !lost)
   const wall = works?.filter((w) => w.published) ?? []
   const drafts = works?.filter((w) => !w.published) ?? []
 
@@ -122,6 +125,7 @@ export function MyWork({ me, my, done }: { me: Member; my: Works; done?: string 
       </header>
       {done && (
         <p className="done-now" role="status">
+          {proud && <SmileDrawn once />}
           {done}
         </p>
       )}
