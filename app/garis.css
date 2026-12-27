@@ -3456,6 +3456,21 @@ html:not(.started) .chips input:checked + span {
   max-width: 34ch;
   font-size: clamp(17px, 1.35vw, 20px);
 }
+/* A phone held sideways. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .nobody {
+    height: auto;
+    min-height: 100svh;
+    padding-top: 76px;
+  }
+  .nobody h1 {
+    max-width: 15ch;
+    font-size: 36px;
+  }
+  .nobody p {
+    margin: 12px 0 18px;
+  }
+}
 
 /* Where the lines can't be drawn, the opening is a normal page with all of its text. */
 .s0 {
