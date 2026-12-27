@@ -32,12 +32,19 @@ const inSight = (el: HTMLElement) => {
   return r.bottom > -innerHeight * 0.1 && r.top < innerHeight * 1.1
 }
 
+interface Props {
+  person: Person
+  turn: number
+  /** Which level its name has among the headings of the page. */
+  level: 2 | 3
+}
+
 /**
  * One frame in the directory. The frame stays where it is: when the order is
  * stirred, another person flows into it. Point at it, or scroll past it on a
  * phone, and their newest work fades in.
  */
-export const PersonCard = memo(function PersonCard({ person, turn }: { person: Person; turn: number }) {
+export const PersonCard = memo(function PersonCard({ person, turn, level }: Props) {
   const { lang, t, way } = useLanguage()
   const card = useRef<HTMLAnchorElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -267,7 +274,7 @@ export const PersonCard = memo(function PersonCard({ person, turn }: { person: P
         ) : (
           <p className="does">{named.disciplines.map((d) => shortName(d.id, lang)).join(', ')}</p>
         )}
-        <h3>{named.name}</h3>
+        <h3 aria-level={level}>{named.name}</h3>
         {close && (
           <div className="more">
             {typeof named.batch === 'number' ? (

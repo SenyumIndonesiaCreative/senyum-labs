@@ -200,12 +200,14 @@ export function Directory({ heading }: { heading: 'h1' | 'h2' }) {
       </form>
       <div className="crowd" ref={grid} data-visit-order>
         {order.map(
-          (person: Person, frame) => shown.has(person) && <PersonCard key={frame} person={person} turn={frame} />,
+          (person: Person, frame) => shown.has(person) && (
+            <PersonCard key={frame} person={person} turn={frame} level={heading === 'h1' ? 2 : 3} />
+          ),
         )}
       </div>
       {shown.size === 0 && (
         <div className="none">
-          <h3>{filter.query.trim() ? m.none : m.noneFilter}</h3>
+          <h3 aria-level={heading === 'h1' ? 2 : 3}>{filter.query.trim() ? m.none : m.noneFilter}</h3>
           <p>{m.noneBody}</p>
           <button type="button" className="pill" onClick={reset}>
             {m.reset}

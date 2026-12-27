@@ -498,7 +498,7 @@ button:focus-visible {
   font-size: min(clamp(46px, 6.7vw, 108px), 12.2vh);
 }
 .s0 p {
-  max-width: 50ch;
+  max-width: min(50ch, 40vw);
 }
 .s1,
 .s3 {
@@ -3455,6 +3455,21 @@ html:not(.started) .chips input:checked + span {
   margin: 22px 0 30px;
   max-width: 34ch;
   font-size: clamp(17px, 1.35vw, 20px);
+}
+/* A phone held sideways. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .nobody {
+    height: auto;
+    min-height: 100svh;
+    padding-top: 76px;
+  }
+  .nobody h1 {
+    max-width: 15ch;
+    font-size: 36px;
+  }
+  .nobody p {
+    margin: 12px 0 18px;
+  }
 }
 
 /* Where the lines can't be drawn, the opening is a normal page with all of its text. */

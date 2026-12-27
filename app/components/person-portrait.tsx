@@ -56,14 +56,16 @@ export function PersonPortrait({ person, side, from, behind }: Props) {
           const { w, h } = view
           const col = side.current
           const work = col?.querySelector<HTMLElement>('.work-kinds')
-          if (!col || !work) return
+          if (!col || !work || !canvas.current) return
           const tall = w <= 820
           const kinds = work.getBoundingClientRect()
+          // At the end of the page the canvas moves up together with the words, so the portrait keeps its size.
+          const { top } = canvas.current.getBoundingClientRect()
           // On a phone the portrait stands behind the tabs; a single label lets it stand on the wall itself.
           const floor = kinds.top + scrollY + (work.classList.contains('single') ? kinds.height + 16 : 16)
           const box = tall
             ? beside(col.querySelector('h1'), w, Math.min(w * 0.58, floor - 62), floor - scrollY)
-            : clamp((h - kinds.bottom) * 0.95 - 6, 190, Math.min(col.clientWidth * 1.3, h * 0.66))
+            : clamp((h - (kinds.bottom - top)) * 0.95 - 6, 190, Math.min(col.clientWidth * 1.3, h * 0.66))
           const pitch = tall ? 3.7 : clamp(w / 270, 4.4, 6.6)
           const place = tall
             ? [w - box * 0.4, floor - scrollY - box / 2 + 6, box, box]

@@ -1825,3 +1825,7 @@ html.sorting * {
     --around: 384px;
   }
 }
+
+header .lead + .help {
+  margin-top: 14px;
+}
