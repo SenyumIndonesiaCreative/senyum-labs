@@ -50,6 +50,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {/* Sample people must not reach search engines. */}
         {!isOpen && <meta name="robots" content="noindex" />}
+        {/* Google Search Console checks now and then that this is still here. It isn't a secret. */}
+        <meta name="google-site-verification" content="L7tPQD3lUF5Xji3erLP2MgJ2cYz3ZHVlFogFGAaDJGw" />
         <meta name="theme-color" content="#f4f4f1" />
         <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
         <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
