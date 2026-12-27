@@ -12,6 +12,7 @@ import { onFrame } from '../app/data/on-frame.ts'
 import type { House } from '../app/data/rows.ts'
 import { en } from '../app/i18n/en.ts'
 import { drive } from '../app/lib/media/drive.ts'
+import { stillOf } from '../app/lib/media/still.ts'
 import type { MediaRef } from '../app/lib/media/types.ts'
 import type { Card } from './card/card.tsx'
 import { kept } from './stills.ts'
@@ -50,7 +51,7 @@ export function plansFor({ disciplines, people, posts, stills }: House): Map<str
       const what = inWords(post.disciplines.map((id) => ({ id, verified: false })), [])
       // A photo in front of a video is its cover, so the first file always has the right picture.
       const [file] = post.media
-      const still = stills[file.fileId]
+      const still = stills[stillOf(file)] ?? stills[file.fileId]
       plans.set(`${person.username}/${post.id}`, {
         name: person.name,
         line: what,

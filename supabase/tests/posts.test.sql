@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(93);
+select plan(106);
 
 -- ---------- A small house ----------
 
@@ -61,6 +61,13 @@ $$;
 create function tests.write(which uuid default null, disciplines text[] default '{photography}', caption text default 'Six in the morning.',
   client text default null, gear text[] default '{Fujifilm X-T5}', software text[] default '{}', files jsonb default tests.links('photo'))
 returns uuid language sql as $$ select save_post(which, disciplines, caption, 'en', client, gear, software, files) $$;
+-- The same links, each with a moment.
+create function tests.at(moment jsonb, variadic names text[]) returns jsonb language sql as $$
+  select jsonb_agg(l || jsonb_build_object('moment', moment)) from jsonb_array_elements(tests.links(variadic names)) l
+$$;
+create function tests.moments(which uuid) returns int[] language sql as $$
+  select array_agg(moment order by place) from post_files where post = which
+$$;
 -- Remembers a post between two people, whoever may read it.
 create function tests.remember(name text, id uuid) returns void language sql as $$ select set_config('tests.' || name, id::text, true) $$;
 create function tests.post(name text) returns uuid language sql as $$ select current_setting('tests.' || name)::uuid $$;
@@ -73,6 +80,7 @@ select throws_ok('select tests.write()', '42501', null, 'visitors can''t write a
 select throws_ok($$insert into posts (author) values (tests.who('kira'))$$, '42501', null, 'not even directly');
 select throws_ok($$select publish_post(gen_random_uuid())$$, '42501', null, 'visitors can''t publish');
 select throws_ok($$select common_kit()$$, '42501', null, 'visitors don''t need the list of gear');
+select throws_ok($$select video_key()$$, '42501', null, 'or the key to look into a video');
 
 -- ---------- What Google says about a file ----------
 
@@ -170,6 +178,28 @@ select save_post(tests.post('second'), in_discipline => 'video', in_caption => n
 select results_eq($$select disciplines, discipline from posts where id = tests.post('second')$$, $$values ('{video}'::text[], 'video')$$, 'a page that was open since before there were several still saves');
 select results_eq($$select name from common_kit() where kind = 'gear'$$, $$values ('Fujifilm X-T5')$$, 'often used gear is suggested');
 select is((select count(*) from common_kit() where kind = 'software'), 1::bigint, 'and two ways to write one name count as one');
+
+-- ---------- The cover of a video ----------
+
+select lives_ok($$select tests.write(tests.post('second'), client => 'Toko Dua', files => tests.at('12480', 'video', 'photo'))$$, 'an author chooses the moment that stands for a video');
+select is(tests.moments(tests.post('second')), '{12480,null}'::int[], 'and only a video has one');
+select throws_ok($$select tests.write(tests.post('second'), files => tests.at('-1', 'video'))$$, '23514', null, 'no video begins before its start');
+select throws_ok($$select tests.write(tests.post('second'), files => tests.at('86400001', 'video'))$$, '23514', null, 'or lasts longer than a day');
+select throws_ok($$select tests.write(tests.post('second'), files => tests.at('"0; drop table posts"', 'video'))$$, '22P02', null, 'and a moment is only a number');
+select throws_ok($$update post_files set moment = 1$$, '42501', null, 'nobody changes it directly');
+select tests.become('huda');
+select throws_ok($$select tests.write(tests.post('second'), files => tests.at('1', 'video'))$$, '42501', 'not_allowed', 'or on someone else''s post');
+select tests.become('kira');
+select is(tests.moments(tests.post('second')), '{12480,null}'::int[], 'so it is still the one its author chose');
+select tests.write(tests.post('second'), client => 'Toko Dua', files => tests.links('video'));
+select is(tests.moments(tests.post('second')), '{null}'::int[], 'and they can leave it to the website again');
+
+select is(video_key(), null, 'without its key, nobody can look into a video in Google Drive');
+reset role;
+select vault.create_secret('for pages', 'google_drive_page');
+select tests.become('kira');
+select is(video_key(), 'for pages', 'with it, people who are signed in can');
+select throws_ok($$select private.secret('google_drive_page')$$, '42501', null, 'and no other key can be asked for');
 
 -- ---------- What visitors see ----------
 

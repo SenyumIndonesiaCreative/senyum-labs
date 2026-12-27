@@ -64,6 +64,17 @@ describe('the card behind a shared link', () => {
     expect(nameOf(one)).not.toBe(nameOf({ ...one, file: file('another') }))
   })
 
+  it('shows the moment that the author of a video chose, and changes with it', () => {
+    const film = (moment: number) => {
+      const it = house([post('film', { media: [{ ...file('film'), type: 'video', moment }] })])
+      return plansFor({ ...it, stills: { ...it.stills, 'film.1000': 'stills/film.1000.jpg' } }).get('ayu/film')!
+    }
+    expect(film(1000).still).toBe('stills/film.1000.jpg')
+    // Until that picture is there, another one from the video.
+    expect(film(2000).still).toBe('stills/film.jpg')
+    expect(nameOf(film(1000))).not.toBe(nameOf(film(2000)))
+  })
+
   it('has lines when there is no picture, such as for a sound', () => {
     const plans = plansFor(house([post('sound', { media: [{ ...file('sound'), plain: true }] })]))
     expect(plans.get('ayu/sound')).not.toHaveProperty('file')

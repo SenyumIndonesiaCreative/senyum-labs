@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { filesOf, postFrom, type PostRow } from '~/data/rows'
 import { isOpen } from '~/data/source'
 import { asPost, fromLink, lacks, LinkError, type WorkFile, type WorkWords } from '~/house/posts'
-import { drawn, drawnFrom, finishedIn, framesOf, hangStills, isDark, largePicture, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
+import { drawn, drawnFrom, drive, finishedIn, framesOf, hangStills, hasMoment, isDark, largePicture, linesFor, linksIn, opens, picture, shapeOf, type MediaRef } from '~/lib/media'
+import { stillOf } from '~/lib/media/still'
 import { isBlack } from '~/lib/media/cover'
 import { best, isFlat } from '../scripts/stills.ts'
 import { moved } from '~/lib/use-order'
@@ -119,6 +120,42 @@ describe('what a post still needs', () => {
   it('doesn’t stop anyone from looking at it', () => {
     expect(asPost(words({ files: [] }), 'kira')).toBeUndefined()
     expect(asPost(words({ client: ' ' }), 'kira')).not.toHaveProperty('client')
+  })
+})
+
+describe('a cover that its author chose', () => {
+  const chosen = (moment?: number): MediaRef => ({
+    provider: 'google-drive',
+    fileId: id('chosen'),
+    originalUrl: '',
+    type: 'video',
+    ...(moment !== undefined && { moment }),
+  })
+  it('comes from the database as a moment, and only when there is one', () => {
+    const at = (moment: number | null) =>
+      postFrom(row({ post_files: row().post_files.map((f) => ({ ...f, moment })) }), 'kira')!.media[0]
+    expect(at(12480).moment).toBe(12480)
+    expect(at(0).moment).toBe(0)
+    expect(at(null)).not.toHaveProperty('moment')
+  })
+  it('has a name of its own for each moment', () => {
+    expect(stillOf(chosen())).toBe(id('chosen'))
+    expect(new Set([undefined, 0, 1, 12480].map((m) => stillOf(chosen(m)))).size).toBe(4)
+  })
+  it('shows as soon as its picture is there, and never the one of another moment', () => {
+    const [first, second] = [chosen(1000), chosen(2000)]
+    expect(picture(first)[0]).toMatch(/googleusercontent/)
+    hangStills({ [stillOf(first)]: '/stills/first.jpg' })
+    expect(picture(first)).toEqual(['/stills/first.jpg'])
+    expect([hasMoment(first), hasMoment(second)]).toEqual([true, false])
+    expect(picture(second)[0]).toMatch(/googleusercontent/)
+    hangStills({ [id('chosen')]: '/stills/any.jpg' })
+    expect(picture(second)).toEqual(['/stills/any.jpg'])
+    expect(picture(first)).toEqual(['/stills/first.jpg'])
+  })
+  it('can be looked for in Google Drive, except in files that need a second key', () => {
+    expect(drive.filmUrl(chosen(), 'a&b')).toMatch(/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/.*alt=media.*key=a%26b$/)
+    expect(drive.filmUrl({ ...chosen(), resourceKey: '0-abc' }, 'a')).toBeUndefined()
   })
 })
 

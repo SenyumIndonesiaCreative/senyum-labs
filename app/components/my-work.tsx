@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { SmileMark } from '~/brand/logo'
 import { disciplineNames } from '~/data/disciplines'
 import { ask, type Member } from '~/house'
+import { bring } from '~/house/film'
 import type { Work } from '~/house/posts'
 import type { Works } from '~/house/use-works'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
+import { stillOf } from '~/lib/media/still'
 import { useOrder } from '~/lib/use-order'
 import { Sign } from './icons'
 import { MediaImage } from './media-image'
@@ -25,6 +27,9 @@ function Piece({ work, me, way, smiles, movable }: { work: Work; me: Member; way
   const m = t.work
   const name = useName()(work)
   const cover = work.files[0]
+  useEffect(() => {
+    if (cover?.ready) void bring(cover.media)
+  }, [cover && stillOf(cover.media)])
   const shut = work.published && work.files.some((f) => !f.ready)
   const state = !work.published
     ? m.draft

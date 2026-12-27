@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { onOffer } from '~/data/disciplines'
 import type { LinkProblem } from '~/lib/media'
 import { linksIn } from '~/lib/media'
+import { stillOf } from '~/lib/media/still'
 import { problemOf, type Problem } from '.'
 import { fromLink, LinkError, lookAt, MOST_FILES, saveWork, type Work, type WorkFile, type WorkWords } from './posts'
 import type { Saving } from './use-page'
@@ -26,6 +27,10 @@ const attached = (file: WorkFile): Attached => ({
   asking: false,
   url: file.media.originalUrl,
   ...(file.media.resourceKey && { resourceKey: file.media.resourceKey }),
+})
+const withMoment = ({ media: { moment: _, ...media }, ...file }: WorkFile, moment: number | undefined): WorkFile => ({
+  ...file,
+  media: { ...media, ...(moment !== undefined && { moment }) },
 })
 export const blank = (lang: WorkWords['lang'], disciplines: string[]): PostWords => ({
   // Whoever does one thing doesn't have to say so again.
@@ -59,7 +64,7 @@ const print = (words: PostWords) =>
     words.client.trim(),
     words.gear,
     words.software,
-    toSave(words).files.map((f) => f.media.fileId),
+    toSave(words).files.map((f) => stillOf(f.media)),
   ])
 
 export type Paste = { problem: LinkProblem | 'full' | 'twice' } | undefined
@@ -128,7 +133,9 @@ export function usePost(work: Work | undefined, start: PostWords, onSaved: (id: 
     touch(f.id, { asking: true, problem: undefined })
     try {
       const file = await lookAt({ fileId: f.id, originalUrl: f.url, ...(f.resourceKey && { resourceKey: f.resourceKey }) })
-      touch(f.id, { file, asking: false })
+      // Google knows nothing about the cover, which may even have changed in the meantime.
+      const moment = now.current.words.files.find(({ id }) => id === f.id)?.file?.media.moment
+      touch(f.id, { file: moment === undefined ? file : withMoment(file, moment), asking: false })
     } catch (e) {
       const problem = problemOf(e)
       if (problem !== 'unfit') return touch(f.id, { asking: false, problem })
@@ -164,6 +171,11 @@ export function usePost(work: Work | undefined, start: PostWords, onSaved: (id: 
     return wrong
   }
   const again = (f: Attached) => void askAbout(f)
+  /** Chooses the cover of a video. Without a moment, the site chooses. */
+  const choose = (id: string, moment: number | undefined) =>
+    write(({ files }) => ({
+      files: files.map((f) => (f.id === id && f.file ? { ...f, file: withMoment(f.file, moment) } : f)),
+    }))
 
   // Whoever comes back from changing something in Google Drive finds it checked again.
   const last = useRef<() => void>(undefined)
@@ -190,6 +202,7 @@ export function usePost(work: Work | undefined, start: PostWords, onSaved: (id: 
     stop,
     paste,
     again,
+    choose,
     remove,
     saving,
     problem,

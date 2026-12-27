@@ -1,5 +1,5 @@
 import type { MediaRef } from './types'
-import { hasStill, opens, picture, providerFor, shapeOf } from './index'
+import { hasStill, opens, picture, providerFor, shapeOf, tellPictures } from './index'
 
 /**
  * Google picks the picture of a video, and often that is its first moment: black.
@@ -7,14 +7,13 @@ import { hasStill, opens, picture, providerFor, shapeOf } from './index'
  * video when it is built, and until then our own lines take its place.
  */
 const dark = new Map<string, boolean | undefined>()
-const waiting = new Set<() => void>()
 
 /** Looks at a very small version once. When it can't be read, the picture stays. */
 function look(ref: MediaRef) {
   dark.set(ref.fileId, undefined)
   const settle = (is: boolean) => {
     dark.set(ref.fileId, is)
-    waiting.forEach((tell) => tell())
+    tellPictures()
   }
   const image = new Image()
   image.crossOrigin = 'anonymous'
@@ -48,12 +47,6 @@ export function isDark(ref: MediaRef): boolean | undefined {
   if (ref.type !== 'video' || ref.plain || hasStill(ref)) return false
   if (!dark.has(ref.fileId) && typeof Image !== 'undefined') look(ref)
   return dark.get(ref.fileId)
-}
-
-/** Calls back whenever one more picture was looked at. */
-export function whenLooked(tell: () => void) {
-  waiting.add(tell)
-  return () => void waiting.delete(tell)
 }
 
 /** The addresses the lines may draw from. None for a black picture. */

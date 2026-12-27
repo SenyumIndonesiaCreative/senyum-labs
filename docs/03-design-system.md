@@ -60,6 +60,8 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - A video or a sound has a small play sign on the wall. In the window it waits behind one round drop of dark glass, without words. A thin line runs around it when someone points at it, and keeps running while the player is on its way. It plays in its own shape, and one button gives it the whole screen. Nothing links to Google Drive there.
 - One photo followed by one video, sound or PDF is a cover: they count as one, on the wall and in the window.
 - Google often gives a video a black picture. Nobody sees a black square: the site takes a better picture from the video itself (`scripts/stills.ts`). Until it is there, quiet contour lines on paper take its place, always the same ones for the same file (`app/lib/media/cover.ts`).
+- Authors may choose the picture of a video themselves. In a window they slide along the video's own pictures, step one picture back or on, and use the one they see. "Let us choose" gives the choice back to the site. A video behind a cover photo doesn't offer it, because the photo is what people see.
+- A window that can scroll does it in a part inside (`.inside`). A round window that scrolls by itself gets black corners in Chrome.
 - The filters on the people page stay on one line from 821 px up. With more than five disciplines they use the short names from the cards, and the row scrolls when it is still too long.
 
 ## Shared links

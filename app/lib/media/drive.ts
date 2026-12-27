@@ -80,4 +80,9 @@ export const drive: MediaProvider = {
   // `confirm` answers Google's "this file is too large to scan for viruses" ahead of time.
   fileUrl: (ref) =>
     withKey(`https://drive.usercontent.google.com/download?id=${ref.fileId}&export=download&confirm=t`, ref),
+  // Google wants a resource key in a header here, and a <video> can't send any.
+  filmUrl: (ref, key) =>
+    ref.resourceKey
+      ? undefined
+      : `https://www.googleapis.com/drive/v3/files/${ref.fileId}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(key)}`,
 }

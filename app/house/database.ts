@@ -129,14 +129,14 @@ isOneToOne: true
                   ]
                 },"post_files": {
                   Row: {
-                    "file": string,"original_url": string,"place": number,"post": string
+                    "file": string,"moment": number | null,"original_url": string,"place": number,"post": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "file": string,"original_url": string,"place": number,"post": string
+                    "file": string,"moment"?: number | null,"original_url": string,"place": number,"post": string
                   }
                   Update: {
-                    "file"?: string,"original_url"?: string,"place"?: number,"post"?: string
+                    "file"?: string,"moment"?: number | null,"original_url"?: string,"place"?: number,"post"?: string
                   }
                   Relationships: [
                     {
@@ -371,6 +371,9 @@ isOneToOne: false
                            },
 "take_checkmark":
 { Args: { "in_discipline": string,"whose": string,"words": string }; Returns: undefined
+                           },
+"video_key":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "withdraw_post":
 { Args: { "which": string }; Returns: undefined

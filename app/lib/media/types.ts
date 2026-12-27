@@ -13,6 +13,8 @@ export interface MediaRef {
   height?: number
   /** True when there is no picture of it, such as a sound. */
   plain?: true
+  /** The moment in a video that its author chose as the cover, in thousandths of a second. Without it, the site chooses. */
+  moment?: number
 }
 
 export interface Size {
@@ -54,4 +56,6 @@ export interface MediaProvider {
   externalUrl(ref: MediaRef): string
   /** The file itself. A browser may not show it, so only the build asks for it. */
   fileUrl(ref: MediaRef): string
+  /** A video that a page may read and jump around in, with a key. Nothing when that can't be done. */
+  filmUrl(ref: MediaRef, key: string): string | undefined
 }

@@ -27,7 +27,18 @@ export function MediaImage({
     () => !!isDark(media),
     () => false,
   )
-  const [best, ...others] = picture(media)
+  // A picture from the video itself can come later, when its author has just chosen one.
+  const urls = useSyncExternalStore(
+    whenLooked,
+    () => picture(media),
+    () => picture(media),
+  )
+  const [best, ...others] = urls
+  const [tried, setTried] = useState(best)
+  if (tried !== best) {
+    setTried(best)
+    setAttempt(0)
+  }
   const src = dark ? linesFor(media) : [best, best, ...others][attempt]
   if (!src) return fallback
   return (
