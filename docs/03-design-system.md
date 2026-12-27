@@ -55,6 +55,8 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Every post fits on one desktop screen when there are up to about twenty. After that the page grows.
 - A standing picture hangs standing, and a lying one lying (DPT, 2026-12-26). At most a sixth is cut off, and only to fill the screen neatly; panoramas and very tall pictures lose more. Posts keep their author's order, in rows of the same width (`app/lib/shapes.ts`).
 - No text on posts. Pointing shows only the client and what it was made with. On a touch screen, holding does the same.
+- On a phone the portrait stands beside the words, and no button covers it (DPT, 2026-12-27): Share stays under the introduction. A name too long for its side gets a smaller portrait below it.
+- On a phone the disciplines are one row. Where it goes on, the choices fade and a grey arrow stands at that edge. It points the way twice when the page opens, and a tap moves the row along (`arrows` in `app/components/chips.tsx`). Grey, because dark means chosen and yellow means checked.
 - Opening a post shows its story in a window with an address of its own.
 - The wall may crop a picture a little. The window shows it whole, with its own rounded corners, and one picture melts into the next.
 - A video or a sound has a small play sign on the wall. In the window it waits behind one round drop of dark glass, without words. A thin line runs around it when someone points at it, and keeps running while the player is on its way. It plays in its own shape, and one button gives it the whole screen. Nothing links to Google Drive there.

@@ -98,6 +98,7 @@ export function Portfolio({ person, open, preview }: { person: PageOwner; open?:
               choices={[{ value: '', label: t.person.all }, ...tabs.map((id) => ({ value: id, label: label(id) }))]}
               value={tab}
               onChange={choose}
+              arrows
             />
           ) : (
             tabs[0] && <div className="chips only-one">{label(tabs[0])}</div>

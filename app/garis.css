@@ -1739,35 +1739,8 @@ main > .people:first-child {
   z-index: 3;
 }
 /* The word itself says what happened. The note is only read aloud. */
-@media (min-width: 821px) {
-  .share .aside {
-    clip-path: inset(50%);
-  }
-}
-/* On a phone there is only the sign, in front of the portrait, and a note below it. */
-@media (max-width: 820px) {
-  .share {
-    position: absolute;
-    top: 0;
-    right: 4px;
-  }
-  .share .aside {
-    inset: calc(100% + 4px) 0 auto auto;
-    max-width: 60vw;
-    transform: translateY(-12px) scale(0.94);
-    transform-origin: calc(100% - 28px) 0;
-  }
-  .share .aside.in {
-    transform: none;
-  }
-  .share .send {
-    min-width: 44px;
-    padding: 0 13px;
-    background: var(--paper);
-  }
-  .share .send .roll {
-    display: none;
-  }
+.share .aside {
+  clip-path: inset(50%);
 }
 .send svg {
   overflow: visible;
@@ -3036,20 +3009,27 @@ html.held {
     line-height: 1.36;
   }
   .id h1 {
-    padding-right: 56px;
     font-size: clamp(28px, 8.5vw, 60px);
   }
   .backto {
     margin-bottom: 0;
   }
+  /* It stays with the words on the left, clear of the portrait. */
+  .share {
+    margin: -8px 0 -2px;
+  }
   .id .chips {
     gap: 2px;
   }
-  .id .chips:not(.only-one) {
-    flex-wrap: nowrap;
+  /* The portrait ends behind it, also where the choices fade. */
+  .id .along {
     margin: 4px -4px 0;
     background: var(--paper);
     border-radius: 24px;
+  }
+  .id .chips:not(.only-one) {
+    flex-wrap: nowrap;
+    margin: 0;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -3260,6 +3240,105 @@ html:not([data-go])::view-transition-new(root) {
 }
 .chips.more-after {
   --after: 44px;
+}
+
+/* Where a row goes on, an arrow stands at its edge, and the choices fade before they reach it. It is grey, because dark means chosen and yellow means checked. */
+.along {
+  position: relative;
+  --before: 0px;
+  --after: 0px;
+}
+.along .chips.scrolls {
+  --gone: linear-gradient(
+    90deg,
+    transparent calc(var(--before) * 0.5),
+    #000 var(--before),
+    #000 calc(100% - var(--after)),
+    transparent calc(100% - var(--after) * 0.5)
+  );
+  -webkit-mask: var(--gone);
+  mask: var(--gone);
+}
+.along .more-before {
+  --before: 72px;
+}
+.along .more-after {
+  --after: 72px;
+}
+.onward {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: -6px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.5;
+  transition:
+    opacity 0.35s,
+    scale 0.6s var(--ease),
+    visibility 0s 0.35s;
+}
+.onward.before {
+  right: auto;
+  left: -6px;
+}
+.more-before ~ .before,
+.more-after ~ .onward:not(.before) {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition-delay: 0s;
+}
+.onward::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 99px;
+  background: #dcdcd7;
+  transition:
+    background-color 0.4s,
+    scale 0.5s var(--ease);
+}
+.onward svg {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.6s var(--ease);
+}
+@media (hover: hover) {
+  .onward:hover::before {
+    background: var(--sun);
+  }
+  .onward:hover svg {
+    transform: translateX(2px);
+  }
+  .onward.before:hover svg {
+    transform: translateX(-2px);
+  }
+}
+.onward:active::before {
+  background: var(--sun);
+  scale: 0.86;
+}
+/* It points the way twice, once the row has arrived. */
+@media (prefers-reduced-motion: no-preference) {
+  .up.in .onward:not(.before) svg {
+    animation: point 1.3s 1.4s ease-in-out 2;
+  }
+}
+@keyframes point {
+  40% {
+    translate: 5px;
+  }
 }
 
 /* Until the page is awake, nothing places the dark drop behind the chosen filter. */

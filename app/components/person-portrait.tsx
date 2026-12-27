@@ -16,6 +16,13 @@ interface Props {
   behind: boolean
 }
 
+/** On a phone, a name too long to stand beside the portrait gets a smaller one below it, so its letters never lie on dark hair. */
+function beside(name: Element | null, w: number, box: number, floor: number) {
+  if (!name) return box
+  const end = Math.max(...Array.from(name.querySelectorAll('.w'), (word) => word.getBoundingClientRect().right))
+  return end < w - box * 0.8 ? box : Math.min(box, Math.max(110, floor - name.getBoundingClientRect().bottom))
+}
+
 /** The person, in front of the lines that run behind their whole page. The lines bring them in, and then make way for the clear photo. */
 export function PersonPortrait({ person, side, from, behind }: Props) {
   const hidden = useRef(behind)
@@ -51,7 +58,7 @@ export function PersonPortrait({ person, side, from, behind }: Props) {
           // On a phone the portrait stands behind the tabs; a single label lets it stand on the wall itself.
           const floor = kinds.top + scrollY + (work.classList.contains('single') ? kinds.height + 16 : 16)
           const box = tall
-            ? Math.min(w * 0.58, floor - 62)
+            ? beside(col.querySelector('h1'), w, Math.min(w * 0.58, floor - 62), floor - scrollY)
             : clamp((h - kinds.bottom) * 0.95 - 6, 190, Math.min(col.clientWidth * 1.3, h * 0.66))
           const pitch = tall ? 3.7 : clamp(w / 270, 4.4, 6.6)
           const place = tall
