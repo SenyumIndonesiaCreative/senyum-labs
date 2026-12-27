@@ -11,8 +11,8 @@ export const id: Messages = {
   },
   opening: {
     title: ['Kenali orangnya,', 'lalu karyanya.'],
-    lead: 'Berakar di Indonesia, Senyum Labs adalah ruang kreatif bagi talenta baru untuk menemukan suaranya, mengasah keahliannya, dan tumbuh berdampingan. Kami percaya kreativitas berawal dari rasa ingin tahu dan tumbuh lewat pengalaman bersama.',
-    cta: 'Kenalan dengan semua',
+    lead: 'Berakar di Indonesia, Senyum Labs adalah ruang kreatif bagi talenta baru untuk menemukan suaranya, mengasah keahliannya, dan tumbuh bersama. Kami percaya kreativitas berawal dari rasa ingin tahu dan tumbuh lewat pengalaman bersama.',
+    cta: 'Kenalan yuk',
     now: 'Kamu sedang menatap',
     closer: 'Mendekatlah.',
     closerBody: 'Dari dekat, kami semua digambar dengan garis yang sama. Tidak ada yang dapat jatah lebih.',
@@ -27,7 +27,7 @@ export const id: Messages = {
     title: 'Semuanya, tanpa urutan',
     pointer: 'Arahkan ke seseorang untuk melihat karyanya.',
     touch: 'Gulir pelan-pelan, mereka berubah menjadi karyanya.',
-    stir: 'Aduk urutannya',
+    stir: 'Acak urutannya',
     filter: 'Tampilkan yang mengerjakan',
     all: 'Semua',
     verifiedOnly: 'Terverifikasi saja',
@@ -60,7 +60,7 @@ export const id: Messages = {
     rules: [
       {
         title: 'Tidak ada yang duluan',
-        body: 'Urutan diaduk di setiap kunjungan. Tidak ada peringkat, tidak ada anak emas.',
+        body: 'Urutan diacak di setiap kunjungan. Tidak ada peringkat, tidak ada anak emas.',
       },
       {
         title: 'Bingkainya sama',
@@ -77,7 +77,6 @@ export const id: Messages = {
     ],
   },
   person: {
-    back: 'Kembali ke semua orang',
     all: 'Semua karya',
     wall: (name) => `Karya ${name}`,
     nothing: 'Dindingnya masih kosong',

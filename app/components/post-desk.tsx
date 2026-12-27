@@ -345,7 +345,7 @@ export function PostDesk({
         <Portfolio
           person={person}
           open={posts.find((p) => p.id === params.get('open'))}
-          preview={{ posts, home: here, to: (p) => `${here}&open=${p.id}`, onBack: back, action: go || <span /> }}
+          preview={{ posts, home: here, to: (p) => `${here}&open=${p.id}`, action: go || <span /> }}
         />
         <div className="notice">
           <p>{up ? t.work.previewPublished : t.work.preview}</p>

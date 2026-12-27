@@ -327,7 +327,7 @@ function Preview({ who }: { who: Member }) {
       <Portfolio
         person={asPerson(who, portrait)}
         open={posts.find((p) => p.id === params.get('open'))}
-        preview={{ posts, home, to: (p) => `${home}&open=${p.id}`, onBack: back }}
+        preview={{ posts, home, to: (p) => `${home}&open=${p.id}` }}
       />
       <div className="notice">
         <p>{isOpen && who.status === 'approved' ? m.previewOpen(first) : m.previewNote(first)}</p>

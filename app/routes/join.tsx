@@ -311,7 +311,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
         <Portfolio
           person={person}
           open={posts.find((p) => p.id === params.get('open'))}
-          preview={{ posts, home: '?look', to: (p) => `?look&open=${p.id}`, onBack: lookAway }}
+          preview={{ posts, home: '?look', to: (p) => `?look&open=${p.id}` }}
         />
         <div className="notice">
           <p>{seen ? m.previewOpen : m.previewNote}</p>

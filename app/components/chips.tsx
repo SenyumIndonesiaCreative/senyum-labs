@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { calm } from '~/garis/stage'
+import { Sign } from './icons'
 
 export interface Choice {
   value: string
@@ -46,19 +47,24 @@ function markEdges(row: HTMLElement) {
   row.classList.toggle('more-after', more - row.scrollLeft > 4)
 }
 
-/** A row of choices. A dark drop marks the chosen one, and a lighter one follows the pointer. */
+/**
+ * A row of choices. A dark drop marks the chosen one, and a lighter one follows the pointer.
+ * With `arrows`, a row that is too long for its place says so: an arrow stands where it goes on.
+ */
 export function Chips({
   name,
   label,
   choices,
   value,
   onChange,
+  arrows,
 }: {
   name: string
   label: string
   choices: Choice[]
   value: string
   onChange: (value: string) => void
+  arrows?: boolean
 }) {
   const root = useRef<HTMLDivElement>(null)
   const drop = useRef<HTMLElement>(null)
@@ -109,7 +115,9 @@ export function Chips({
     put(root.current!, drop, to, !drop.classList.contains('on'))
     drop.classList.add('on')
   }
-  return (
+  const go = (way: 1 | -1) =>
+    root.current!.scrollBy({ left: way * root.current!.clientWidth * 0.6, behavior: calm.matches ? 'auto' : 'smooth' })
+  const row = (
     <div
       className="chips"
       role="radiogroup"
@@ -132,6 +140,19 @@ export function Chips({
           <span>{c.label}</span>
         </label>
       ))}
+    </div>
+  )
+  // The arrows are for a finger or a mouse. The arrow keys already walk through the choices.
+  if (!arrows) return row
+  return (
+    <div className="along">
+      {row}
+      <button type="button" className="onward before" aria-hidden="true" tabIndex={-1} onClick={() => go(-1)}>
+        <Sign of="back" />
+      </button>
+      <button type="button" className="onward" aria-hidden="true" tabIndex={-1} onClick={() => go(1)}>
+        <Sign of="on" />
+      </button>
     </div>
   )
 }

@@ -40,7 +40,7 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Visitors can look at one batch at a time. The button beside the disciplines unfolds a row of numbers with "Orang Rumah" and "Sahabat Lama" at the end, and wears the chosen one. The people keep the visit's own order. While everyone is in the same batch, the button stays away.
 - While any filter is on, "Reset filters" takes the place of the hint beside the count and clears them all at once. Nothing below it moves.
 - The check is a small seal with one eye and a Senyum mouth. It turns by one wave, signs itself again and blinks.
-- Going from a frame to a person carries the portrait along. Going back returns to the same spot with the same filter.
+- Going from a frame to a person carries the portrait along. "Senyum People" in the menu goes back to the same spot with the same filter.
 - The pictures of one post stand side by side. A finger, a dragged mouse, a mouse wheel or two fingers on a touchpad move them along, one at a time, and they come and go through soft edges. A wheel never leaves the post (`app/lib/scroll-steps.ts` says what counts as one push). The arrows melt one picture into the next, as before.
 - Two quick taps on an open picture, or a double click, give a Smile (DPT, 2026-12-27). The yellow smile springs up right there and floats off, and the button fills along with it. Tapping twice again shows another one, but never takes the Smile back: only the button does. On one's own post nothing happens. A playing video belongs to Google's player, so there it takes the button (`app/lib/double-tap.ts`, `app/components/tap-smiles.tsx`).
 - On a touch screen, a swipe after the last picture goes on to the next post, and a post closes when pulled down. A finger on a playing video belongs to Google's player, so there the words below it take the swipe too.
@@ -51,11 +51,13 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 
 ## The portfolio
 
-- The page is about one person's work: their portrait, their words, their posts. No recommendations.
+- The page is about one person's work: their portrait, their words, their posts. No recommendations. The menu there has only "Senyum People" and the language, and there is no second way back above the name (DPT, 2026-12-27).
 - The lines bring the portrait in and then clear up into the photo itself, so visitors see the face clearly (DPT, 2026-12-26). The lines go on behind and around the person. The cards on the people page stay drawn in lines.
 - Every post fits on one desktop screen when there are up to about twenty. After that the page grows.
 - A standing picture hangs standing, and a lying one lying (DPT, 2026-12-26). At most a sixth is cut off, and only to fill the screen neatly; panoramas and very tall pictures lose more. Posts keep their author's order, in rows of the same width (`app/lib/shapes.ts`).
 - No text on posts. Pointing shows only the client and what it was made with. On a touch screen, holding does the same.
+- On a phone the portrait stands beside the words, and no button covers it (DPT, 2026-12-27): Share stays under the introduction. A name too long for its side gets a smaller portrait below it.
+- On a phone the disciplines are one row. Where it goes on, the choices fade and a grey arrow stands at that edge. It points the way twice when the page opens, and a tap moves the row along (`arrows` in `app/components/chips.tsx`). Grey, because dark means chosen and yellow means checked.
 - Opening a post shows its story in a window with an address of its own.
 - The wall may crop a picture a little. The window shows it whole, with its own rounded corners, and one picture melts into the next.
 - A video or a sound has a small play sign on the wall. In the window it waits behind one round drop of dark glass, without words. A thin line runs around it when someone points at it, and keeps running while the player is on its way. It plays in its own shape, and one button gives it the whole screen. Nothing links to Google Drive there.
@@ -70,6 +72,12 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 - Everyone's card has the same layout: the logo, the name, and what someone does beside their portrait in lines, or what a post is beside the work itself. The work is always whole. A long name gets smaller, never cut off.
 - A card never shows a batch, a checkmark, a number of posts or Smiles. It stays in a chat for good, and a checkmark can be taken back.
 - The Share button is an arrow that leaves its tray. When the link is copied, the arrow flies out and a check is drawn in its place.
+
+## The parent brand
+
+- The footer says "Part of" with the camera of Senyum Indonesia Creative and the "Senyum" with the smile (DPT, 2026-12-27). The camera is traced from the team's own file into `app/brand/sic.ts`. Never redraw it by eye.
+- Both are one drawing in one colour, so their proportions never change. It grows with the Senyum Labs logo above it: 34 px high on a phone and under a portfolio, 47 px on a laptop.
+- It is ready to be a link to the parent's main page. Put the address in `SIC_PAGE` in `app/brand/sic.ts`, and it becomes a link in every footer that can be pointed at, pressed and reached with the keyboard.
 
 ## Making things
 

@@ -80,7 +80,6 @@ export const en = {
     ],
   },
   person: {
-    back: 'Back to everyone',
     all: 'All work',
     wall: (name: string) => `Made by ${name}`,
     nothing: 'Nothing on the wall yet',
