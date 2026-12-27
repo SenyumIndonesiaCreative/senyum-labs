@@ -64,9 +64,9 @@ To try it on a computer (this needs Docker), run `npx supabase start` and put it
 
 ## Posts
 
-- `posts` holds what someone wrote, `files` what Google said about each Drive file, and `post_files` which files a post shows, in which order. Nobody writes into them directly. The site calls functions such as `save_post` and `publish_post`.
+- `posts` holds what someone wrote, `files` what Google said about each Drive file, and `post_files` which files a post shows, in which order. For a video, `post_files.moment` is the cover its author chose, in milliseconds. Nobody writes into them directly. The site calls functions such as `save_post` and `publish_post`.
 - A draft saves itself while it is written. A published post changes only with "Save changes", because everybody sees it.
-- The database asks Google about a link (`check_file`), with a key that only it can read. So nobody can claim that a private file is fine, and the key never reaches a browser. Every night it looks again, and after two nights without a file its author is told in My work.
+- The database asks Google about a link (`check_file`), with a key that only it can read. So nobody can claim that a private file is fine, and that key never reaches a browser. Every night it looks again, and after two nights without a file its author is told in My work.
 - `posts.disciplines` is a list, in the order the author chose. `posts.discipline` repeats the first one, and there is a second `save_post` that takes only one. Both are for pages built before 2026-12-26. Nothing in the site uses them, so a later migration can drop them.
 - An address like `/people/ayu/pasar-pagi` is made when a post goes up first, and stays the same after that.
 
@@ -108,12 +108,15 @@ Visitors never wait for the database. Pages are built ahead with everyone in the
 
 If anything fails, the build stops and the old site stays online. Reviewers and admins then see a line about it on `/door` after 15 minutes.
 
-Two keys make this work. DPT put them in Supabase's Vault, and they are never in this repository or in a chat:
+These keys make it work. DPT puts them in Supabase's Vault, and they are never in this repository or in a chat:
 
 | Name | What it may do | When it stops working |
 |---|---|---|
 | `google_drive` | Ask Google Drive about files that are shared with everyone | Links can't be checked. Posts that are up stay up |
 | `github_rebuild` | Start the workflows of this repository | Changes wait until the next build. `/door` says so |
+| `google_drive_page` | Show a signed-in author their own video while they choose its cover | They open the same video from their own device instead |
+
+The last one does reach the browsers of people who are signed in (`video_key`). So it is a key of its own that Google accepts only from the site's address, and only for Google Drive.
 
 To replace one, open Vault in Supabase, and edit the secret with the same name.
 
@@ -153,7 +156,11 @@ The line drawings also need to read a picture's bytes. DPT's test on 2026-12-24 
 
 Videos need more care. On that phone, a video in Drive's preview did not work, while a video of the same size played in Chrome on the Mac. The test page showed the preview only about 160 px wide on a phone, by mistake. In a real post it plays on that phone (DPT, 2026-12-25). A site can't see what happens inside the preview, so it can't notice the failure. So a video shows its own picture first. Drive's preview comes in when someone presses play, or by itself when a post with a video opens. Its address ends in `autoplay=1`, which Google doesn't document but follows, so a second tap isn't needed. The picture stays until the preview has loaded. Sound and PDFs only open when pressed. DPT didn't want a "Watch in Google Drive" link beside it (2026-12-26), and on 2026-12-27 the last link for visitors went too.
 
-Google picks the picture of a video, and often that is its first moment: black. DPT didn't want lines there (2026-12-25), so `scripts/stills.ts` takes a picture from the video itself while the site is built. It looks at six moments, keeps the one with the most to see, and leaves it in `stills/` with the site, like the portraits. Nothing is uploaded and nothing is stored in the database. A video is only opened once: the next build takes the picture from the live site. When it can't be made, our own lines take its place, and the build goes on.
+Google picks the picture of a video, and often that is its first moment: black. DPT didn't want lines there (2026-12-25), so `scripts/stills.ts` takes a picture from the video itself while the site is built. It looks at six moments, keeps the one with the most to see, and leaves it in `stills/` with the site, like the portraits. Nothing is uploaded, and no picture is stored in the database. A video is only opened once: the next build takes the picture from the live site. When it can't be made, our own lines take its place, and the build goes on.
+
+An author can also choose that picture (DPT, 2026-12-27: "choose their own video cover (taken from the video)"). Only the moment is kept, and the build takes exactly that picture, so the rule of Drive links and no uploads still holds. A picture belongs to a file and a moment together (`stillOf` in `app/lib/media/still.ts`), because one video may hang in two posts with two covers. When the chosen moment can't be taken, the site's own choice is used. Videos in HDR, as many phones make them, are brought back to normal colours first.
+
+The window where one chooses (`app/components/cover-chooser.tsx`) plays the video file itself. Google gives a file to a page only with a key: without one, every address we tried was refused in a real browser (2026-12-27). So there are two ways in: straight from Drive with `google_drive_page`, or the same video from the author's own device, which never leaves it. Until the next build, only the author sees the new cover (`app/house/film.ts`).
 
 Google's player cuts off its own buttons when it is small. On 2026-12-25 its layout was measured in a real browser: on a touch screen it has a second row of buttons up to 480 px wide, and that row needs those 480 px. In every other case there is one row, and it needs 640 px, or a little more for a long video. Whatever its size, it wants to be 300 px high. So `playerSize` in `app/lib/media/drive.ts` says how large to lay it out, and `Player` draws it smaller. When Google changes its player, measure again there.
 
@@ -161,7 +168,7 @@ On a phone the player is also laid out 320 px higher than the video, and its pla
 
 Google's "pop-out" button opens the file in Drive. It can't be taken out of the player, so two things keep it away. Wherever it isn't cut off, a corner of the page covers it (`.nook`, as large as `wayOut` in `playerSize` says), and our own full-screen button stands there. And the preview runs in a `sandbox` without pop-ups, so nothing inside it can open another page. That also goes for links in a PDF.
 
-Google refuses to play the file itself in a page of our own: Chrome, Firefox and Safari's engine all got a 403 (2026-12-26). A player with our own buttons would need copies of the videos, and DPT chose to keep Google's player.
+Without a key, Google refuses to play the file itself in a page of our own: Chrome, Firefox and Safari's engine all got a 403 (2026-12-26). DPT chose to keep Google's player for visitors. The key for choosing covers isn't given to visitors.
 
 Sample pictures use the same interface through a second provider, `app/lib/media/sample.ts`. They are not part of the site once the house is open, and the tests keep using them.
 

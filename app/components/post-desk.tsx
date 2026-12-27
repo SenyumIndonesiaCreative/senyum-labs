@@ -4,14 +4,17 @@ import { disciplineName, onOffer } from '~/data/disciplines'
 import type { Lang, PageOwner, Post } from '~/data/types'
 import { ask, problemOf, type Member, type Problem } from '~/house'
 import { asPost, commonNames, lacks, MOST_FILES, type Work } from '~/house/posts'
+import { bring } from '~/house/film'
 import { blank, usePost, type Attached, type Paste, type PostDraft } from '~/house/use-post'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
-import { drive, framesOf, isDark, opens, whenLooked } from '~/lib/media'
+import { drive, framesOf, hasMoment, isDark, opens, whenLooked } from '~/lib/media'
+import { stillOf } from '~/lib/media/still'
 import { useOrder } from '~/lib/use-order'
 import { Chips } from './chips'
 import { Choices } from './choices'
 import { ClientField } from './client-field'
+import { CoverChooser } from './cover-chooser'
 import { Sign } from './icons'
 import { KitField } from './kit-field'
 import { LineField } from './line-field'
@@ -20,7 +23,20 @@ import { Portfolio } from './portfolio'
 import { Rise } from './rise'
 
 /** One file of the post. The first is large, because that is the one on the wall. */
-function FileCard({ f, at, of, onRemove }: { f: Attached; at: number; of: number; onRemove: () => void }) {
+function FileCard({
+  f,
+  at,
+  of,
+  onRemove,
+  onCover,
+}: {
+  f: Attached
+  at: number
+  of: number
+  onRemove: () => void
+  /** Only for a video that stands for itself. */
+  onCover?: () => void
+}) {
   const { t } = useLanguage()
   const m = t.work.form
   const { file } = f
@@ -47,6 +63,11 @@ function FileCard({ f, at, of, onRemove }: { f: Attached; at: number; of: number
           {f.asking && m.asking}
         </span>
       </div>
+      {onCover && (
+        <button type="button" className="pill cover-of" onClick={onCover} aria-label={m.film.choose}>
+          {at ? m.film.short : m.film.choose}
+        </button>
+      )}
       {of > 1 && (
         <button type="button" className="orb grip" data-handle aria-label={m.move(at + 1)}>
           <Sign of="grip" />
@@ -116,6 +137,25 @@ function Pile({ draft }: { draft: PostDraft }) {
     () => false,
   )
   const bare = first?.file?.ready && !first.file.pictured && !first.asking
+
+  const [choosing, setChoosing] = useState<string>()
+  const film = files.find((f) => f.id === choosing)?.file?.media
+  // The chosen pictures of a draft aren't with the site yet, so they are taken from the video again.
+  const chosen = seen.filter((s) => s.moment !== undefined)
+  const names = chosen.map(stillOf).join()
+  const [brought, setBrought] = useState('')
+  useEffect(() => {
+    let gone = false
+    void Promise.all(chosen.map(bring)).then(() => gone || setBrought(names))
+    return () => {
+      gone = true
+    }
+  }, [names])
+  const away = useSyncExternalStore(
+    whenLooked,
+    () => chosen.some((s) => !hasMoment(s)),
+    () => false,
+  )
   return (
     <div className="own pile" ref={pile} style={{ '--tall': `${tall}px` } as CSSProperties}>
       <form
@@ -148,6 +188,11 @@ function Pile({ draft }: { draft: PostDraft }) {
                   order.remember()
                   draft.remove(f.id)
                 }}
+                onCover={
+                  f.file?.ready && f.file.media.type === 'video' && !f.asking && !paired
+                    ? () => setChoosing(f.id)
+                    : undefined
+                }
               />
             ))}
           </ul>
@@ -155,6 +200,7 @@ function Pile({ draft }: { draft: PostDraft }) {
       )}
       {files.length > 1 && <p className="quiet">{paired ? m.isCover : m.order}</p>}
       {dark && <p className="help">{m.dark}</p>}
+      {away && brought === names && <p className="help">{m.film.later}</p>}
       {trouble[0] && (
         <p className="help wrong" role="alert">
           <span>
@@ -202,6 +248,15 @@ function Pile({ draft }: { draft: PostDraft }) {
         </p>
       )}
       {editable && <p className="help">{m.editable}</p>}
+      {film && (
+        <CoverChooser
+          key={choosing}
+          media={film}
+          first={choosing === first!.id}
+          onChoose={(moment) => draft.choose(choosing!, moment)}
+          onClose={() => setChoosing(undefined)}
+        />
+      )}
     </div>
   )
 }

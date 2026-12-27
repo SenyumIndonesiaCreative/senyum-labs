@@ -37,8 +37,12 @@ export type WorkWords = Pick<
 >
 export const MOST_FILES = 10
 
-const fileFrom = (row: NonNullable<PostRow['post_files'][number]['files']>, url: string): WorkFile => ({
-  media: mediaFrom(row, url),
+const fileFrom = (
+  row: NonNullable<PostRow['post_files'][number]['files']>,
+  url: string,
+  moment?: number | null,
+): WorkFile => ({
+  media: mediaFrom(row, url, moment),
   ready: row.state === 'ready',
   pictured: row.pictured,
   editable: row.editable,
@@ -52,7 +56,7 @@ const read = (row: PostRow): Work => ({
   client: row.client ?? '',
   gear: row.gear,
   software: row.software,
-  files: filesOf(row).map((f) => fileFrom(f.files, f.original_url)),
+  files: filesOf(row).map((f) => fileFrom(f.files, f.original_url, f.moment)),
   published: row.status === 'published',
   hidden: row.hidden,
   changedAt: row.changed_at,
@@ -103,7 +107,11 @@ export const saveWork = (id: string | undefined, w: WorkWords): Promise<string> 
     in_client: w.client,
     in_gear: w.gear,
     in_software: w.software,
-    in_files: w.files.map(({ media }) => ({ id: media.fileId, url: media.originalUrl })),
+    in_files: w.files.map(({ media: { fileId, originalUrl, moment } }) => ({
+      id: fileId,
+      url: originalUrl,
+      ...(moment !== undefined && { moment }),
+    })),
   })
 
 /** What people here use most and who they worked for, to choose from. */

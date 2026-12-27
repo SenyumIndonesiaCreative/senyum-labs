@@ -1,12 +1,13 @@
-// Google picks the picture of a video, and often that is its first moment: black.
-// Then this takes one from the middle of the video and keeps it with the site,
-// next to the portraits. The video itself stays in Google Drive.
+// Takes pictures from the videos and keeps them with the site, next to the
+// portraits: the moment that its author chose as the cover, or one from the middle
+// where Google only has a black picture. The video itself stays in Google Drive.
 //
 // It never stops the build. Without a picture, the site draws its own lines.
 import { execFile } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { drive } from '../app/lib/media/drive.ts'
+import { stillOf } from '../app/lib/media/still.ts'
 import type { MediaRef } from '../app/lib/media/types.ts'
 import { basePath, siteOrigin } from '../site.config.ts'
 
@@ -62,6 +63,35 @@ export async function kept(path: string): Promise<Uint8Array | undefined> {
     : undefined
 }
 
+/** At most 1200 wide and 1920 high, and never larger than the video. */
+const FIT = "scale='min(1200,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease,format=yuvj420p"
+/** Phones often film in HDR. Taken as it is, red turns brown in a normal picture, so its colours are translated. */
+const FROM_HDR =
+  'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=full'
+
+/** One finished picture for the site. It is empty when the video ends before that. */
+async function print(from: string, at: number): Promise<Uint8Array> {
+  const about = ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_transfer', '-of', 'csv=p=0', from]
+  const { stdout } = await run('ffprobe', about, { timeout: 60_000 })
+  const jpeg = (look: string) => picture(from, at, '-vf', look, '-q:v', '4', '-f', 'mjpeg')
+  const isHdr = /arib-std-b67|smpte2084/.test(stdout)
+  // Not every ffmpeg can translate them. Then a picture with dull colours is better than none.
+  return new Uint8Array(await (isHdr ? jpeg(`${FROM_HDR},${FIT}`).catch(() => jpeg(FIT)) : jpeg(FIT)))
+}
+
+/**
+ * The picture that its author saw when they chose this moment. ffmpeg gives the first one that isn't
+ * earlier than what it is asked for, so it is asked a little early: the moment was rounded.
+ * After the last picture there is nothing, and then the end of the video is close enough.
+ */
+export async function takeAt(from: string, moment: number): Promise<Uint8Array> {
+  for (const early of [2, 100, 500]) {
+    const it = await print(from, Math.max(0, moment - early) / 1000)
+    if (it.length) return it
+  }
+  throw new Error(`There is no picture at ${moment / 1000} seconds.`)
+}
+
 async function take(video: MediaRef): Promise<Uint8Array> {
   const from = drive.fileUrl(video)
   const length = Number(
@@ -71,9 +101,7 @@ async function take(video: MediaRef): Promise<Uint8Array> {
   const moments = await Promise.all(MOMENTS.map((m) => grey(from, m * length).catch(() => undefined)))
   const one = best(moments)
   if (one === undefined) throw new Error('It is dark all the way through.')
-  // At most 1200 wide and 1920 high, and never larger than the video.
-  const fit = "scale='min(1200,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease,format=yuvj420p"
-  return new Uint8Array(await picture(from, MOMENTS[one]! * length, '-vf', fit, '-q:v', '4', '-f', 'mjpeg'))
+  return print(from, MOMENTS[one]! * length)
 }
 
 /**
@@ -96,25 +124,35 @@ export async function measure(files: readonly MediaRef[]): Promise<void> {
   }
 }
 
-/** The path of its own picture within the site, for each video that Google has no good picture of. */
+/**
+ * The path within the site of each picture that came from a video, named by `stillOf`: for every cover that
+ * someone chose, and for each video that Google has no good picture of.
+ */
 export async function stillsFor(files: readonly MediaRef[]): Promise<Record<string, string>> {
   await mkdir(`public/${shelf}`, { recursive: true })
-  const videos = [...new Map(files.filter((f) => f.type === 'video').map((f) => [f.fileId, f])).values()]
+  const videos = [...new Map(files.filter((f) => f.type === 'video').map((f) => [stillOf(f), f])).values()]
   const found: Record<string, string> = {}
   const next = async (): Promise<void> => {
     const video = videos.shift()
     if (!video) return
-    const path = `${shelf}/${video.fileId}.jpg`
-    try {
-      const googles = await grey(drive.imageUrls(video, 128)[0]!).catch(() => undefined)
-      if (!googles || isFlat(googles)) {
+    const { fileId, moment } = video
+    /** Whether the site has this picture now. */
+    const keep = async (name: string, make: () => Promise<Uint8Array>) => {
+      const path = `${shelf}/${name}.jpg`
+      try {
         const old = await kept(path).catch(() => undefined)
-        await writeFile(`public/${path}`, old ?? (await take(video)))
-        found[video.fileId] = path
-        console.log(`A picture from the video ${video.fileId}: ${old ? 'kept' : 'new'}.`)
+        await writeFile(`public/${path}`, old ?? (await make()))
+        found[name] = path
+        console.log(`A picture from the video ${name}: ${old ? 'kept' : 'new'}.`)
+        return true
+      } catch (e) {
+        console.log(`No picture from the video ${name}: ${why(e)}`)
+        return false
       }
-    } catch (e) {
-      console.log(`No picture from the video ${video.fileId}: ${why(e)}`)
+    }
+    if (moment === undefined || !(await keep(stillOf(video), () => takeAt(drive.fileUrl(video), moment)))) {
+      const googles = await grey(drive.imageUrls(video, 128)[0]!).catch(() => undefined)
+      if (!googles || isFlat(googles)) await keep(fileId, () => take(video))
     }
     return next()
   }

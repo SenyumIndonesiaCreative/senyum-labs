@@ -1,5 +1,6 @@
 import { drive } from './drive'
 import { portraitOf, sample, samples } from './sample'
+import { stillOf } from './still'
 import type { MediaProvider, MediaRef } from './types'
 
 const providers: Record<string, MediaProvider> = { [drive.id]: drive, [samples.id]: samples }
@@ -10,19 +11,37 @@ export function providerFor(ref: MediaRef): MediaProvider {
   return provider
 }
 
-/** Pictures from the videos themselves, where Google only has a black one. scripts/stills.ts makes them. */
+/**
+ * Pictures from the videos themselves: the moments that authors chose, and one wherever Google only has
+ * a black picture. scripts/stills.ts makes them. While someone chooses a cover, their browser does.
+ */
 const stills = new Map<string, string>()
-export const hangStills = (found: Readonly<Record<string, string>>) =>
-  Object.entries(found).forEach(([fileId, url]) => stills.set(fileId, url))
-export const hasStill = (ref: MediaRef) => stills.has(ref.fileId)
+let known = new WeakMap<MediaRef, readonly string[]>()
+const watching = new Set<() => void>()
+/** Tells whoever shows a picture that there may be a better one now. */
+export const tellPictures = () => watching.forEach((tell) => tell())
+/** Calls back whenever more is known about a picture. */
+export function whenLooked(tell: () => void) {
+  watching.add(tell)
+  return () => void watching.delete(tell)
+}
 
-const known = new WeakMap<MediaRef, readonly string[]>()
+export function hangStills(found: Readonly<Record<string, string>>) {
+  Object.entries(found).forEach(([name, url]) => stills.set(name, url))
+  known = new WeakMap()
+  tellPictures()
+}
+/** Until the chosen moment is there, any other picture from the video is still better than Google's. */
+const stillFor = (ref: MediaRef) => stills.get(stillOf(ref)) ?? stills.get(ref.fileId)
+export const hasStill = (ref: MediaRef) => !!stillFor(ref)
+/** Whether the moment that its author chose can be shown. */
+export const hasMoment = (ref: MediaRef) => stills.has(stillOf(ref))
 
-/** Addresses to try for a picture, best first. The same list is returned every time. */
+/** Addresses to try for a picture, best first. The same list is returned every time, until there is a better one. */
 export function picture(ref: MediaRef): readonly string[] {
   let urls = known.get(ref)
   if (!urls) {
-    const still = stills.get(ref.fileId)
+    const still = stillFor(ref)
     known.set(ref, (urls = still ? [still] : ref.plain ? [] : providerFor(ref).imageUrls(ref, 1200)))
   }
   return urls
@@ -60,6 +79,6 @@ export const linksIn = (text: string): string[] =>
     .filter(Boolean)
 
 export { drive, portraitOf, sample }
-export { drawn, drawnFrom, finishedIn, framesOf, isDark, linesFor, whenLooked, type Frame } from './cover'
+export { drawn, drawnFrom, finishedIn, framesOf, isDark, linesFor, type Frame } from './cover'
 export type { Portrait } from './sample'
 export type * from './types'

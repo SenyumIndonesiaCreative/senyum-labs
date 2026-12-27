@@ -14,6 +14,7 @@ export const samples: MediaProvider = {
   playerSize: (place) => ({ ...place, wayOut: 0 }),
   externalUrl: (ref) => address(ref.fileId),
   fileUrl: (ref) => address(ref.fileId),
+  filmUrl: () => undefined,
 }
 
 /** What the lines need to draw a person: their photo, and its relief, which says where the lines rise and fall. */

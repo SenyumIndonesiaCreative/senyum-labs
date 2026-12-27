@@ -9,10 +9,10 @@ import type { Discipline, Lang, Person, Post } from './types'
 
 type Row<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row']
 
-/** Everything there is to know about a post, in one question. */
-export const WHOLE_POST = '*, post_files(place, original_url, files(*))' as const
+/** Everything there is to know about a post, in one question. It names no column, so a new one may come later than the site. */
+export const WHOLE_POST = '*, post_files(*, files(*))' as const
 export type PostRow = Row<'posts'> & {
-  post_files: { place: number; original_url: string; files: Row<'files'> | null }[]
+  post_files: { place: number; moment?: number | null; original_url: string; files: Row<'files'> | null }[]
 }
 export type ProfileRow = Row<'profiles'>
 export type DisciplineRow = Row<'disciplines'>
@@ -30,7 +30,7 @@ export const batchFrom = (batch: string): Person['batch'] =>
   batch === 'home' || batch === 'friend' ? batch : Number(batch)
 
 /** What is stored about a file, without the address of any picture. */
-export const mediaFrom = (file: Row<'files'>, originalUrl: string): MediaRef => ({
+export const mediaFrom = (file: Row<'files'>, originalUrl: string, moment?: number | null): MediaRef => ({
   provider: 'google-drive',
   fileId: file.id,
   originalUrl,
@@ -38,6 +38,7 @@ export const mediaFrom = (file: Row<'files'>, originalUrl: string): MediaRef => 
   ...(file.resource_key && { resourceKey: file.resource_key }),
   ...(file.width && file.height && { width: file.width, height: file.height }),
   ...(!file.pictured && file.state === 'ready' && { plain: true as const }),
+  ...(typeof moment === 'number' && { moment }),
 })
 
 export const filesOf = (row: PostRow) =>
@@ -45,7 +46,7 @@ export const filesOf = (row: PostRow) =>
 
 /** A published post as visitors see it. */
 export function postFrom(row: PostRow, author: string): Post | undefined {
-  const [first, ...rest] = filesOf(row).map((f) => mediaFrom(f.files, f.original_url))
+  const [first, ...rest] = filesOf(row).map((f) => mediaFrom(f.files, f.original_url, f.moment))
   if (row.status !== 'published' || !row.address || !row.disciplines.length || !first) return undefined
   return {
     id: row.address,
@@ -68,7 +69,7 @@ export interface House {
   disciplines: Discipline[]
   people: (Person & Required<Pick<Person, 'portrait'>>)[]
   posts: Post[]
-  /** By file: a picture from the video itself, where Google's is black. */
+  /** Pictures from the videos themselves: chosen by their authors, or where Google's is black. Named by `stillOf`. */
   stills: Record<string, string>
   /** By address, such as "ayu" or "ayu/pasar-pagi": what a chat shows when someone shares that page. */
   cards?: Record<string, string>
