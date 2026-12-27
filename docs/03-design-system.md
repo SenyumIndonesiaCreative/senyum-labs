@@ -72,8 +72,9 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 
 ## The parent brand
 
-- The footer says "Part of" with the real logo of Senyum Indonesia Creative: the camera and the full name (DPT, 2026-12-27). It is traced from the team's own file into `app/brand/sic.ts`. Never replace it with a logo made up from the letters of Senyum Labs.
-- It is one colour, and at least 44 px high, so its three lines of words stay readable.
+- The footer says "Part of" with the camera of Senyum Indonesia Creative and the "Senyum" with the smile (DPT, 2026-12-27). The camera is traced from the team's own file into `app/brand/sic.ts`. Never redraw it by eye.
+- Both are one drawing in one colour, so their proportions never change. It grows with the Senyum Labs logo above it: 34 px high on a phone and under a portfolio, 47 px on a laptop.
+- It is ready to be a link to the parent's main page. Put the address in `SIC_PAGE` in `app/brand/sic.ts`, and it becomes a link in every footer that can be pointed at, pressed and reached with the keyboard.
 
 ## Making things
 

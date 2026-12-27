@@ -2834,12 +2834,29 @@ html.held {
 .foot .sic {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: clamp(12px, 1.2vw, 20px);
 }
-/* Three lines of words, so it can't be as low as one. */
+/* It grows with the Senyum Labs logo above it. */
 .parent {
-  height: 54px;
+  height: clamp(34px, 29px + 1.25vw, 54px);
   width: auto;
+}
+.to-parent {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 14px;
+  transition:
+    scale 0.6s var(--ease),
+    var(--ring);
+}
+.to-parent:active {
+  scale: 0.96;
+}
+@media (hover: hover) {
+  .to-parent:hover:not(:active) {
+    scale: 1.04;
+  }
 }
 .foot button {
   min-height: 44px;
@@ -2865,7 +2882,11 @@ html.held {
   display: none;
 }
 .foot.slim .parent {
-  height: 44px;
+  height: 34px;
+}
+.foot.slim .sic {
+  gap: 12px;
+  font-size: 13px;
 }
 
 @media (max-width: 820px) {
@@ -3095,6 +3116,12 @@ html.held {
   }
   .foot.slim {
     padding: 14px 18px 22px;
+  }
+  .foot .end {
+    column-gap: 12px;
+  }
+  .foot .sic {
+    font-size: 13px;
   }
   .card {
     aspect-ratio: 1/1.1;

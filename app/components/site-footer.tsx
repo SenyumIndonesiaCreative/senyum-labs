@@ -1,4 +1,5 @@
 import { LogoInLetters, ParentLogo } from '~/brand/logo'
+import { SIC_PAGE } from '~/brand/sic'
 import { isOpen } from '~/data/source'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
@@ -28,7 +29,14 @@ export function SiteFooter({ slim }: { slim: boolean }) {
       )}
       <div className="end">
         <span className="sic up" ref={arrive}>
-          {t.footer.partOf} <ParentLogo />
+          {t.footer.partOf}{' '}
+          {SIC_PAGE ? (
+            <a className="to-parent" href={SIC_PAGE}>
+              <ParentLogo />
+            </a>
+          ) : (
+            <ParentLogo />
+          )}
         </span>
         {!isOpen && (
           <p className="up" ref={arrive}>
