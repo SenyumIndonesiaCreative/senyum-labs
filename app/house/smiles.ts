@@ -165,6 +165,16 @@ export class Counter {
     }
   }
 
+  /**
+   * For two taps on a picture, which only ever give. Says whether a smile may show:
+   * also when there was one already, but never on someone's own post.
+   */
+  give(): boolean {
+    if (this.now.own || this.now.gone) return false
+    if (!this.now.given) void this.tap()
+    return true
+  }
+
   settle() {
     if (this.now.trouble) this.show({ ...this.now, trouble: undefined })
   }
@@ -177,6 +187,9 @@ function counterFor(post: Post) {
   if (!it) counters.set(key, (it = new Counter(post.smiles === undefined ? askHouse(post) : askSample(post.smiles))))
   return it
 }
+
+/** Gives a Smile without the button, and never takes one back. */
+export const giveSmile = (post: Post) => counterFor(post).give()
 
 /** The Smiles of the post that is open. They are looked at again while someone is watching. */
 export function useSmiles(post: Post) {

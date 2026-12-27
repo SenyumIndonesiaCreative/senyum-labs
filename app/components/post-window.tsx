@@ -24,6 +24,7 @@ import { Sign } from './icons'
 import { MediaImage } from './media-image'
 import { ShareButton } from './share-button'
 import { Smiles } from './smiles'
+import { TapSmiles } from './tap-smiles'
 
 const onWall = (id: string) => document.querySelector<HTMLElement>(`.tile[data-post="${CSS.escape(id)}"]`)
 
@@ -680,6 +681,8 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
   )
 
   const strip = framesOf(pictured.post.media)
+  // On the way to another post, a tap could mean either of the two.
+  const settled = told.id === post.id && pictured.post.id === post.id
   return (
     <dialog
       className="post"
@@ -736,6 +739,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
               ))}
             </div>
           )}
+          {!preview && <TapSmiles post={post} pic={frame} ready={settled && !closing} />}
         </div>
         <div className="tale">
           <div className="words" aria-live="polite" ref={words}>

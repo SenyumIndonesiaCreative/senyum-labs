@@ -2747,11 +2747,13 @@ html.held {
   fill-opacity: 0;
   transition: fill-opacity 0.5s;
 }
-.give .eye {
+.give .eye,
+.grin .eye {
   transform-box: fill-box;
   transform-origin: 50% 50%;
 }
-.give .echo {
+.give .echo,
+.grin .echo {
   fill: none;
   stroke-width: 5;
   transform-box: view-box;
@@ -2769,6 +2771,32 @@ html.held {
 .give[aria-pressed="true"] .mouth,
 .give[aria-pressed="true"] .eye {
   fill-opacity: 1;
+}
+
+/* The smile that springs up where a picture is tapped twice. */
+.grins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.grin {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+}
+.grin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--sun);
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.grin .echo {
+  stroke: var(--sun);
 }
 
 .foot {

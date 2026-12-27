@@ -13,7 +13,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 - Nobody approves a post before it goes up. Authors choose the order of their own work, and a new post starts at the front.
 - A checkmark is a sign that someone is ready for the creative industry in one discipline. Seniors in that discipline curate them, after looking at the work. The site says so in those words, but never names who gave one. It never follows from a job title or time served, and never changes anyone's place. People ask for it themselves, or a reviewer or admin gives it without being asked. Either way there is at least one published post in that discipline. "Not yet" always comes with a reason, which only that person, reviewers and admins can read, and people can ask again whenever they like.
 - A Smile thanks one post. It is never totalled per person.
-- Anyone can give one, without an account, and take it back. The number shows only inside an opened post, and not at all before the first Smile. Authors see it beside each of their posts in My work, and can't Smile at their own. Nobody sees who smiled.
+- Anyone can give one, without an account, and take it back. Two taps on an open picture give one too. The number shows only inside an opened post, and not at all before the first Smile. Authors see it beside each of their posts in My work, and can't Smile at their own. Nobody sees who smiled.
 - The interface is in English first, with Indonesian one tap away. What people write stays in their own language.
 
 ## Voice
