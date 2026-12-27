@@ -82,6 +82,30 @@ describe('the Smiles of one post', () => {
     expect(it.now.gone).toBe(true)
   })
 
+  it('are only ever given by two taps on the picture, never taken back', async () => {
+    const { asked, it } = slowHouse()
+    void it.look()
+    await asked[0]!.answer({ times: 3 })
+    expect(it.give()).toBe(true)
+    expect(it.now).toMatchObject({ times: 4, given: true })
+    await asked[1]!.answer({ times: 4, given: true })
+    expect(it.give()).toBe(true)
+    expect(it.now).toMatchObject({ times: 4, given: true })
+    expect(asked).toHaveLength(2)
+  })
+
+  it('show nothing for two taps on one’s own post, or on one that is gone', async () => {
+    const { asked, it } = slowHouse()
+    void it.look()
+    await asked[0]!.answer({ times: 2, own: true })
+    expect(it.give()).toBe(false)
+    expect(it.now).toMatchObject({ times: 2, given: false })
+    void it.look()
+    await asked[1]!.refuse('post_gone')
+    expect(it.give()).toBe(false)
+    expect(asked).toHaveLength(2)
+  })
+
   it('tell whoever follows them', async () => {
     const { asked, it } = slowHouse()
     const hear = vi.fn()
