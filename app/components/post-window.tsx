@@ -699,7 +699,7 @@ export function PostWindow({ person, post, posts, closing, onTurn, onClose, onGo
       <div className="veil" onClick={onClose} />
       <div className="leaf">
         <div
-          className={['big-pic', files > 1 && 'many', plays && 'plays', plays && ready && 'ready', plays && wide && 'wide'].filter(Boolean).join(' ')}
+          className={['big-pic', files > 1 && 'several', plays && 'plays', plays && ready && 'ready', plays && wide && 'wide'].filter(Boolean).join(' ')}
           ref={frame}
           style={{ '--shape': ratioOf(plays ? current : cover) } as CSSProperties}
         >
