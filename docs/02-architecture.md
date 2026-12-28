@@ -62,6 +62,10 @@ DPT's first feedback from real devices was that the people section felt heavy. I
 
 To try it on a computer (this needs Docker), run `npx supabase start` and put its two public values in `.env.development.local` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`.
 
+## Names
+
+- A name gets tidy capitals however it was typed: "fauzy" and "SALMAN" become "Fauzy" and "Salman". Mixed letters ("McDonald") and initials ("DPT") stay. The database does it (`private.tidy_name`), also for the name from Google, and `/join` shows the same while someone writes (`app/lib/names.ts`). The examples in `supabase/tests/names.test.sql` test both, so change the two together.
+
 ## Posts
 
 - `posts` holds what someone wrote, `files` what Google said about each Drive file, and `post_files` which files a post shows, in which order. For a video, `post_files.moment` is the cover its author chose, in milliseconds. Nobody writes into them directly. The site calls functions such as `save_post` and `publish_post`.

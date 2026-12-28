@@ -30,6 +30,7 @@ import { en } from '~/i18n/en'
 import { arrive } from '~/lib/arrive'
 import { innerMeta } from '~/lib/meta'
 import { soft } from '~/lib/motion'
+import { tidyName } from '~/lib/names'
 
 export const meta = () => innerMeta(en.join.title, en.join.description)
 
@@ -54,6 +55,10 @@ function Fields({ me, page }: { me: Member; page: PageDraft }) {
         max={60}
         autoComplete="name"
         onChange={(name) => write(own || fixed ? { name } : { name, username: toAddress(name).replace(/-$/, '') })}
+        onLeave={() => {
+          const name = tidyName(words.name ?? '')
+          if (name !== (words.name ?? '')) write({ name })
+        }}
       />
       {fixed ? (
         <p className="help up" ref={arrive}>
@@ -268,7 +273,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
   const desk = params.get('post')
   const seen = me.status === 'approved' && isOpen
   const works = my.works ?? []
-  const person = portrait && asPerson({ ...wished, name: words.name?.trim() || me.name }, portrait)
+  const person = portrait && asPerson({ ...wished, name: tidyName(words.name ?? '') || me.name }, portrait)
   const hung = works.filter((w) => w.published && !w.hidden)
   const shown = (list: typeof works) => list.flatMap((w) => asPost(w, me.username ?? '') ?? [])
 
@@ -378,7 +383,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
       <div className={over ? 'own over' : 'own'} {...drop}>
         <Frame
           portrait={portrait}
-          name={words.name?.trim() ?? ''}
+          name={tidyName(words.name ?? '')}
           disciplines={words.disciplines}
           checkmarks={me.checkmarks}
           published={hung}

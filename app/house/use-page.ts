@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { tidyName } from '~/lib/names'
 import { save, problemOf, type Member, type Problem, type Words } from '.'
 
 const only = ({ username, name, intro, introLang, disciplines }: Member): Words => ({
@@ -48,7 +49,7 @@ export function usePage(me: Member, setMe: (me: Member) => void) {
     const next: Partial<Words> = {}
     const tidy: Words = {
       ...words,
-      name: words.name?.trim() || null,
+      name: tidyName(words.name ?? '') || null,
       intro: words.intro?.trim() || null,
       username: words.username || null,
     }
