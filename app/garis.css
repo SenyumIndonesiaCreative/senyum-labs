@@ -2062,11 +2062,11 @@ html.held {
   inherits: false;
   initial-value: 0px;
 }
-.many .strip {
+.several .strip {
   mask-image: linear-gradient(90deg, transparent, #000 var(--blur-edge), #000 calc(100% - var(--blur-edge)), transparent);
   transition: --blur-edge 0.4s;
 }
-.pull .many .strip {
+.pull .several .strip {
   --blur-edge: 44px;
 }
 .reel {
@@ -2090,7 +2090,7 @@ html.held {
   height: 100%;
 }
 @media (hover: hover) {
-  .big-pic.many {
+  .big-pic.several {
     cursor: grab;
   }
   .big-pic.held,
