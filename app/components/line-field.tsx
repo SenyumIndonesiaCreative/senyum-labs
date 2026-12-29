@@ -7,6 +7,8 @@ interface Props {
   label: string
   value: string
   onChange: (value: string) => void
+  /** When someone is done writing here. */
+  onLeave?: () => void
   /** Stays under the field. */
   hint?: string
   /** Takes the place of the hint when something has to change. */
@@ -28,6 +30,7 @@ export function LineField({
   label,
   value,
   onChange,
+  onLeave,
   hint,
   problem,
   long,
@@ -73,6 +76,7 @@ export function LineField({
     maxLength: max,
     spellCheck: !plain,
     autoCapitalize: plain ? 'none' : undefined,
+    onBlur: onLeave,
     'aria-describedby': `${id}h`,
     'aria-invalid': problem ? true : undefined,
   }
