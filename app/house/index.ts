@@ -6,7 +6,7 @@
 import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js'
 import { batchFrom } from '~/data/rows'
 import type { Lang, PageOwner, Person } from '~/data/types'
-import type { Portrait } from '~/lib/media'
+import { drive, type MediaRef, type Portrait } from '~/lib/media'
 import type { Finished } from '~/portrait'
 import { PROJECT, PUBLIC_KEY, SESSION } from './address'
 import type { Database } from './database'
@@ -39,6 +39,14 @@ export interface Member {
   requests: CheckmarkRequest[]
   /** Where a reviewer may give checkmarks. Empty for admins, who look after everything. */
   looksAfter: string[]
+  /** What the house gave them to keep, the newest first. Visitors never hear about it. */
+  certificates: Certificate[]
+}
+/** A finished file in Google Drive. Only its owner, reviewers and admins get to know it. */
+export interface Certificate {
+  id: string
+  media: MediaRef
+  givenAt: string
 }
 export interface CheckmarkRequest {
   discipline: string
@@ -76,6 +84,9 @@ export type Problem =
   | 'name_missing'
   | 'name_taken'
   | 'last_one'
+  | 'certificate_unfit'
+  | 'certificate_closed'
+  | 'certificate_used'
   | 'away'
   | 'unknown'
 
@@ -112,6 +123,9 @@ const named = new Set<string>([
   'name_missing',
   'name_taken',
   'last_one',
+  'certificate_unfit',
+  'certificate_closed',
+  'certificate_used',
 ] satisfies Problem[])
 
 export function check(error: PostgrestError | { message: string } | null) {
@@ -130,14 +144,15 @@ export const house = () =>
     auth: { storageKey: SESSION, detectSessionInUrl: false },
   }))
 
-const EVERYTHING = '*, members(*, looks_after(discipline)), checkmarks(discipline), checkmark_requests(*)'
+const EVERYTHING = '*, members(*, looks_after(discipline)), checkmarks(discipline), checkmark_requests(*), certificates(*)'
 type Tables = Database['public']['Tables']
 type Row = Tables['profiles']['Row'] & {
   members: (Tables['members']['Row'] & { looks_after: { discipline: string }[] }) | null
   checkmarks: { discipline: string }[]
   checkmark_requests: Tables['checkmark_requests']['Row'][]
+  certificates: Tables['certificates']['Row'][]
 }
-const read = ({ members: m, checkmarks, checkmark_requests: requests, ...p }: Row): Member => ({
+const read = ({ members: m, checkmarks, checkmark_requests: requests, certificates, ...p }: Row): Member => ({
   id: p.id,
   username: p.username,
   name: p.name,
@@ -157,6 +172,19 @@ const read = ({ members: m, checkmarks, checkmark_requests: requests, ...p }: Ro
     note: r.note,
   })),
   looksAfter: m?.looks_after.map((l) => l.discipline) ?? [],
+  certificates: certificates
+    .map((c) => ({
+      id: c.id,
+      media: {
+        provider: drive.id,
+        fileId: c.file,
+        originalUrl: c.original_url,
+        type: c.kind as MediaRef['type'],
+        ...(c.resource_key && { resourceKey: c.resource_key }),
+      },
+      givenAt: c.given_at,
+    }))
+    .sort((a, b) => b.givenAt.localeCompare(a.givenAt)),
 })
 
 export async function member(id: string): Promise<Member> {

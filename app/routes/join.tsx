@@ -7,6 +7,7 @@ import { Choices } from '~/components/choices'
 import { Frame } from '~/components/frame'
 import { HereLink } from '~/components/here-link'
 import { LineField } from '~/components/line-field'
+import { MyCertificates } from '~/components/certificates'
 import { MyCheckmarks } from '~/components/my-checkmarks'
 import { MyWork } from '~/components/my-work'
 import { Portfolio } from '~/components/portfolio'
@@ -478,6 +479,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
         <Leaving me={me} setMe={setMe} />
       </div>
     </section>
+    <MyCertificates me={me} />
     {!writing && <MyWork me={me} my={my} proud={done === 'published'} done={done && [t.work.done[done], isOpen && (done === 'withdrawn' || done === 'deleted') && t.work.done.leaves].filter(Boolean).join(' ')} />}
     {me.status === 'approved' && my.works && <MyCheckmarks me={me} setMe={setMe} works={my.works} />}
     </>
