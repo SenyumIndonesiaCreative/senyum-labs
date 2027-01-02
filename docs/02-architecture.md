@@ -92,6 +92,13 @@ To try it on a computer (this needs Docker), run `npx supabase start` and put it
 - The names of disciplines have no foreign key in these tables, because `backup/restore.sh` empties the list of disciplines before it puts a backup back.
 - `scripts/house.ts` reads them while the site is built, so a checkmark shows after 2 to 3 minutes, like everything else.
 
+## Certificates
+
+- A certificate is a finished PDF or picture in Google Drive. `certificates` holds its link and who it is for, and only that person, reviewers and admins can read the row. It never goes into `house.json`, and giving one doesn't build the site again.
+- The site calls `give_certificate` and `take_certificate`. The database asks Google about the file first, and refuses one that isn't shared, isn't a PDF or a picture, or already belongs to someone.
+- The file has to be shared with "Anyone with the link", so Google lets whoever knows that link open it. The site only hands the link to its owner, reviewers and admins. Never put such a link in this repository.
+- The Download button uses `fileUrl` from `app/lib/media`, so the file comes straight from Google without opening Drive.
+
 ## Tidy lists
 
 - The disciplines live in the table `disciplines`, with their order (`place`), short names, and whether they are `offered`. `scripts/house.ts` puts them in `house.json`, and `/join` and `/door` read them again (`readDisciplines`), so a new one can be chosen at once. `app/data/samples/disciplines.ts` is only for the sample people, and a test keeps it equal to what the migrations fill in.

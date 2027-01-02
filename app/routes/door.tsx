@@ -3,6 +3,7 @@ import { useWait } from '~/lib/waiting'
 import { Doing } from '~/components/doing'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import { TheirCertificates } from '~/components/certificates'
 import { Chips } from '~/components/chips'
 import { Frame } from '~/components/frame'
 import { HereLink } from '~/components/here-link'
@@ -304,6 +305,7 @@ function Someone({ who, me, all, onDone }: { who: Member; me: Member; all: reado
           )}
           {who.role === 'reviewer' && <LooksAfter who={who} me={me} onDone={onDone} />}
           <TheirCheckmarks who={who} me={me} works={works} onDone={onDone} />
+          {inside && <TheirCertificates who={who} me={me} onDone={onDone} />}
           <History who={who} all={all} />
           <Trouble problem={problem} />
         </div>

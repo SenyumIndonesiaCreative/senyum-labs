@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "checkmark_requests": {
+            "certificates": {
+                  Row: {
+                    "file": string,"given_at": string,"id": string,"kind": string,"original_url": string,"person": string,"resource_key": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "file": string,"given_at"?: string,"id"?: string,"kind": string,"original_url": string,"person": string,"resource_key"?: string | null
+                  }
+                  Update: {
+                    "file"?: string,"given_at"?: string,"id"?: string,"kind"?: string,"original_url"?: string,"person"?: string,"resource_key"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "certificates_person_fkey"
+      columns: ["person"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"checkmark_requests": {
                   Row: {
                     "asked_at": string,"decided_at": string | null,"discipline": string,"note": string | null,"person": string,"state": string
                   }
@@ -297,6 +317,9 @@ isOneToOne: false
 "delete_post":
 { Args: { "which": string }; Returns: undefined
                            },
+"give_certificate":
+{ Args: { "in_file": string,"in_key"?: string,"in_url": string,"whose": string }; Returns: undefined
+                           },
 "give_checkmark":
 { Args: { "in_discipline": string,"whose": string,"words": string }; Returns: undefined
                            },
@@ -368,6 +391,9 @@ isOneToOne: false
                            },
 "suggest_names":
 { Args: { "in_kind": string,"in_names": (string)[],"yes": boolean }; Returns: undefined
+                           },
+"take_certificate":
+{ Args: { "which": string }; Returns: undefined
                            },
 "take_checkmark":
 { Args: { "in_discipline": string,"whose": string,"words": string }; Returns: undefined
