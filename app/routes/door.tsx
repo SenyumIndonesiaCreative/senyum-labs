@@ -30,7 +30,7 @@ import { arrive } from '~/lib/arrive'
 import { isNamed } from '~/lib/directory'
 import { innerMeta } from '~/lib/meta'
 import { soft } from '~/lib/motion'
-import { shuffle, visitSeed } from '~/lib/order'
+import { doorOrder, shuffle, visitSeed } from '~/lib/order'
 
 export const meta = () => innerMeta(en.door.title, en.door.description)
 
@@ -412,7 +412,8 @@ function House({ me }: { me: Member }) {
   useWait(!all && !problem)
 
   const load = useCallback(async () => {
-    // Stirred like everywhere else, also here: nobody is first because of when they came.
+    // Stirred like everywhere else: nobody who waits is first because of when they came.
+    // Only the list of everyone has an order of its own.
     const [people] = await Promise.all([everyone(), readDisciplines().catch(() => {})])
     const next = shuffle(people, visitSeed())
     await soft(() => setAll(next))
@@ -424,7 +425,7 @@ function House({ me }: { me: Member }) {
     return () => document.removeEventListener('visibilitychange', again)
   }, [load])
 
-  const found = all?.filter((who) => isNamed(who.name ?? '', query)) ?? []
+  const found = doorOrder(all ?? []).filter((who) => isNamed(who.name ?? '', query))
   const seen = all?.find((p) => p.id === params.get('look'))
   if (seen) return <Preview who={seen} />
   if (params.has('tidy')) return <Tidy all={all ?? []} />

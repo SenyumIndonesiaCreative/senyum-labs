@@ -21,6 +21,23 @@ export function shuffle<T>(items: readonly T[], seed: number): T[] {
   return out
 }
 
+const byName = new Intl.Collator('id', { sensitivity: 'base', numeric: true })
+const settled = (status: string) => status === 'approved' || status === 'offline'
+
+/**
+ * Only for the list on /door, which visitors never see (DPT, 2027-01-02): whoever
+ * has no approved page yet is on top, and both parts run from A to Z. Someone
+ * without a name yet closes their part.
+ */
+export function doorOrder<T extends { name: string | null; status: string }>(people: readonly T[]): T[] {
+  return [...people].sort(
+    (a, b) =>
+      Number(settled(a.status)) - Number(settled(b.status)) ||
+      Number(!a.name) - Number(!b.name) ||
+      byName.compare(a.name ?? '', b.name ?? ''),
+  )
+}
+
 const KEY = 'senyum-labs:visit'
 let memorySeed: number | undefined
 
