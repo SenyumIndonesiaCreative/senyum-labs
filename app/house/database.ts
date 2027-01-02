@@ -129,14 +129,14 @@ isOneToOne: false
                   ]
                 },"members": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"id": string,"lang": string,"note": string | null,"role": string,"sent_at": string | null
+                    "created_at": string,"decided_at": string | null,"id": string,"lang": string,"note": string | null,"refused_name": string | null,"role": string,"sent_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"id": string,"lang"?: string,"note"?: string | null,"role"?: string,"sent_at"?: string | null
+                    "created_at"?: string,"decided_at"?: string | null,"id": string,"lang"?: string,"note"?: string | null,"refused_name"?: string | null,"role"?: string,"sent_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang"?: string,"note"?: string | null,"role"?: string,"sent_at"?: string | null
+                    "created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang"?: string,"note"?: string | null,"refused_name"?: string | null,"role"?: string,"sent_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -350,6 +350,9 @@ isOneToOne: false
                            },
 "publish_post":
 { Args: { "which": string }; Returns: string
+                           },
+"refuse_name":
+{ Args: { "person": string,"seen": string }; Returns: undefined
                            },
 "rename_discipline":
 { Args: { "in_en": string,"in_id": string,"in_short_en": string,"in_short_id": string,"which": string }; Returns: undefined

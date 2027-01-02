@@ -270,7 +270,7 @@ export function History({ who, all }: { who: Member; all: readonly Member[] }) {
     return undefined
   }
   const quoted = (it: Happened) =>
-    it.discipline || it.what === 'returned' || it.what === 'post hidden' ? it.detail : undefined
+    it.discipline || it.what === 'returned' || it.what === 'name refused' || it.what === 'post hidden' ? it.detail : undefined
   return (
     <div className="past">
       <button type="button" className="word" aria-expanded={open} onClick={() => setOpen(!open)}>

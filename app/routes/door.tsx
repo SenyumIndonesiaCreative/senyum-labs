@@ -167,10 +167,11 @@ function Guest({ who, me, onDone }: { who: Member; me: Member; onDone: () => Pro
   const m = t.door
   const portrait = usePortrait(who)
   const [batch, setBatch] = useState<Batch>(who.batch)
-  const [back, setBack] = useState(false)
+  const [answer, setAnswer] = useState<'back' | 'name'>()
   const [words, setWords] = useState('')
   const { busy, problem, run } = useAsk(onDone)
   const mayNot = who.id === me.id && me.role !== 'admin'
+  const turn = (to: 'back' | 'name') => setAnswer(answer === to ? undefined : to)
   return (
     <article className="guest" data-person={who.id}>
       <Frame portrait={portrait} name={who.name ?? ''} disciplines={who.disciplines} batch={batch} />
@@ -199,11 +200,27 @@ function Guest({ who, me, onDone }: { who: Member; me: Member; onDone: () => Pro
               >
                 {m.welcome}
               </Doing>
-              <button type="button" className="pill line" aria-expanded={back} onClick={() => setBack(!back)}>
+              <button type="button" className="pill line" aria-expanded={answer === 'back'} onClick={() => turn('back')}>
                 {m.giveBack}
               </button>
+              <button type="button" className="pill line" aria-expanded={answer === 'name'} onClick={() => turn('name')}>
+                {m.badName}
+              </button>
             </div>
-            <div className={back ? 'fold open' : 'fold'} inert={!back}>
+            <div className={answer === 'name' ? 'fold open' : 'fold'} inert={answer !== 'name'}>
+              <div>
+                <p className="help bad-name">{m.badNameBody(who.name ?? '')}</p>
+                <Doing
+                  busy={busy}
+                  type="button"
+                  className="pill"
+                  onClick={() => void run(() => ask('refuse_name', { person: who.id, seen: who.name ?? '' }))}
+                >
+                  {m.askName}
+                </Doing>
+              </div>
+            </div>
+            <div className={answer === 'back' ? 'fold open' : 'fold'} inert={answer !== 'back'}>
               <div>
                 <LineField label={m.words} hint={m.wordsHint} value={words} max={500} long onChange={setWords} />
                 <Doing

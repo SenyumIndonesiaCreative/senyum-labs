@@ -65,6 +65,7 @@ To try it on a computer (this needs Docker), run `npx supabase start` and put it
 ## Names
 
 - A name gets tidy capitals however it was typed: "fauzy" and "SALMAN" become "Fauzy" and "Salman". Mixed letters ("McDonald") and initials ("DPT") stay. The database does it (`private.tidy_name`), also for the name from Google, and `/join` shows the same while someone writes (`app/lib/names.ts`). The examples in `supabase/tests/names.test.sql` test both, so change the two together.
+- When a reviewer finds that a name isn't a proper one, `/door` calls `refuse_name`. The page goes back to its owner, and `members.refused_name` keeps that name until the page is approved. `send_page` refuses the same name, also with other capitals, spaces or signs (`private.same_name`, and `sameName` in `app/lib/names.ts`). Only waiting pages can be turned down this way.
 
 ## Posts
 

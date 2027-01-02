@@ -611,6 +611,10 @@ html:not(.live) .frame[data-empty] {
   gap: 10px 12px;
   margin-top: 14px;
 }
+.bad-name {
+  max-width: 52ch;
+  padding-top: 18px;
+}
 .pill:disabled {
   opacity: 0.35;
   pointer-events: none;

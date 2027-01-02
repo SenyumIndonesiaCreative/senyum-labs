@@ -139,6 +139,7 @@ export const en = {
     helloBody: 'Take your time. Everything you write here is saved as you go.',
     name: 'Your name',
     nameHint: 'The way you want people to say it.',
+    nameRefused: 'Please write your proper name here.',
     address: 'Your page address',
     addressHint: (address: string) => `Your page will live at ${address}. It can’t change after it’s approved.`,
     addressFixed: (address: string) => `Your page lives at ${address}.`,
@@ -191,7 +192,12 @@ export const en = {
         failed: 'Something went wrong while drawing. Please try again.',
       },
     },
-    returned: { title: 'Almost there', note: 'A note from the house' },
+    returned: {
+      title: 'Almost there',
+      note: 'A note from the house',
+      name: (name: string) =>
+        `We’d love to know who you are, and “${name}” doesn’t look like a proper name. Write the name people really call you, then send your page in again.`,
+    },
     waiting: {
       title: 'You’re at the door',
       body: 'Someone from the house will come and look at your page soon. You can still change it while you wait.',
@@ -244,6 +250,7 @@ export const en = {
       not_yours: 'Someone else looks after this discipline.',
       not_offered: 'One of these disciplines isn’t offered any more. Please choose another one.',
       name_missing: 'Write a name first.',
+      name_refused: 'Please write your proper name first, then send your page in again.',
       name_taken: 'There is already a discipline with that name.',
       last_one: 'This is the last one, and people need something to choose.',
       certificate_unfit: 'A certificate has to be a PDF or a picture.',
@@ -475,6 +482,7 @@ export const en = {
       sent: 'Sent their page in',
       approved: 'Welcomed in',
       returned: 'Page sent back',
+      'name refused': 'Asked for a proper name',
       batch: 'Shown as',
       offline: 'Page taken offline',
       online: 'Page put back',
@@ -510,6 +518,10 @@ export const en = {
     batchNumber: 'Batch number',
     welcome: 'Welcome in',
     giveBack: 'Send back',
+    badName: 'Not a proper name',
+    badNameBody: (name: string) =>
+      `They’ll be asked for their proper name, and can’t send the page in again as “${name}”.`,
+    askName: 'Ask for their name',
     words: 'What should change?',
     wordsHint: 'They’ll read this on their own page, so write it the way you’d say it.',
     sendWords: 'Send this back',

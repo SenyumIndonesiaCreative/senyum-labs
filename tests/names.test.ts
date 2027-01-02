@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { tidyName } from '~/lib/names'
+import { sameName, tidyName } from '~/lib/names'
 
 const rows = readFileSync('supabase/tests/names.test.sql', 'utf8').match(/insert into names values([^;]+);/)![1]!
 const names = [...rows.matchAll(/\('((?:[^']|'')*)', '((?:[^']|'')*)'\)/g)].map(
@@ -14,4 +14,9 @@ describe('a name', () => {
     expect(tidyName(tidy)).toBe(tidy)
   })
   it('can be empty', () => expect(tidyName('  ')).toBe(''))
+  it('is the same one in another spelling', () => {
+    expect(sameName('K.I  r_a!', 'Kira')).toBe(true)
+    expect(sameName('Kira Gavrila', 'Kira')).toBe(false)
+    expect(sameName('***', '!!')).toBe(true)
+  })
 })
