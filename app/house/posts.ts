@@ -36,6 +36,8 @@ export type WorkWords = Pick<
   'disciplines' | 'caption' | 'lang' | 'client' | 'gear' | 'software' | 'files'
 >
 export const MOST_FILES = 10
+/** With this many posts that visitors can see, someone's certificate opens. The database counts the same. */
+export const OPENS_AT = 7
 
 const fileFrom = (
   row: NonNullable<PostRow['post_files'][number]['files']>,

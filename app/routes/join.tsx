@@ -479,7 +479,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
         <Leaving me={me} setMe={setMe} />
       </div>
     </section>
-    <MyCertificates me={me} />
+    {me.status === 'approved' && my.works && <MyCertificates me={me} setMe={setMe} works={my.works} />}
     {!writing && <MyWork me={me} my={my} proud={done === 'published'} done={done && [t.work.done[done], isOpen && (done === 'withdrawn' || done === 'deleted') && t.work.done.leaves].filter(Boolean).join(' ')} />}
     {me.status === 'approved' && my.works && <MyCheckmarks me={me} setMe={setMe} works={my.works} />}
     </>
