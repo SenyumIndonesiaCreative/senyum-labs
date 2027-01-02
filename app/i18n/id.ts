@@ -136,6 +136,7 @@ export const id: Messages = {
     helloBody: 'Santai saja. Semua yang kamu tulis di sini langsung tersimpan.',
     name: 'Namamu',
     nameHint: 'Seperti kamu ingin dipanggil.',
+    nameRefused: 'Tulis nama aslimu di sini, ya.',
     address: 'Alamat halamanmu',
     addressHint: (address) => `Halamanmu akan ada di ${address}. Setelah disetujui, alamatnya tidak bisa diganti.`,
     addressFixed: (address) => `Halamanmu ada di ${address}.`,
@@ -188,7 +189,12 @@ export const id: Messages = {
         failed: 'Ada yang salah saat menggambar. Coba lagi, ya.',
       },
     },
-    returned: { title: 'Sedikit lagi', note: 'Pesan dari rumah' },
+    returned: {
+      title: 'Sedikit lagi',
+      note: 'Pesan dari rumah',
+      name: (name) =>
+        `Kami ingin kenal kamu, tapi “${name}” sepertinya bukan nama asli. Tulis nama yang biasa dipakai orang untuk memanggilmu, lalu kirim lagi halamanmu.`,
+    },
     waiting: {
       title: 'Kamu sudah di depan pintu',
       body: 'Sebentar lagi ada orang rumah yang melihat halamanmu. Sambil menunggu, kamu masih bisa mengubahnya.',
@@ -241,6 +247,7 @@ export const id: Messages = {
       not_yours: 'Bidang ini dijaga orang lain.',
       not_offered: 'Salah satu bidang ini sudah tidak ditawarkan. Pilih yang lain, ya.',
       name_missing: 'Tulis namanya dulu.',
+      name_refused: 'Tulis nama aslimu dulu, lalu kirim lagi halamanmu.',
       name_taken: 'Sudah ada bidang dengan nama itu.',
       last_one: 'Ini yang terakhir, dan orang tetap butuh pilihan.',
       certificate_unfit: 'Sertifikat harus berupa PDF atau gambar.',
@@ -472,6 +479,7 @@ export const id: Messages = {
       sent: 'Mengirim halamannya',
       approved: 'Dipersilakan masuk',
       returned: 'Halaman dikembalikan',
+      'name refused': 'Diminta menulis nama asli',
       batch: 'Ditampilkan sebagai',
       offline: 'Halaman diturunkan',
       online: 'Halaman ditampilkan lagi',
@@ -507,6 +515,10 @@ export const id: Messages = {
     batchNumber: 'Nomor batch',
     welcome: 'Persilakan masuk',
     giveBack: 'Kembalikan',
+    badName: 'Bukan nama asli',
+    badNameBody: (name) =>
+      `Ia akan diminta menulis nama aslinya, dan tidak bisa mengirim lagi halamannya sebagai “${name}”.`,
+    askName: 'Minta nama aslinya',
     words: 'Apa yang perlu diubah?',
     wordsHint: 'Pesan ini akan dibaca di halamannya, jadi tulis seperti kamu mengatakannya langsung.',
     sendWords: 'Kirim pesan ini',

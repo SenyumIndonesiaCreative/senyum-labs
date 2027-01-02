@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(78);
+select plan(94);
 
 -- ---------- A small house ----------
 
@@ -121,9 +121,34 @@ select throws_ok($$select approve_page(tests.who('kira'), '7')$$, 'P0001', 'not_
 select tests.become('kira');
 select is((select note from members), 'A clearer photo, please.', 'the person reads what to change');
 select send_page();
+
+-- ---------- Names that aren't proper ones ----------
+
+select throws_ok($$select refuse_name(tests.who('kira'), 'Kira')$$, '42501', 'not_allowed', 'nobody turns down a name without being a reviewer');
+select throws_ok($$update members set refused_name = null$$, '42501', null, 'or changes what was turned down');
+select tests.become();
+select throws_ok($$select refuse_name(tests.who('kira'), 'Kira')$$, '42501', null, 'visitors can''t either');
 select tests.become('reviewer');
+select throws_ok($$select refuse_name(tests.who('kira'), 'Another')$$, 'P0001', 'not_now', 'a name that changed in the meantime isn''t turned down');
+select is(tests.status('kira'), 'waiting', 'and the page still waits');
+select lives_ok($$select refuse_name(tests.who('kira'), 'Kira')$$, 'a reviewer can turn down a name');
+select is(tests.status('kira'), 'returned', 'and the page goes back');
+select tests.become('kira');
+select is((select refused_name from members), 'Kira', 'the person knows which name it was');
+select is((select note from members), null, 'and an older note is gone');
+select throws_ok('select send_page()', 'P0001', 'name_refused', 'the same name can''t be sent in again');
+update profiles set name = 'K.I  r_a!' where id = tests.who('kira');
+select throws_ok('select send_page()', 'P0001', 'name_refused', 'nor in another spelling');
+update profiles set name = 'Kira Gavrila' where id = tests.who('kira');
+select lives_ok('select send_page()', 'a proper name can');
+select tests.become('huda');
+select is_empty($$select refused_name from members where id = tests.who('kira')$$, 'nobody else hears about it');
+select tests.become('reviewer');
+select is((select detail from events where person = tests.who('kira') and what = 'name refused'), 'Kira', 'it is in the history');
 select throws_ok($$select approve_page(tests.who('kira'), 'PKL')$$, '23514', null, 'a batch is a number, home or friend, never a position');
 select lives_ok($$select approve_page(tests.who('kira'), '7')$$, 'a reviewer can approve someone');
+select is((select refused_name from members where id = tests.who('kira')), null, 'the old name is forgotten then');
+select throws_ok($$select refuse_name(tests.who('kira'), 'Kira Gavrila')$$, 'P0001', 'not_now', 'and the door is closed for this');
 select throws_ok($$select set_role(tests.who('reviewer'), 'admin')$$, '42501', 'not_yourself', 'a reviewer can''t change their own role');
 select throws_ok($$select set_role(tests.who('kira'), 'admin')$$, '42501', 'admins_only', 'a reviewer can''t make an admin');
 select throws_ok($$select set_role(tests.who('admin'), 'contributor')$$, '42501', 'admins_only', 'a reviewer can''t remove an admin');

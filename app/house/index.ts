@@ -34,6 +34,8 @@ export interface Member {
   lang: Lang
   /** What to change, from whoever sent the page back. */
   note: string | null
+  /** The name that was turned down at the door, until the page is approved. */
+  refusedName: string | null
   /** The disciplines with a checkmark, which visitors see. */
   checkmarks: string[]
   /** The latest question for each discipline, and its answer. Only for them and for the house. */
@@ -84,6 +86,7 @@ export type Problem =
   | 'not_offered'
   | 'name_missing'
   | 'name_taken'
+  | 'name_refused'
   | 'last_one'
   | 'certificate_unfit'
   | 'certificate_closed'
@@ -123,6 +126,7 @@ const named = new Set<string>([
   'not_offered',
   'name_missing',
   'name_taken',
+  'name_refused',
   'last_one',
   'certificate_unfit',
   'certificate_closed',
@@ -171,6 +175,7 @@ const read = ({ members: m, checkmarks, checkmark_requests: requests, certificat
   role: (m?.role ?? 'contributor') as Role,
   lang: (m?.lang ?? 'en') as Lang,
   note: m?.note ?? null,
+  refusedName: m?.refused_name ?? null,
   checkmarks: checkmarks.map((c) => c.discipline),
   requests: requests.map((r) => ({
     discipline: r.discipline,

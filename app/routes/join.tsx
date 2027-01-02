@@ -31,11 +31,14 @@ import { en } from '~/i18n/en'
 import { arrive } from '~/lib/arrive'
 import { innerMeta } from '~/lib/meta'
 import { soft } from '~/lib/motion'
-import { tidyName } from '~/lib/names'
+import { sameName, tidyName } from '~/lib/names'
 
 export const meta = () => innerMeta(en.join.title, en.join.description)
 
 const firstName = (name: string | null) => name?.trim().split(' ')[0] ?? ''
+
+/** A name that was turned down at the door can't be sent in again. */
+const isRefused = (me: Member, name: string | null) => me.refusedName !== null && sameName(name ?? '', me.refusedName)
 
 /** What someone writes about themselves. */
 function Fields({ me, page }: { me: Member; page: PageDraft }) {
@@ -43,8 +46,12 @@ function Fields({ me, page }: { me: Member; page: PageDraft }) {
   const m = t.join
   const { words, write, problem } = page
   const fixed = me.status === 'approved' || me.status === 'offline'
+  const writing = me.status === 'draft' || me.status === 'returned'
   // Until someone chooses an address themselves, it follows their name.
-  const [own, setOwn] = useState(!!me.username)
+  // After a name was turned down, an address made of it goes along with the new one.
+  const [own, setOwn] = useState(
+    () => !!me.username && !(me.refusedName && me.username === toAddress(me.refusedName).replace(/-$/, '')),
+  )
   const address = words.username ?? ''
   const full = `${location.host}${import.meta.env.BASE_URL}people/${address || '…'}`
   return (
@@ -52,6 +59,7 @@ function Fields({ me, page }: { me: Member; page: PageDraft }) {
       <LineField
         label={m.name}
         hint={m.nameHint}
+        problem={writing && isRefused(me, words.name) ? m.nameRefused : undefined}
         value={words.name ?? ''}
         max={60}
         autoComplete="name"
@@ -220,6 +228,7 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
   }
   const missing = (['name', 'username', 'intro', 'disciplines', 'portrait'] as const).filter((key) => {
     const value = wished[key]
+    if (key === 'name' && writing && isRefused(me, wished.name)) return true
     return typeof value === 'string' ? !value.trim() : !value?.length
   })
   const list = new Intl.ListFormat(lang, { type: 'conjunction' })
@@ -378,6 +387,12 @@ function Room({ me, setMe }: { me: Member; setMe: (me: Member) => void }) {
           <blockquote className="note up" ref={arrive}>
             <b>{m.returned.note}</b>
             <p>{me.note}</p>
+          </blockquote>
+        )}
+        {me.status === 'returned' && !me.note && me.refusedName && (
+          <blockquote className="note up" ref={arrive}>
+            <b>{m.returned.note}</b>
+            <p>{m.returned.name(me.refusedName)}</p>
           </blockquote>
         )}
       </header>

@@ -34,3 +34,7 @@ export function tidyName(name: string) {
     })
     .join(' ')
 }
+
+const bare = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+/** Whether two names only differ in capitals, spaces or signs. The database asks the same (private.same_name). */
+export const sameName = (a: string, b: string) => bare(a) === bare(b)
