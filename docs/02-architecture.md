@@ -52,7 +52,7 @@ DPT's first feedback from real devices was that the people section felt heavy. I
 
 ## Accounts
 
-- `/join` is where people make their page and `/door` is where reviewers and admins welcome them. The menu doesn't link to either.
+- `/join` is where people make their page and `/door` is where reviewers and admins welcome them. The menu links to `/join` only for someone who is signed in (`useSignedIn` in `app/house/session.ts`), and never to `/door`.
 - The database decides who may do what (`supabase/migrations`). `supabase/tests` plays a visitor, contributors, a reviewer and an admin, and tries to break every rule. It runs on each pull request, and nothing goes online when it fails.
 - `profiles` holds what visitors may see, `members` what stays inside (role, language, a reviewer's note). Emails are only in Supabase's own sign-in tables, and the site never asks for them.
 - Nobody writes a role, batch or status directly. The site calls a function such as `approve_page`, and the function checks who is asking.

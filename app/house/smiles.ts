@@ -5,7 +5,8 @@
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import type { Post } from '~/data/types'
-import { PROJECT, PUBLIC_KEY, SESSION } from './address'
+import { PROJECT, PUBLIC_KEY } from './address'
+import { hasSession } from './session'
 
 const URL = import.meta.env.VITE_SUPABASE_URL ?? PROJECT
 const KEY = import.meta.env.VITE_SUPABASE_KEY ?? PUBLIC_KEY
@@ -59,7 +60,6 @@ function forget() {
   }
 }
 
-const hasSession = () => recall(SESSION) !== null
 /** The proof of who is signed in. Only someone with an account needs the code for that. */
 const pass = async () =>
   hasSession() ? (await (await import('.')).house().auth.getSession()).data.session?.access_token : undefined
