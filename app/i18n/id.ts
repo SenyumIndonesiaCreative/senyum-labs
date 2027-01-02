@@ -546,6 +546,13 @@ export const id: Messages = {
     },
     adminsOnly: 'Hanya admin yang bisa mengubah ini.',
     ownRole: 'Tidak ada yang bisa mengubah ini untuk dirinya sendiri.',
+    deleting: {
+      ask: 'Hapus akun ini',
+      sure: 'Akun ini akan dihapus beserta halaman, potret, karya, dan sertifikatnya. File di Google Drive tetap ada. Ini tidak bisa dibatalkan.',
+      yes: 'Hapus akunnya',
+      no: 'Simpan saja',
+      admin: 'Akun admin tidak bisa dihapus. Ubah dulu yang boleh dilakukannya, ya.',
+    },
   },
   notFound: {
     title: 'Tidak ada yang tinggal di alamat ini',

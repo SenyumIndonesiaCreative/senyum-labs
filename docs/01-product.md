@@ -36,6 +36,7 @@ Senyum Labs → Senyum People → portfolio → disciplines → posts.
 | Take someone else's page offline | No | Yes | Yes |
 | Make someone a reviewer, or stop that | No | Yes, never themselves | Yes, never themselves |
 | Make someone an admin, or stop that | No | No | Yes, never themselves |
+| Delete someone else's account | No | No | Yes, but never another admin's |
 | Request verification | Yes | Yes | Yes |
 | Choose which disciplines a reviewer looks after | No | No | Yes |
 | Give a verification (asked or not), reject or revoke it | No | Assigned disciplines, never their own | Yes, no exception |

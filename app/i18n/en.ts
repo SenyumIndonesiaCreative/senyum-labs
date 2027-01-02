@@ -549,6 +549,13 @@ export const en = {
     },
     adminsOnly: 'Only an admin can change this.',
     ownRole: 'Nobody can change this for themselves.',
+    deleting: {
+      ask: 'Delete this account',
+      sure: 'This removes the account with its page, portrait, posts and certificates. Files in Google Drive stay. It can’t be undone.',
+      yes: 'Delete the account',
+      no: 'Keep it',
+      admin: 'An admin’s account can’t be deleted. Change what they may do first.',
+    },
   },
   notFound: {
     title: 'Nobody lives at this address',
