@@ -25,6 +25,16 @@ export function Sign({ of }: { of: keyof typeof signs }) {
   )
 }
 
+/** Someone: a head resting on their shoulders. */
+export function Someone() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle className="head" cx="12" cy="8" r="5" />
+      <path className="shoulders" d="M4 21a8 8 0 0 1 16 0" />
+    </svg>
+  )
+}
+
 /** Three short lines that change places every time the order is stirred. */
 export function Rows({ stirred }: { stirred: number }) {
   return (

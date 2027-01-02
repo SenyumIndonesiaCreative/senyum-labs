@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useLocation, useNavigate, useNavigation } from 'react-router'
 import { Logo } from '~/brand/logo'
 import type { Lang } from '~/data/types'
+import { useSignedIn } from '~/house/session'
 import { useLanguage } from '~/i18n'
 import { quietly } from '~/lib/motion'
 import { useWait } from '~/lib/waiting'
 import { plainWay } from '~/lib/ways'
 import { HereLink } from './here-link'
+import { Someone } from './icons'
 
 const other: Record<Lang, { lang: Lang; name: string; label: string }> = {
   en: { lang: 'id', name: 'Indonesia', label: 'Ganti ke Bahasa Indonesia' },
@@ -18,6 +20,7 @@ export function SiteHeader() {
   const { lang, setLang, t } = useLanguage()
   const { pathname, state } = useLocation()
   const navigate = useNavigate()
+  const signedIn = useSignedIn()
   const bar = useRef<HTMLElement>(null)
   useWait(useNavigation().state !== 'idle')
   const next = other[lang]
@@ -85,8 +88,22 @@ export function SiteHeader() {
         aria-label={next.label}
         onClick={() => void quietly(() => setLang(next.lang))}
       >
-        {next.name}
+        <span className="whole">{next.name}</span>
+        <span className="brief">{next.lang.toUpperCase()}</span>
       </button>
+      {/* Only for someone who is signed in. It is always here, so that it can glide in and out. */}
+      <span className={signedIn ? 'to-mine' : 'to-mine closed'}>
+        <HereLink
+          className="orb"
+          to="/join"
+          prefetch={signedIn ? 'intent' : 'none'}
+          aria-label={t.nav.mine}
+          title={t.nav.mine}
+          aria-current={section === 'join' ? 'page' : undefined}
+        >
+          <Someone />
+        </HereLink>
+      </span>
     </header>
   )
 }

@@ -55,7 +55,7 @@ Funnel Display for headings and captions, Funnel Sans for everything else. Both 
 
 ## The portfolio
 
-- The page is about one person's work: their portrait, their words, their posts. No recommendations. The menu there has only "Senyum People" and the language, and there is no second way back above the name (DPT, 2026-12-27).
+- The page is about one person's work: their portrait, their words, their posts. No recommendations. The menu there has only "Senyum People", the language and, for someone who is signed in, the round button to their own page, and there is no second way back above the name (DPT, 2026-12-27).
 - The lines bring the portrait in and then clear up into the photo itself, so visitors see the face clearly (DPT, 2026-12-26). The lines go on behind and around the person. The cards on the people page stay drawn in lines.
 - Every post fits on one desktop screen when there are up to about twenty. After that the page grows.
 - A standing picture hangs standing, and a lying one lying (DPT, 2026-12-26). At most a sixth is cut off, and only to fill the screen neatly; panoramas and very tall pictures lose more. Posts keep their author's order, in rows of the same width (`app/lib/shapes.ts`).

@@ -10,6 +10,7 @@ import { drive, type MediaRef, type Portrait } from '~/lib/media'
 import type { Finished } from '~/portrait'
 import { PROJECT, PUBLIC_KEY, SESSION } from './address'
 import type { Database } from './database'
+import { sessionChanged } from './session'
 
 const URL = import.meta.env.VITE_SUPABASE_URL ?? PROJECT
 const KEY = import.meta.env.VITE_SUPABASE_KEY ?? PUBLIC_KEY
@@ -139,10 +140,15 @@ export function check(error: PostgrestError | { message: string } | null) {
 
 let client: SupabaseClient<Database> | undefined
 /** Only ever made in the browser, and only on the pages that need it. */
-export const house = () =>
-  (client ??= createClient<Database>(URL, KEY, {
-    auth: { storageKey: SESSION, detectSessionInUrl: false },
-  }))
+export function house() {
+  if (!client) {
+    client = createClient<Database>(URL, KEY, {
+      auth: { storageKey: SESSION, detectSessionInUrl: false },
+    })
+    client.auth.onAuthStateChange(sessionChanged)
+  }
+  return client
+}
 
 const EVERYTHING = '*, members(*, looks_after(discipline)), checkmarks(discipline), checkmark_requests(*), certificates(*)'
 type Tables = Database['public']['Tables']

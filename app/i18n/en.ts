@@ -7,6 +7,7 @@ export const en = {
     people: 'Senyum People',
     lines: 'Where we draw the line',
     top: 'Back to the top',
+    mine: 'Your page settings',
   },
   opening: {
     title: ['Know the person,', 'then the work.'],

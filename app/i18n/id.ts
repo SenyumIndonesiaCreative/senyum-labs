@@ -8,6 +8,7 @@ export const id: Messages = {
     people: 'Senyum People',
     lines: 'Garis yang kami jaga',
     top: 'Kembali ke atas',
+    mine: 'Pengaturan halamanmu',
   },
   opening: {
     title: ['Kenali orangnya,', 'lalu karyanya.'],
