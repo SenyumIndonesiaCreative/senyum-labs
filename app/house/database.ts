@@ -314,6 +314,9 @@ isOneToOne: false
 "delete_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"delete_person":
+{ Args: { "seen": string,"whose": string }; Returns: undefined
+                           },
 "delete_post":
 { Args: { "which": string }; Returns: undefined
                            },

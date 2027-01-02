@@ -19,7 +19,7 @@ import { Trouble } from '~/components/trouble'
 import { disciplineNames } from '~/data/disciplines'
 import { isOpen } from '~/data/source'
 import type { Person } from '~/data/types'
-import { asPerson, ask, everyone, mayDecide, problemOf, type Member, type Problem, type Role } from '~/house'
+import { asPerson, ask, deletePerson, everyone, mayDecide, problemOf, type Member, type Problem, type Role } from '~/house'
 import { asPost, worksOf, type Work } from '~/house/posts'
 import { readDisciplines } from '~/house/lists'
 import { useMe, usePortrait } from '~/house/use-me'
@@ -242,6 +242,39 @@ function Guest({ who, me, onDone }: { who: Member; me: Member; onDone: () => Pro
   )
 }
 
+/** For admins: deleting a whole account, such as the second one of the same person. */
+function Delete({ who, onDone }: { who: Member; onDone: () => Promise<void> }) {
+  const m = useLanguage().t.door
+  const [sure, setSure] = useState(false)
+  const { busy, problem, run } = useAsk(onDone)
+  if (who.role === 'admin') return <p className="help">{m.deleting.admin}</p>
+  return (
+    <div className="leaving">
+      <button type="button" className="word" aria-expanded={sure} onClick={() => setSure(!sure)}>
+        {m.deleting.ask}
+      </button>
+      <div className={sure ? 'fold open' : 'fold'} inert={!sure}>
+        <div>
+          <p>
+            <strong>{who.name ?? m.noName}</strong>, {m.status[who.status].toLowerCase()}
+            {who.username && ` (/people/${who.username})`}
+          </p>
+          <p>{m.deleting.sure}</p>
+          <div className="acts">
+            <button type="button" className="pill" onClick={() => setSure(false)}>
+              {m.deleting.no}
+            </button>
+            <Doing busy={busy} type="button" className="pill line" onClick={() => void run(() => deletePerson(who))}>
+              {m.deleting.yes}
+            </Doing>
+          </div>
+        </div>
+      </div>
+      <Trouble problem={problem} />
+    </div>
+  )
+}
+
 /** One line per person. It unfolds into what can be changed about them. */
 function Someone({ who, me, all, onDone }: { who: Member; me: Member; all: readonly Member[]; onDone: () => Promise<void> }) {
   const { t } = useLanguage()
@@ -324,6 +357,7 @@ function Someone({ who, me, all, onDone }: { who: Member; me: Member; all: reado
           <TheirCheckmarks who={who} me={me} works={works} onDone={onDone} />
           {inside && <TheirCertificates who={who} me={me} onDone={onDone} />}
           <History who={who} all={all} />
+          {me.role === 'admin' && who.id !== me.id && <Delete who={who} onDone={onDone} />}
           <Trouble problem={problem} />
         </div>
       </div>

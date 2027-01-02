@@ -327,6 +327,21 @@ export async function deleteAccount(id: string) {
   await signOut()
 }
 
+/** For admins: someone else's whole account, if it is still as they saw it. */
+export async function deletePerson({ id, status }: Member) {
+  await ask('delete_person', { whose: id, seen: status })
+  // The account is gone by now. If a portrait stays behind, the next time clears it away.
+  await sweep().catch(() => {})
+}
+
+/** Removes portraits of accounts that are gone. The database refuses anyone else's. */
+async function sweep() {
+  const [{ data, error }, people] = await Promise.all([shelf().list('', { limit: 1000 }), everyone()])
+  check(error)
+  const here = new Set(people.map((p) => p.id))
+  await Promise.all(data!.filter((f) => !here.has(f.name)).map((f) => clearAway(f.name)))
+}
+
 // ---------- As the pages show them ----------
 
 export const asPerson = (m: Member, portrait: Portrait): PageOwner => ({
