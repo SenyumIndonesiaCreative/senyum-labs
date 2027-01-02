@@ -4,7 +4,7 @@ import { disciplines } from '~/data/disciplines'
 import { onFrame } from '~/data/on-frame'
 import { people } from '~/data/people'
 import { batchesOf, emptyFilter, filterPeople, readFilter, writeFilter } from '~/lib/directory'
-import { shuffle } from '~/lib/order'
+import { doorOrder, shuffle } from '~/lib/order'
 
 const names = (list: { username: string }[]) => list.map((p) => p.username)
 
@@ -129,5 +129,26 @@ describe('sample data', () => {
       expect(p.username).toMatch(/^[a-z0-9-]+$/)
       for (const d of p.disciplines) expect(disciplines.map((x) => x.id)).toContain(d.id)
     }
+  })
+})
+
+describe('the list on the door', () => {
+  it('has people without an approved page on top, and both parts from A to Z', () => {
+    const house = [
+      { name: 'Wisnu', status: 'approved' },
+      { name: null, status: 'draft' },
+      { name: 'david', status: 'approved' },
+      { name: 'Fauzy', status: 'draft' },
+      { name: 'Ardinar', status: 'approved' },
+      { name: 'Citra', status: 'offline' },
+      { name: 'aqila', status: 'draft' },
+      { name: 'Bima', status: 'waiting' },
+      { name: 'Eka', status: 'returned' },
+    ]
+    const before = [...house]
+    expect(doorOrder(house).map((p) => p.name)).toEqual([
+      'aqila', 'Bima', 'Eka', 'Fauzy', null, 'Ardinar', 'Citra', 'david', 'Wisnu',
+    ])
+    expect(house).toEqual(before)
   })
 })

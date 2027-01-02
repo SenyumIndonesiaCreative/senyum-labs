@@ -54,6 +54,7 @@ DPT's first feedback from real devices was that the people section felt heavy. I
 
 - `/join` is where people make their page and `/door` is where reviewers and admins welcome them. The menu links to `/join` only for someone who is signed in (`useSignedIn` in `app/house/session.ts`), and never to `/door`.
 - The database decides who may do what (`supabase/migrations`). `supabase/tests` plays a visitor, contributors, a reviewer and an admin, and tries to break every rule. It runs on each pull request, and nothing goes online when it fails.
+- The list of everyone on `/door` starts with people who have no approved page yet, then everyone else, both from A to Z (`doorOrder`; DPT, 2027-01-02). It is a working list for reviewers and admins. People who wait at the door and everything visitors see keep the visit's shuffled order.
 - Deleting an account from `/door` goes through `delete_person`. It refuses when the status is no longer the one the admin saw, because two accounts of one person can look alike. Pictures can only be removed through storage, so the site clears the portrait away right after, and the policies let admins reach only portraits whose account is gone.
 - `profiles` holds what visitors may see, `members` what stays inside (role, language, a reviewer's note). Emails are only in Supabase's own sign-in tables, and the site never asks for them.
 - Nobody writes a role, batch or status directly. The site calls a function such as `approve_page`, and the function checks who is asking.
