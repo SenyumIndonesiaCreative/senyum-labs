@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { ask, type Certificate, type Member } from '~/house'
-import { fromLink, LinkError } from '~/house/posts'
+import { useEffect, useState } from 'react'
+import { ask, member, type Certificate, type Member } from '~/house'
+import { fromLink, LinkError, OPENS_AT, type Work } from '~/house/posts'
 import { useAsk } from '~/house/use-ask'
 import { useLanguage } from '~/i18n'
 import { arrive } from '~/lib/arrive'
 import { drive, type LinkProblem } from '~/lib/media'
+import { soft } from '~/lib/motion'
 import { Doing } from './doing'
 import { Sign } from './icons'
 import { LineField } from './line-field'
@@ -27,24 +28,62 @@ const useDay = () => {
   return (it: Certificate) => day.format(new Date(it.givenAt))
 }
 
-/** What the house gave someone to keep. Without one there is nothing here, so nobody feels left out. */
-export function MyCertificates({ me }: { me: Member }) {
+/** Where the certificate will be: closed until there is enough work on the wall, then waiting for its file. */
+function Empty({ n }: { n: number }) {
+  const m = useLanguage().t.certificates
+  const open = n >= OPENS_AT
+  return (
+    <li className="up" ref={arrive}>
+      <span className={open ? 'parch unopened nearly' : 'parch unopened'}>
+        <span className="keyhole">
+          <Sign of={open ? 'page' : 'lock'} />
+        </span>
+        <span className="toward" aria-hidden="true">
+          {Array.from({ length: OPENS_AT }, (_, i) => (
+            <i key={i} className={i < n ? 'on' : undefined} style={{ transitionDelay: `${i * 70}ms` }} />
+          ))}
+        </span>
+      </span>
+      <div>
+        <p className="quiet">{open ? m.coming : m.count(n, OPENS_AT)}</p>
+      </div>
+    </li>
+  )
+}
+
+/** What the house gives someone to keep. It opens with their seventh post, and nobody else is told about it. */
+export function MyCertificates({ me, setMe, works }: { me: Member; setMe: (me: Member) => void; works: readonly Work[] }) {
   const m = useLanguage().t.certificates
   const day = useDay()
-  const n = me.certificates.length
-  if (!n) return null
+  const n = works.filter((w) => w.published && !w.hidden).length
+  const open = n >= OPENS_AT
+  const mine = open ? me.certificates : []
+  // The database keeps the link to itself until then, so it is asked again once the last post is up.
+  const unseen = open && !mine.length
+  useEffect(() => {
+    if (!unseen) return
+    let gone = false
+    member(me.id).then(
+      (next) => !gone && next.certificates.length > 0 && void soft(() => setMe(next)),
+      () => {},
+    )
+    return () => {
+      gone = true
+    }
+  }, [unseen, me.id, setMe])
   return (
     <section className="mine awards" id="certificates">
       <header>
         <div>
-          <Rise as="h2">{m.title(n)}</Rise>
+          <Rise as="h2">{m.title(mine.length || 1)}</Rise>
           <p className="lead up" ref={arrive}>
-            {m.lead(n)}
+            {mine.length ? m.lead(mine.length) : open ? m.leadReady : m.leadLocked(OPENS_AT)}
           </p>
         </div>
       </header>
       <ul>
-        {me.certificates.map((it) => (
+        {!mine.length && <Empty n={n} />}
+        {mine.map((it) => (
           <li key={it.id} className="up" ref={arrive}>
             <Sheet it={it} />
             <div>
@@ -132,7 +171,7 @@ export function TheirCertificates({ who, me, onDone }: { who: Member; me: Member
       </div>
       <LineField
         label={m.link}
-        hint={m.linkHint}
+        hint={m.linkHint(OPENS_AT)}
         problem={wrong && t.driveTest.problems[wrong]}
         value={link}
         max={500}

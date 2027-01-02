@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(39);
+select plan(45);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-00000000000a', 'admin@test.local', '{"full_name": "Ayu Admin"}'),
@@ -50,6 +50,9 @@ create or replace function private.ask_google(file text, resource_key text, out 
 language sql security definer set search_path = '' as $$
   select coalesce((select g.status from tests.google g where g.file = $1), 404), (select g.body from tests.google g where g.file = $1)
 $$;
+-- Seven posts on everyone's wall, which is what opens a certificate.
+insert into posts (author, address, disciplines, gear, status, published_at)
+  select p.id, 'work-' || n, '{photography}', '{Fujifilm X-T5}', 'published', now() from profiles p, generate_series(1, 7) n;
 update private.site set changed_at = null;
 
 -- ---------- Visitors and everyone else ----------
@@ -96,6 +99,26 @@ select throws_ok($$update certificates set person = tests.who('huda')$$, '42501'
 select is_empty($$select * from events where what like 'certificate%'$$, 'the history stays with the house');
 select tests.become();
 select throws_ok($$select profiles.id, certificates.id from profiles left join certificates on true$$, '42501', null, 'visitors don''t learn who has one');
+
+-- ---------- Locked until the seventh post ----------
+
+reset role;
+update posts set status = 'draft' where author = tests.who('kira') and address = 'work-7';
+select tests.become('kira');
+select is_empty('select * from certificates', 'six posts and a draft are not enough');
+reset role;
+update posts set status = 'published', hidden = 'Not ours.' where author = tests.who('kira') and address = 'work-7';
+select tests.become('kira');
+select is_empty('select * from certificates', 'and neither is one that was taken down');
+select is_empty($$select c.file from profiles p left join certificates c on c.person = p.id where c.file is not null$$, 'the link can''t be found through the page');
+select tests.become('reviewer');
+select is((select count(*) from certificates where person = tests.who('kira')), 1::bigint, 'reviewers see it already');
+reset role;
+update posts set hidden = null where author = tests.who('kira');
+select tests.become('kira');
+select is((select count(*) from certificates), 1::bigint, 'the seventh post opens it');
+select tests.become();
+select throws_ok($$select private.certificates_open(tests.who('kira'))$$, '42501', null, 'visitors can''t ask who has one open');
 
 -- ---------- Away and back ----------
 

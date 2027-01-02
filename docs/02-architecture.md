@@ -97,6 +97,7 @@ To try it on a computer (this needs Docker), run `npx supabase start` and put it
 - A certificate is a finished PDF or picture in Google Drive. `certificates` holds its link and who it is for, and only that person, reviewers and admins can read the row. It never goes into `house.json`, and giving one doesn't build the site again.
 - The site calls `give_certificate` and `take_certificate`. The database asks Google about the file first, and refuses one that isn't shared, isn't a PDF or a picture, or already belongs to someone.
 - The file has to be shared with "Anyone with the link", so Google lets whoever knows that link open it. The site only hands the link to its owner, reviewers and admins. Never put such a link in this repository.
+- A certificate opens once its owner has seven posts that visitors can see (`private.certificates_open`, and `OPENS_AT` in `app/house/posts.ts` for the page). Before that the database doesn't give them the row, so there is no link to find. It is counted each time, so it closes again when posts come down.
 - The Download button uses `fileUrl` from `app/lib/media`, so the file comes straight from Google without opening Drive.
 
 ## Tidy lists
